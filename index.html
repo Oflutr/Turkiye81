@@ -693,6 +693,7 @@ html,body{overscroll-behavior:none;overflow:hidden;background:var(--bg)}
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script>
 /* Firebase Realtime Database köprüsü: oyunun çok oyunculu katmanının beklediği doc/collection arayüzünü sağlar */
+try{if(window.firebase&&!firebase.apps.length)firebase.initializeApp({apiKey:"AIzaSyDEcHu_awJ4E0749qGi7vXzLHM4gwiNTQg",authDomain:"turkiye81-bf858.firebaseapp.com",databaseURL:"https://turkiye81-bf858-default-rtdb.europe-west1.firebasedatabase.app",projectId:"turkiye81-bf858",storageBucket:"turkiye81-bf858.firebasestorage.app",messagingSenderId:"977173752226",appId:"1:977173752226:web:9bf45d9d4f982d09906afb"})}catch(e){}
 window.fbMP=function(){
  if(!window.firebase||!firebase.database)return null;
  const cfg={apiKey:"AIzaSyDEcHu_awJ4E0749qGi7vXzLHM4gwiNTQg",authDomain:"turkiye81-bf858.firebaseapp.com",databaseURL:"https://turkiye81-bf858-default-rtdb.europe-west1.firebasedatabase.app",projectId:"turkiye81-bf858",storageBucket:"turkiye81-bf858.firebasestorage.app",messagingSenderId:"977173752226",appId:"1:977173752226:web:9bf45d9d4f982d09906afb"};
@@ -1268,7 +1269,7 @@ function gCb(r){try{const t=String(r&&r.credential||"").split(".")[1];if(!t)thro
  if(!["accounts.google.com","https://accounts.google.com"].includes(j.iss)||j.aud!==GCID||!(j.exp*1000>Date.now())||!j.email||j.email_verified!==true)throw 0;
  const em0=String(j.email).toLowerCase().slice(0,80),A=window.firebase&&firebase.auth?firebase.auth():null;
  if(!A){gLogin(em0);return}
- A.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(r.credential)).then(cr=>{const em=String((cr&&cr.user&&cr.user.email)||em0).toLowerCase().slice(0,80);gLogin(em);try{initMP()}catch(_){}}).catch(e=>{$("err").textContent="Google girişi doğrulanamadı ("+String(e&&(e.code||e.message)||"?").slice(0,90)+")"})}catch(e){$("err").textContent="Google girişi doğrulanamadı. Tekrar dene."}}
+ A.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(r.credential)).then(cr=>{const em=String((cr&&cr.user&&cr.user.email)||em0).toLowerCase().slice(0,80);gLogin(em);try{initMP()}catch(_){}}).catch(e=>{$("err").textContent="Google girişi doğrulanamadı ("+String(e&&(e.code||e.message)||"?").slice(0,90)+")"})}catch(e){$("err").textContent="Google girişi doğrulanamadı ("+String(e&&(e.code||e.message)||"yerel")+")"}}
 function gLogin(v){let p=ACCS[v]?gp(ACCS[v]):null;if(!p){try{const r=localStorage.getItem(K+"u:"+v);if(r)p=gp(r)}catch(e){}}
  if(p){S=p;if(!S.id)S.id=String(100000000+rnd(900000000))}S.pw="";S.acc=v;save();$("sheet").hidden=true;shReset();markG();renderAv();$("nick").value=S.nick;show(S.nick&&S.g?"main":"login");if(!p)setTimeout(offerSnap,400)}
 $("gbtn").onclick=()=>{shReset();$("sheet").hidden=false;
