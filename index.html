@@ -1268,7 +1268,7 @@ function gCb(r){try{const t=String(r&&r.credential||"").split(".")[1];if(!t)thro
  if(!["accounts.google.com","https://accounts.google.com"].includes(j.iss)||j.aud!==GCID||!(j.exp*1000>Date.now())||!j.email||j.email_verified!==true)throw 0;
  const em0=String(j.email).toLowerCase().slice(0,80),A=window.firebase&&firebase.auth?firebase.auth():null;
  if(!A){gLogin(em0);return}
- A.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(r.credential)).then(cr=>{const em=String((cr&&cr.user&&cr.user.email)||em0).toLowerCase().slice(0,80);gLogin(em);try{initMP()}catch(_){}}).catch(()=>{$("err").textContent="Google girişi doğrulanamadı. Tekrar dene."})}catch(e){$("err").textContent="Google girişi doğrulanamadı. Tekrar dene."}}
+ A.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(r.credential)).then(cr=>{const em=String((cr&&cr.user&&cr.user.email)||em0).toLowerCase().slice(0,80);gLogin(em);try{initMP()}catch(_){}}).catch(e=>{$("err").textContent="Google girişi doğrulanamadı ("+String(e&&(e.code||e.message)||"?").slice(0,90)+")"})}catch(e){$("err").textContent="Google girişi doğrulanamadı. Tekrar dene."}}
 function gLogin(v){let p=ACCS[v]?gp(ACCS[v]):null;if(!p){try{const r=localStorage.getItem(K+"u:"+v);if(r)p=gp(r)}catch(e){}}
  if(p){S=p;if(!S.id)S.id=String(100000000+rnd(900000000))}S.pw="";S.acc=v;save();$("sheet").hidden=true;shReset();markG();renderAv();$("nick").value=S.nick;show(S.nick&&S.g?"main":"login");if(!p)setTimeout(offerSnap,400)}
 $("gbtn").onclick=()=>{shReset();$("sheet").hidden=false;
