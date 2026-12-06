@@ -2280,7 +2280,7 @@ const hm=t=>t?new Date(t).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-d
 function msg(){msg0();try{window.famMsgRow&&famMsgRow()}catch(e){}}
 function msg0(){const b=$("p-msg");b.textContent="";try{msgHead(b)}catch(e){}const m=S.dm[S.dm.length-1],r=el("button","mrow"),mid=el("div");
  mid.append(el("b","",S.nick+" (Ben)"),el("span","",m?(m.g?"🎁 "+(GMAP[m.g]?GMAP[m.g].n:"Hediye")+" ×"+m.n:m.t):"Kendine mesaj gönder"));
- r.append(el("div","mrav",S.av),mid,el("small","",m?hm(m.at):""));r.onclick=()=>openScreen("dm");b.appendChild(r)}
+ r.append(el("div","mrav",S.av),mid,el("small","",m?hm(m.at):""));r.onclick=()=>openScreen("dm");if(m)b.appendChild(r)}
 function renderDm(){$("dmname").textContent=S.nick+" (Ben)";const l=$("dmlog");l.textContent="";
  if(!S.dm.length)l.appendChild(el("p","mut emp","Henüz mesaj yok"));
  S.dm.forEach(m=>{const d=el("div","dmb");if(m.g){const g=GMAP[m.g];if(!g)return;d.classList.add("gcw");d.appendChild(giftCard({g,n:m.n,to:S.nick,r:m.r||0,p:m.p||Math.floor(g.p*m.n/5),from:S.nick,av:S.av}))}else d.appendChild(el("span","",m.t));d.appendChild(el("small","",hm(m.at)));l.appendChild(d)});l.scrollTop=l.scrollHeight}
@@ -4243,7 +4243,7 @@ function dropPeer(g,quiet){const p=PEERS[g];if(!p)return;delete PEERS[g];clearTi
  if(p.audio){try{p.audio.srcObject=null;p.audio.remove()}catch(e){}}
  delete SRC["g"+g];if(WV["g"+g])WV["g"+g].style.display="none";if(!quiet)COOL[g]=Date.now()+3000}
 function mkPeer(g,s,init){
- const pc=new RTCPeerConnection({iceServers:ICE,bundlePolicy:"max-bundle"}),p={pc,s,init,q:[],ready:false,audio:null,tr:null,dt:0};PEERS[g]=p;
+ const pc=new RTCPeerConnection({iceServers:ICE,bundlePolicy:"max-bundle"}),p={pc,s,init,q:[],ready:false,audio:null,tr:null,dt:0,t0:Date.now()};PEERS[g]=p;
  pc.onicecandidate=e=>{if(e.candidate)sendSig(g,"i",s,JSON.stringify(e.candidate))};
  pc.ontrack=e=>attach(g,p,e.streams[0]||new MediaStream([e.track]));
  pc.onconnectionstatechange=()=>{const c=pc.connectionState;
@@ -4260,7 +4260,7 @@ async function doOffer(g,p){const o=await p.pc.createOffer();o.sdp=hq(o.sdp);awa
 async function flush(p){p.ready=true;while(p.q.length){try{await p.pc.addIceCandidate(p.q.shift())}catch(e){}}}
 async function onSig(m){
  const g=gid(m.f);if(!g||g===me()||!IN||!RM)return;
- if(m.t==="o"){if(!needed(g))return;dropPeer(g,1);const p=mkPeer(g,m.s,false);
+ if(m.t==="o"){dropPeer(g,1);const p=mkPeer(g,m.s,false);
   await p.pc.setRemoteDescription(JSON.parse(m.d));
   const tr=p.pc.getTransceivers().find(t=>t.receiver&&t.receiver.track&&t.receiver.track.kind==="audio");
   if(tr){p.tr=tr;try{tr.direction="sendrecv"}catch(e){}setSend(p)}
@@ -4282,7 +4282,7 @@ function manage(){
   if(!on){if(BR)unbind();return}
   const rid=gid(RM.id);if(BR!==rid)bind(rid);
   const here=window.t81Here(),m=me();
-  Object.keys(PEERS).forEach(g=>{if(!here.includes(g)||!needed(g))dropPeer(g,1)});
+  Object.keys(PEERS).forEach(g=>{if(!here.includes(g)||!needed(g))dropPeer(g,1);else{const q=PEERS[g];if(q&&q.pc.connectionState!=="connected"&&Date.now()-q.t0>12000)dropPeer(g,1)}});
   here.forEach(g=>{if(PEERS[g]||(COOL[g]||0)>Date.now()||!needed(g))return;
    if(Number(m)<Number(g)){const p=mkPeer(g,Math.random().toString(36).slice(2,10),true);doOffer(g,p).catch(()=>dropPeer(g))}});
   pubState();adaptBr();
@@ -4298,13 +4298,15 @@ setInterval(manage,700);
 
 <style id="v9">
 /* ===== v9: partner koltuğu ismi = oda sahibi ismi ile aynı yer/boy; alttaki koltuklar daha küçük ve sık ===== */
-#room #rpart .rs1.big>span{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:24px;width:max-content;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:800 15px/18px "Times New Roman",Georgia,serif;color:#fff}
+#room #rpart .rs1.big>span{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:24px;width:max-content;max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:800 15px/18px "Times New Roman",Georgia,serif;color:#fff}
 #room #rpart .rs1.big.v9dup>span{display:none}
+#room .rnm{max-width:100px!important;font-size:14px!important}
+#room #rpart .rs1.big>span{max-width:100px!important;font-size:14px!important}
 #room #seats .rs1 i{width:44px;height:44px;min-width:44px;font-size:22px;border-width:2px}
 #room #seats .rs1 i.pl::before{width:16px;margin-left:-8px}#room #seats .rs1 i.pl::after{height:16px;margin-top:-8px}
-#room #seats .rs1>span{font-size:10px;margin-top:2px;max-width:56px;overflow:hidden;text-overflow:ellipsis}
-#room .rseats .rrow{gap:46px;margin:0 0 30px}
-#room .rrow .pair{width:122px}
+#room #seats .rs1>span{font-size:10px;margin-top:2px;max-width:62px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#room .rseats .rrow{gap:28px;margin:0 0 30px}
+#room .rrow .pair{width:136px}
 #room .rrow .pair::before{top:5px;bottom:5px;left:22px;right:22px}
 #room .rrow .pair>em{width:30px;height:15px}
 </style>
