@@ -1652,8 +1652,8 @@ function seatMenu(i){const s=RS[i],nm=i?i+". koltuk":"Partner koltuğu",b=el("di
  else if(s.me)add("Koltuktan kalk",()=>{s.me=false;mic=false});
  else add("Koltuğa otur",()=>{if(s.lock){info("🔒 Koltuk kilitli","Bu koltuğun kilidi açılınca oturabilirsin.");return}RS.forEach(x=>x.me=false);s.me=true;mic=false});
  if(!s.me&&!s.lock&&vMng()&&!(i===0&&!curCfg().op)){const x=el("button","btn","Davet et");x.onclick=()=>{$("esheet").hidden=true;vPickFor(i)};b.appendChild(x)}
- if(!s.me)add(s.lock?"Kilidi aç":"Kilitle",()=>{s.lock=!s.lock;if(s.lock&&s.me){s.me=false;mic=false}sysm(actor()+" "+(s.lock?sn(i)+" kilitledi":sg(i)+" kilidini açtı"))});
- add(s.mute?"Susturmayı kaldır":"Sustur",()=>{s.mute=!s.mute;if(s.mute&&s.me)mic=false;sysm(actor()+" "+(s.mute?sn(i)+" susturdu":sg(i)+" susturmasını kaldırdı"))});
+ if(vMng()&&!s.me)add(s.lock?"Kilidi aç":"Kilitle",()=>{s.lock=!s.lock;if(s.lock&&s.me){s.me=false;mic=false}sysm(actor()+" "+(s.lock?sn(i)+" kilitledi":sg(i)+" kilidini açtı"))});
+ if(vMng())add(s.mute?"Susturmayı kaldır":"Sustur",()=>{s.mute=!s.mute;if(s.mute&&s.me)mic=false;sysm(actor()+" "+(s.mute?sn(i)+" susturdu":sg(i)+" susturmasını kaldırdı"))});
  openE(nm,b,null)}
 /* her mesajın öğesi bir kez oluşturulur; sadece eklenen/çıkan mesajlar güncellenir, son 100 normal mesaj + son 30 hediye (+duyuru) tutulur */
 const CHN=new WeakMap();
@@ -4139,6 +4139,8 @@ function elFor(key){
  if(key==="me"){if(RM.owner)return $("rav");const i=RS.findIndex(x=>x.me);return i<0?null:seatEl(i)}
  const g=key.slice(1);if(!RM.owner&&gid(RM.gid)===g)return $("rav");
  const i=RS.findIndex(x=>x.u&&gid(x.u.gid)===g);return i<0?null:seatEl(i)}
+function nameOf(el){try{if(el.id==="rav")return document.getElementById("rnm");const n=el.parentNode&&el.parentNode.querySelector(":scope>span");return n&&n.getBoundingClientRect().height>0?n:null}catch(e){return null}}
+function micOn(key){try{const s=ST[key.slice(1)];return !(s&&s.m===0)}catch(e){return true}}
 const DEL=[0,7,15];     /* halkalar sesin geçmişini gecikmeli izler → dışa doğru yayılan dalga */
 let raf=0,lt=0;
 function frame(t){raf=0;
@@ -4147,8 +4149,10 @@ function frame(t){raf=0;
  const L=on?getLayer():null;
  if(!on||!L){Object.keys(WV).forEach(k=>{if(WV[k])WV[k].style.display="none"});if(!on)return}
  const lr=document.getElementById("room").getBoundingClientRect();
+ const AR=[];{const A=[];const a0=document.getElementById("rav");if(a0)A.push(a0);document.querySelectorAll("#rpart .rs1 i,#seats .rs1 i").forEach(x=>A.push(x));
+  A.forEach(x=>{const r=x.getBoundingClientRect();if(r.width)AR.push({x,cx:r.left+r.width/2,cy:r.top+r.height/2})})}
  Object.keys(SRC).forEach(key=>{const o=SRC[key],w=WV[key]||(WV[key]=L.appendChild(mkWave()));
-  const spk=(key==="me")?!!mic:true;
+  const spk=(key==="me")?!!mic:micOn(key);
   const r=spk?rawLevel(o):0;
   /* zaman tabanlı yumuşatma: hızlı yükselir, deniz gibi yavaş söner */
   const k=r>o.L?1-Math.exp(-dt/55):1-Math.exp(-dt/320);o.L+=(r-o.L)*k;if(o.L<.004)o.L=0;
@@ -4158,13 +4162,18 @@ function frame(t){raf=0;
   const rc=el.getBoundingClientRect(),d=rc.width;if(!d){w.style.display="none";return}
   w.style.display="block";w.style.width=d+"px";w.style.height=d+"px";
   w.style.transform="translate("+(rc.left-lr.left).toFixed(1)+"px,"+(rc.top-lr.top).toFixed(1)+"px)";
-  const ph=t/1000;
+  /* en büyük dalga: komşu dalgaya 3 px kala durur, alttaki ismin üstüne taşmaz */
+  const cx=rc.left+d/2,cy=rc.top+d/2;let rmax=1e9;
+  AR.forEach(q=>{if(q.x===el)return;const dist=Math.hypot(q.cx-cx,q.cy-cy);if(dist>0)rmax=Math.min(rmax,(dist-3)/2)});
+  const nm=nameOf(el);if(nm){const nr=nm.getBoundingClientRect();if(nr.height>0&&nr.top>cy)rmax=Math.min(rmax,nr.top-cy-2)}
+  rmax=Math.max(rmax,d/2+2);
+  const rng=Math.max(.06,2*rmax/d-1.04);
   for(let n=0;n<3;n++){const lv=o.H[(o.hp-DEL[n]+o.H.length*2)%o.H.length];
-   const sw=Math.sin(ph*2.3+n*1.4)*.025*lv;                      /* hafif dalgalanma */
-   const sc=1.07+n*.11+lv*(.5+n*.28)+sw;
-   w.__n[n].style.transform="scale("+sc.toFixed(3)+")";
+   const f=clamp(lv*1.25,0,1)*(.55+.225*n);
+   w.__n[n].style.transform="scale("+(1.04+rng*f).toFixed(3)+")";
    w.__n[n].style.opacity=(clamp(lv*1.5,0,.9)*(1-n*.24)).toFixed(3)}
-  w.__g.style.transform="scale("+(1.2+o.L*.95).toFixed(3)+")";w.__g.style.opacity=clamp(o.L*1.25,0,.95).toFixed(3)});
+  w.__g.style.transform="scale("+(1.04+rng*clamp(o.L*1.25,0,1)).toFixed(3)+")";w.__g.style.opacity=clamp(o.L*1.25,0,.95).toFixed(3)});
+ Object.keys(WV).forEach(k=>{if(!SRC[k]&&WV[k])WV[k].style.display="none"});
  raf=requestAnimationFrame(frame)}
 const wake=()=>{if(!raf)raf=requestAnimationFrame(frame)};
 
@@ -4179,7 +4188,7 @@ startMic=function(){
   Object.keys(PEERS).forEach(g=>setSend(PEERS[g]));wake();
  }).catch(()=>{PEND8=false;say("Mikrofon izni verilmedi");mic=false;try{drawRoom()}catch(e){}})};
 stopMic=function(){
- if(MS8){MS8.getTracks().forEach(t=>t.stop());MS8=null}micTrack=null;PEND8=false;delete SRC.me;
+ if(MS8){MS8.getTracks().forEach(t=>t.stop());MS8=null}micTrack=null;PEND8=false;delete SRC.me;if(WV.me)WV.me.style.display="none";
  Object.keys(PEERS).forEach(g=>setSend(PEERS[g]));
  try{micWaveClear()}catch(e){}};
 /* oyundaki eski basamaklı parlama kapalı: yerine v8 dalgaları var */
@@ -4301,6 +4310,7 @@ setInterval(manage,700);
 #room #rpart .rs1.big>span{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:24px;width:max-content;max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:800 15px/18px "Times New Roman",Georgia,serif;color:#fff}
 #room #rpart .rs1.big.v9dup>span{display:none}
 #room .rnm{max-width:100px!important;font-size:14px!important}
+.v8w i{box-shadow:0 0 5px rgba(255,214,120,.5),inset 0 0 8px rgba(255,214,120,.3)!important}
 #room #rpart .rs1.big>span{max-width:100px!important;font-size:14px!important}
 #room #seats .rs1 i{width:44px;height:44px;min-width:44px;font-size:22px;border-width:2px}
 #room #seats .rs1 i.pl::before{width:16px;margin-left:-8px}#room #seats .rs1 i.pl::after{height:16px;margin-top:-8px}
