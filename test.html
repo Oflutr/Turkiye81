@@ -1,9 +1,19 @@
 <!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Türkiye 81 İl</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#f4f1ff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#15131f" media="(prefers-color-scheme: dark)"><meta name="mobile-web-app-capable" content="yes">
+<script>/* Yenilemeden sonra alt menünün kaymasını önler: yüksekliği gerçek görünür alana göre sabitler */
+(function(){var de=document.documentElement,last=0;try{if(history.scrollRestoration)history.scrollRestoration="manual"}catch(e){}
+function fit(){try{var a=document.activeElement;if(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"||a.isContentEditable))return;
+var h=window.innerHeight||0,v=window.visualViewport;if(v&&v.height&&Math.abs((v.scale||1)-1)<.01)h=Math.min(h||v.height,v.height);
+h=Math.round(h);if(h>200&&h!==last){last=h;de.style.setProperty("--app-h",h+"px")}
+if(window.scrollY||de.scrollTop||document.body&&document.body.scrollTop)window.scrollTo(0,0)}catch(e){}}
+fit();["resize","orientationchange","pageshow","focus","visibilitychange","load"].forEach(function(n){window.addEventListener(n,fit)});
+if(window.visualViewport)window.visualViewport.addEventListener("resize",fit);
+[60,200,500,1000,2000,4000].forEach(function(t){setTimeout(fit,t)})})();
+</script>
 <style>
 :root{--bg:#f4f1ff;--fg:#1d1b2e;--card:#fff;--pri:#7c4dff;--pri2:#ff4d8d;--mut:#6f6b85;--bd:#e4def7;--ok:#1f9d55;--bad:#d62839;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15131f;--fg:#efecff;--card:#211e30;--mut:#a29fba;--bd:#34304a}}
 :root[data-theme="dark"]{--bg:#15131f;--fg:#efecff;--card:#211e30;--mut:#a29fba;--bd:#34304a}
-*{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}body,body *{-webkit-user-select:none;user-select:none}input,textarea,[contenteditable="true"]{-webkit-user-select:text;user-select:text}*::selection{background:transparent}input::selection,textarea::selection{background:#b3d4ff}img{-webkit-user-drag:none}button,[role=button],.hav,.mav,.bigav{outline:none}html,body{height:100%;margin:0}@supports(height:100dvh){html,body{height:100dvh}}body{background:var(--bg);color:var(--fg);font:16px system-ui,-apple-system,"Segoe UI",sans-serif}
+*{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}body,body *{-webkit-user-select:none;user-select:none}input,textarea,[contenteditable="true"]{-webkit-user-select:text;user-select:text}*::selection{background:transparent}input::selection,textarea::selection{background:#b3d4ff}img{-webkit-user-drag:none}button,[role=button],.hav,.mav,.bigav{outline:none}html,body{height:var(--app-h,100%);margin:0}@supports(height:100dvh){html,body{height:var(--app-h,100dvh)}}body{background:var(--bg);color:var(--fg);font:16px system-ui,-apple-system,"Segoe UI",sans-serif}
 .s{display:flex;flex-direction:column;height:100%;max-width:426px;margin:0 auto;padding:30px 9px 9px;box-sizing:border-box}.s[hidden],[hidden]{display:none!important}
 h1{font-size:21px;margin:0 0 4px}h2{font-size:16px;margin:0}.mut{color:var(--mut);font-size:12px}
 .top{display:flex;align-items:center;gap:7px;margin-bottom:8px}.top button{background:none;border:0;color:var(--fg);font-size:23px;padding:2px 7px}
