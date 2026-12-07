@@ -792,14 +792,11 @@ window.fbMP=function(){
   try{const r=firebase.database().ref("onayli/"+uid+"/d");
    r.on("value",s=>{if(s.val()===-1){try{r.off()}catch(e){}try{localStorage.removeItem("t81ap:"+uid)}catch(e){}location.reload()}},()=>{})}catch(e){}}
  /* Kurucu kimliği korunur: kimlik düz metin olarak saklanmaz; kendi hesabımla ve tuzlu PBKDF2 özetiyle karşılaştırılır */
- const _PS="836fa91771b85b221c0b06f650142feb",_PH="99c50686ccb48cdfe4fd4b13162f21a9dc0ecdd18c4c503e55487d23eb1a5c80";
  const _hx=b=>Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,"0")).join("");
  const _hb=h=>new Uint8Array(h.match(/../g).map(x=>parseInt(x,16)));
  window.t81IsFounderId=async function(gid){gid=String(gid||"").trim();if(!gid)return false;
   try{if(typeof S!=="undefined"&&S&&String(S.id)===gid)return true}catch(e){}
   try{const cu=firebase.auth().currentUser;if(cu){const m=(await firebase.database().ref("uid2gid/"+cu.uid).get()).val();if(m&&String(m)===gid)return true}}catch(e){}
-  try{const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(gid),"PBKDF2",false,["deriveBits"]);
-   const b=await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:_hb(_PS),iterations:200000},k,256);if(_hx(b)===_PH)return true}catch(e){}
   return false};
  /* ===== Silme şifresi: şifre hiçbir yerde saklanmaz; yalnızca tuzlu PBKDF2 özeti tutulur ===== */
  let _tk=0;
