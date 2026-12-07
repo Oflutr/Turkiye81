@@ -3889,11 +3889,21 @@ function tick(){
  }else if(lastKey){lastKey="";dbr("pres/"+myId()).remove().catch(()=>{})}}
 
 /* ---------- Firebase dinleyicileri ---------- */
-function start(){if(started||!fbOk())return;started=true;
- dbr("pres").on("value",s=>{PRES=s.val()||{};refresh()},()=>{});
- dbr("dmi/"+myId()).on("value",s=>{const n=s.val()||{};
-  if(!firstInb){Object.keys(n).forEach(g=>{const x=n[g],o=INB[g];if(x&&x.f!==myId()&&(!o||x.at>o.at)&&!(CURDM&&CURDM.g===g)&&Date.now()-x.at<60000)say("💬 "+nameOf(g)+": "+(x.t||""))})}
-  firstInb=false;INB=n;refresh()},()=>{if(!window.__t81w){window.__t81w=1;say("Mesajlar okunamadı. Firebase kurallarını güncellemen gerekebilir.")}})}
+let presOn=false,dmiId="",dmiRef=null,dmiFail=0,dmiWait=0;
+function start(){if(!fbOk())return;started=true;
+ if(!presOn){presOn=true;dbr("pres").on("value",s=>{PRES=s.val()||{};refresh()},()=>{setTimeout(()=>{presOn=false},10000)})}
+ const id=myId();
+ if(dmiRef&&dmiId===id)return;
+ if(Date.now()<dmiWait)return;
+ if(dmiRef){try{dmiRef.off()}catch(e){}dmiRef=null}
+ dmiId=id;firstInb=true;INB={};
+ const ref=dbr("dmi/"+id);dmiRef=ref;
+ ref.on("value",s=>{dmiFail=0;const n=s.val()||{};
+  if(!firstInb){Object.keys(n).forEach(g=>{const x=n[g],o=INB[g];if(x&&x.f!==myId()&&(!o||x.at>o.at)&&!(CURDM&&CURDM.g===g)&&Date.now()-x.at<60000)say("\u{1F4AC} "+nameOf(g)+": "+(x.t||""))})}
+  firstInb=false;INB=n;refresh()},
+ ()=>{try{ref.off()}catch(e){}if(dmiRef===ref){dmiRef=null;dmiId=""}
+  dmiFail++;dmiWait=Date.now()+Math.min(30000,3000*dmiFail);
+  if(dmiFail>=4&&!window.__t81w){window.__t81w=1;say("Mesajlar okunamadı. Firebase kurallarını güncellemen gerekebilir.")}})}
 setInterval(()=>{start();tick()},2000);window.t81Tick=()=>{start();tick()};
 
 function refresh(){
@@ -5225,7 +5235,7 @@ const _g3=giveGift;
 giveGift=function(gd,n,cb){const T=GTO;
  try{if(T&&T.fam&&T.i&&!(IN&&RM&&T.vid&&vFind(T.vid))&&!(S.fam&&S.fam.mem&&S.fam.mem.some(x=>x.id&&g(x.id)===g(T.i)))){
   const cost=gd.p*n;if(S.coins<cost){info("Altının yetmiyor 😅","Gereken: 🪙 "+fmt(cost)+"\nSende: 🪙 "+fmt(S.coins));return false}
-  const to=g(T.i),m0=me(),back=refundOf(gd,n),gi=m0+"-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),at=Date.now();
+  const to=g(T.i),m0=me();const back=refundOf(gd,n),gi=m0+"-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),at=Date.now();
   const m={k:"m",t:"🎁 "+gd.n+" ×"+n+" hediye gönderdi",f:m0,at,gf:{gi,g:gd.id,n,r:back,fn:S.nick,av:S.av}};
   const k=firebase.database().ref("dms/"+pairK(m0,to)).push().key,u={};
   u["dms/"+pairK(m0,to)+"/"+k]=m;u["dmi/"+to+"/"+m0]={o:m0,f:m0,t:m.t,k:"m",at};u["dmi/"+m0+"/"+to]={o:to,f:m0,t:m.t,k:"m",at};
