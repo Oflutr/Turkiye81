@@ -799,6 +799,17 @@ window.fbMP=function(){
   const top=mk("div","display:flex;align-items:center;gap:10px;margin-bottom:14px");
   const bk=mk("button","border:0;background:#fff;border-radius:50%;width:38px;height:38px;font-size:20px;box-shadow:0 1px 4px rgba(0,0,0,.15);cursor:pointer","←");bk.onclick=()=>o.remove();
   top.append(bk,mk("div","font-size:22px;font-weight:800","Giriş onayları"));o.appendChild(top);
+  {const ib=mk("div","display:flex;gap:8px;margin-bottom:6px"),inp=mk("input","flex:1;min-width:0;border:1px solid #d6d0f0;border-radius:12px;padding:10px 12px;font-size:15px;background:#fff;color:#1d1b2e"),bt=mk("button","border:0;border-radius:12px;padding:10px 14px;font-size:15px;font-weight:700;background:#e5484d;color:#fff;cursor:pointer","ID ile sil");
+   inp.placeholder="Oyuncu ID (9 hane)";inp.inputMode="numeric";inp.maxLength=9;let ar=0;
+   inp.oninput=()=>{ar=0;bt.textContent="ID ile sil"};
+   bt.onclick=async()=>{const gid=inp.value.trim();
+    if(!/^\d{9}$/.test(gid)){atoast("9 haneli oyuncu ID gir");return}
+    if(!ar){ar=1;bt.textContent="Emin misin? Tekrar dokun";return}
+    bt.textContent="Siliniyor…";bt.disabled=true;
+    try{const res=await window.t81Wipe(gid,"");atoast("🗑️ ID "+gid+" silindi ("+res.ok+" kayıt)"+(res.bad.length?"\n⚠️ "+res.bad.length+" kayıt silinemedi (Firebase kuralları)":""));inp.value="";apRender()}
+    catch(e){atoast((e&&e.message)||"Silinemedi")}
+    finally{bt.disabled=false;bt.textContent="ID ile sil";ar=0}};
+   ib.append(inp,bt);o.appendChild(ib)}
   const decide=async(uid,rec,d)=>{try{const x={};x["onayli/"+uid]={d:d,e:rec.e||"",n:rec.n||"",at:Date.now()};x["bekleyen/"+uid]=null;await db.ref().update(x);atoast(d===1?"✅ Kabul edildi":"Giriş kapatıldı")}catch(e){atoast("İşlem yapılamadı, tekrar dene")}apRender()};
   const row=(uid,rec,btns)=>{const r=mk("div","background:#fff;border-radius:16px;padding:12px 14px;margin-bottom:10px;box-shadow:0 1px 4px rgba(0,0,0,.08)");
    r.append(mk("div","font-weight:700;font-size:16px",rec.n||"İsimsiz"),mk("div","font-size:13px;color:#5b5873;word-break:break-all",rec.e||""));
@@ -820,21 +831,17 @@ window.fbMP=function(){
   try{g2u=(await db.ref("gid2uid").get()).val()||{}}catch(e){}
   if(!document.getElementById("appnl"))return;
   const cu=firebase.auth().currentUser,myU=cu?cu.uid:"",myG=(typeof S!=="undefined"&&S&&S.id)?String(S.id):"",myN=(typeof S!=="undefined"&&S&&S.nick)?String(S.nick):"";
-  const dups=Object.keys(pl).filter(id=>id!==myG&&pl[id]&&typeof pl[id]==="object"&&((myU&&g2u[id]===myU)||pl[id].fd||(myN&&pl[id].n===myN)));
+  const dups=Object.keys(pl).filter(k=>{const q=pl[k];if(!q||typeof q!=="object")return false;const gid=String(q.gid||k);return k!==myU&&gid!==myG&&((myU&&g2u[gid]===myU)||q.fd||(myN&&q.n===myN))});
   sec("Kopya hesaplar",dups.length);
   if(perr)o.appendChild(mk("div","font-size:13px;color:#e5484d;margin:0 2px 6px","Oyuncu listesi okunamadı: "+perr));
   if(!dups.length)o.appendChild(mk("div","font-size:14px;color:#8a87a0;margin:0 2px","Kopya hesap yok. Senin kimliğin: "+myG));
-  dups.forEach(id=>{const q=pl[id];let armed=0;
-   const why=(myU&&g2u[id]===myU)?"Aynı Google hesabından oluşmuş kopya":(q.fd?"Kurucu rozetli başka kayıt":"Aynı isimli başka kayıt");
-   const r=row(id,{n:(q.av||"👤")+" "+(q.n||"İsimsiz")+" · ID "+id,e:why},[{t:"Hesabı sil",bg:"#e5484d",f:async function(){
+  dups.forEach(k=>{const q=pl[k],gid=String(q.gid||k);let armed=0;
+   const why=(myU&&g2u[gid]===myU)?"Aynı Google hesabından oluşmuş kopya":(q.fd?"Kurucu rozetli başka kayıt (gerçek kurucu değil)":"Aynı isimli başka kayıt");
+   const r=row(gid,{n:(q.av||"👤")+" "+(q.n||"İsimsiz")+" · ID "+gid,e:why},[{t:"Hesabı sil",bg:"#e5484d",f:async function(){
      if(!armed){armed=1;this.textContent="Emin misin? Tekrar dokun";return}
-     this.textContent="Siliniyor…";let okP=false,err="";
-     const keyId=String(id).replace(/[.$#\[\]\/]/g,"_");
-     try{await db.ref("players/"+keyId).remove();okP=true}catch(e){err=String(e&&(e.code||e.message)||"?")}
-     if(okP){const chk=await db.ref("players/"+keyId).get().catch(()=>null);if(chk&&chk.exists()){okP=false;err="kayıt silinmedi"}}
-     if(okP){try{await db.ref("pres/"+keyId).remove()}catch(e){}if(!g2u[id]||g2u[id]===myU){try{await db.ref("gid2uid/"+keyId).remove()}catch(e){}}}
-     if(okP){atoast("🗑️ Kopya hesap silindi");apRender()}
-     else{atoast("Silinemedi ("+err+")\nFirebase kuralları players/"+keyId+" silmeye izin vermiyor olabilir");this.textContent="Hesabı sil";armed=0}}}]);
+     this.textContent="Siliniyor…";
+     try{const res=await window.t81Wipe(gid,k);atoast("🗑️ Kopya hesap silindi ("+res.ok+" kayıt)"+(res.bad.length?"\n⚠️ "+res.bad.length+" kayıt silinemedi (Firebase kuralları)":""));apRender()}
+     catch(e){atoast((e&&e.message)||"Silinemedi");this.textContent="Hesabı sil";armed=0}}}]);
    o.appendChild(r)})}
  window.apPanel=function(){
   if(!window.AP_ADMIN){atoast("Kurucu yetkisi doğrulanamadı");return}
@@ -4910,7 +4917,9 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function resolve(gid,uid){
  const q=plFind(gid,uid);uid=uid||(q&&q.uid)||"";
  if(!uid)uid=g(await val("gid2uid/"+gid));
- return{gid:gid,uid:uid,q:q||(uid?plFind(gid,uid):null)}}
+ let rq=q||(uid?plFind(gid,uid):null);
+ if(!uid){const all=(await val("players"))||{};const k=Object.keys(all).find(x=>all[x]&&typeof all[x]==="object"&&g(all[x].gid)===gid);if(k){uid=k;rq=Object.assign({uid:k},all[k])}}
+ return{gid:gid,uid:uid,q:rq}}
 
 async function wipe(r){
  const gid=r.gid,uid=r.uid,d=D(),paths=new Set(),bad=[],q=r.q||{};
@@ -4918,7 +4927,9 @@ async function wipe(r){
  if(!/^\d{9}$/.test(gid)||!uid)throw new Error("Hesap bulunamadı.");
  let me="";try{me=firebase.auth().currentUser.uid}catch(e){}
  if(uid===me||gid===g(S.id))throw new Error("Kendi hesabını silemezsin.");
- if(q.fd)throw new Error("Kurucu hesabı silinemez.");
+ /* Gerçek kurucu yalnızca benim oyuncu kimliğimdir; kurucu rozetli (fd) başka kimlikler kopyadır ve silinebilir */
+ let realG="";try{realG=g(await val("uid2gid/"+me))}catch(e){}
+ if(realG&&gid===realG)throw new Error("Gerçek kurucu hesabı (ID "+realG+") silinemez.");
  /* 1) önce girişi kapat: kişi canlıysa oyundan atılır, tekrar yazamaz */
  const old=(await val("onayli/"+uid))||{},pend=(window.AP_L&&window.AP_L[uid])||{};
  try{const x={};x["onayli/"+uid]={d:-1,e:old.e||pend.e||"",n:old.n||pend.n||q.n||"",at:Date.now()};x["bekleyen/"+uid]=null;await d.ref().update(x)}
@@ -4958,6 +4969,7 @@ async function wipe(r){
  setTimeout(()=>{["players/"+uid,"data_users_"+uid+"/profile","pres/"+gid].forEach(p=>d.ref(p).remove().catch(()=>{}))},3000);
  return{ok:ok,bad:bad,rooms:rids.size}}
 
+window.t81Wipe=async function(gid,uid){const rr=await resolve(g(gid),g(uid));rr.name=(rr.q&&rr.q.n)||"";return wipe(rr)};
 function closeProfile(){try{const v=document.getElementById("vpf");if(v)v.remove()}catch(e){}
  try{const p=document.getElementById("pf");if(p&&!p.hidden)document.getElementById("pback").click()}catch(e){}}
 
@@ -4988,16 +5000,16 @@ function box(r){
 /* oda içi / aile listesi profili (vProfile) */
 {const _vp=window.vProfile;if(typeof _vp==="function")window.vProfile=function(u){_vp(u);
  try{if(!isF()||!u||!u.i)return;const gid=g(u.i);if(gid===g(S.id))return;
-  const q=plFind(gid,u.uid);if(q&&q.fd)return;
+  const q=plFind(gid,u.uid);
   const host=document.querySelector("#vpf .sheetp");if(!host||host.querySelector(".fwx"))return;
   host.appendChild(box({gid:gid,uid:u.uid||(q&&q.uid)||"",name:u.n}))}catch(e){console.error(e)}}}
 
 /* profil ekranı (üye / arkadaş / aile) */
 {const _rp=window.renderPf;if(typeof _rp==="function")window.renderPf=function(){_rp();
  try{const sh=document.querySelector("#pf .sheetp");if(!sh)return;let b=sh.querySelector(".fwx");const m=window.t81Pfv&&window.t81Pfv();
-  if(!m||!isF()||g(m.id)===g(S.id)||m.fd||!/^\d{9}$/.test(g(m.id))){if(b)b.remove();return}
+  if(!m||!isF()||g(m.id)===g(S.id)||!/^\d{9}$/.test(g(m.id))){if(b)b.remove();return}
   if(b&&b.dataset.gid===g(m.id))return;if(b)b.remove();
-  const q=plFind(g(m.id),m.uid);if(q&&q.fd)return;
+  const q=plFind(g(m.id),m.uid);
   sh.appendChild(box({gid:g(m.id),uid:m.uid||(q&&q.uid)||"",name:m.n}))}catch(e){console.error(e)}}}
 })();</script>
 
