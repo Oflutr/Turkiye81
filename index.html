@@ -814,18 +814,27 @@ window.fbMP=function(){
   sec("Onaylılar",okU.length);okU.forEach(k=>o.appendChild(row(k,on[k],[{t:"Girişi kapat",bg:"#e6e1fa",fg:"#1d1b2e",f:()=>decide(k,on[k],-1)}])));
   if(noU.length){sec("Reddedilenler",noU.length);noU.forEach(k=>o.appendChild(row(k,on[k],[{t:"Kabul et",bg:"#22a559",f:()=>decide(k,on[k],1)}])))}
   /* Kopya (klonlanmış) hesaplar: aynı Google hesabına bağlı veya kurucu rozetli, ama benim kimliğim olmayanlar */
-  let pl={},g2u={};try{pl=(await db.ref("players").get()).val()||{};g2u=(await db.ref("gid2uid").get()).val()||{}}catch(e){}
+  let pl={},g2u={},perr="";
+  try{pl=(await db.ref("players").get()).val()||{}}catch(e){perr=String(e&&(e.code||e.message)||"?")}
+  if(!Object.keys(pl).length&&window.MP&&Array.isArray(MP.PL)){MP.PL.forEach(q=>{if(q&&q.uid){const c=Object.assign({},q);pl[q.uid]=c}})}
+  try{g2u=(await db.ref("gid2uid").get()).val()||{}}catch(e){}
   if(!document.getElementById("appnl"))return;
-  const cu=firebase.auth().currentUser,myU=cu?cu.uid:"",myG=(typeof S!=="undefined"&&S&&S.id)?String(S.id):"";
-  const dups=Object.keys(pl).filter(id=>id!==myG&&pl[id]&&typeof pl[id]==="object"&&((myU&&g2u[id]===myU)||pl[id].fd));
+  const cu=firebase.auth().currentUser,myU=cu?cu.uid:"",myG=(typeof S!=="undefined"&&S&&S.id)?String(S.id):"",myN=(typeof S!=="undefined"&&S&&S.nick)?String(S.nick):"";
+  const dups=Object.keys(pl).filter(id=>id!==myG&&pl[id]&&typeof pl[id]==="object"&&((myU&&g2u[id]===myU)||pl[id].fd||(myN&&pl[id].n===myN)));
   sec("Kopya hesaplar",dups.length);
+  if(perr)o.appendChild(mk("div","font-size:13px;color:#e5484d;margin:0 2px 6px","Oyuncu listesi okunamadı: "+perr));
   if(!dups.length)o.appendChild(mk("div","font-size:14px;color:#8a87a0;margin:0 2px","Kopya hesap yok. Senin kimliğin: "+myG));
   dups.forEach(id=>{const q=pl[id];let armed=0;
-   const why=(myU&&g2u[id]===myU)?"Aynı Google hesabından oluşmuş kopya":"Kurucu rozetli başka kayıt";
-   const r=row(id,{n:(q.av||"👤")+" "+(q.n||"İsimsiz")+" · ID "+id,e:why},[{t:"Hesabı sil",bg:"#e5484d",f:function(){
+   const why=(myU&&g2u[id]===myU)?"Aynı Google hesabından oluşmuş kopya":(q.fd?"Kurucu rozetli başka kayıt":"Aynı isimli başka kayıt");
+   const r=row(id,{n:(q.av||"👤")+" "+(q.n||"İsimsiz")+" · ID "+id,e:why},[{t:"Hesabı sil",bg:"#e5484d",f:async function(){
      if(!armed){armed=1;this.textContent="Emin misin? Tekrar dokun";return}
-     const x={};x["players/"+id]=null;x["pres/"+id]=null;if(!g2u[id]||g2u[id]===myU)x["gid2uid/"+id]=null;
-     db.ref().update(x).then(()=>{atoast("🗑️ Kopya hesap silindi");apRender()},()=>atoast("Silinemedi: Firebase kuralları bu silmeye izin vermiyor"))}}]);
+     this.textContent="Siliniyor…";let okP=false,err="";
+     const keyId=String(id).replace(/[.$#\[\]\/]/g,"_");
+     try{await db.ref("players/"+keyId).remove();okP=true}catch(e){err=String(e&&(e.code||e.message)||"?")}
+     if(okP){const chk=await db.ref("players/"+keyId).get().catch(()=>null);if(chk&&chk.exists()){okP=false;err="kayıt silinmedi"}}
+     if(okP){try{await db.ref("pres/"+keyId).remove()}catch(e){}if(!g2u[id]||g2u[id]===myU){try{await db.ref("gid2uid/"+keyId).remove()}catch(e){}}}
+     if(okP){atoast("🗑️ Kopya hesap silindi");apRender()}
+     else{atoast("Silinemedi ("+err+")\nFirebase kuralları players/"+keyId+" silmeye izin vermiyor olabilir");this.textContent="Hesabı sil";armed=0}}}]);
    o.appendChild(r)})}
  window.apPanel=function(){
   if(!window.AP_ADMIN){atoast("Kurucu yetkisi doğrulanamadı");return}
