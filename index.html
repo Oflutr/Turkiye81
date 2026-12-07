@@ -1345,7 +1345,7 @@ function show(id){document.querySelectorAll(".s").forEach(e=>e.hidden=e.id!==id)
  if(id==="edit")upd();if(id==="pprem")renderPprem();if(id==="rset"&&RM)renderRSet();if(id==="radm"&&RM)renderAdm();if(id==="room"&&RM){drawRoom();chat(true)}
  if(id==="aset")asRefresh();if(id==="dm")renderDm();if(id==="rlvl")renderRL();if(id==="lv")renderLv();if(id==="pp")renderPp();if(id==="gf"){gtab=0;renderGf()}
  {const e=$(id);if(e){e.scrollTop=0;const h=e.querySelector(".ph");if(h)h.classList.remove("sol")}}
- if(id!=='room'){clearInterval(talkT);if(typeof stopMic==='function')stopMic()}
+ if(id!=='room'){clearInterval(talkT);if(!(IN&&mic)&&typeof stopMic==='function')stopMic()}
  if(id==="add"||id==="login")IN=0;
  if(!IN&&!["room","rset","radm","rann","rptn","rlvl"].includes(id))musicStop();
  if(typeof mfUpd==="function")mfUpd()}
@@ -1730,7 +1730,7 @@ function micLoop(){if(!MN||!mic||scr!=="room"){stopMic();return}
  const tg=rms>.02?Math.min(1,(rms-.02)*6):0;MLV+=(tg-MLV)*(tg>MLV?.75:.36);if(MLV<.03)MLV=0;
  const c="125,211,252",sh=MLV>0?"0 0 0 "+(2+MLV*8).toFixed(1)+"px rgba("+c+","+(.15+.5*MLV).toFixed(2)+"),0 0 0 "+(5+MLV*18).toFixed(1)+"px rgba("+c+","+(.28*MLV).toFixed(2)+"),0 0 0 "+(8+MLV*30).toFixed(1)+"px rgba("+c+","+(.14*MLV).toFixed(2)+")":"";
  document.querySelectorAll("#rav.talk,#room .rs1.talk i").forEach(e=>{e.style.boxShadow=sh});MR=requestAnimationFrame(micLoop)}
-function micSync(){if(mic&&scr==="room")startMic();else stopMic()}
+function micSync(){if(mic&&(scr==="room"||IN))startMic();else stopMic()}
 $("mic").onclick=()=>{const s=RS.find(x=>x.me);if(!RM.owner&&!s){info("🎤 Mikrofon","Önce boş bir koltuğa otur.");return}if(s&&s.mute){info("🔇 Susturuldun","Koltuğun susturulmuş, susturmayı kaldırman gerekiyor.");return}mic=!mic;drawRoom()};
 $("rvol").onclick=()=>{vol=!vol;drawRoom()};$("rrank").onclick=()=>info("📊 Saatlik sıralama","Henüz sıralama yok.");
 const tg=k=>{const a=S[k],x=a.indexOf(RM.id);
@@ -2942,6 +2942,7 @@ const ROLES={lider:"Lider",yardimci:"Yardımcı lider",admin:"Admin","":"Normal 
 const myRole=()=>{const m=me();return m?m.role:""};
 const canManage=()=>!!myRole();
 function canAct(t){const r=myRole();if(!t||!t.uid||t.uid===U())return false;if(r==="lider")return true;if(r==="yardimci")return t.role===""||t.role==="admin";return false}
+window.t81PatchPl=(u,p)=>patchPl(u,p);
 async function patchPl(uid,patch){if(!DBX||!ready)return false;const q=PL.find(x=>x.uid===uid);if(!q){T("Üye bulunamadı");return false}
  const d=Object.assign({},q,patch);delete d.uid;pending++;
  try{await DBX.doc("players/"+uid).set(d);Object.assign(q,patch);return true}catch(e){T("İşlem yapılamadı, tekrar dene");return false}finally{pending--;rebuild()}}
@@ -4040,7 +4041,7 @@ window.t81Lists=function(bx,tab){
 "use strict";
 const ind=document.createElement("div");ind.id="t81ptr";ind.innerHTML="<i></i>";document.body.appendChild(ind);
 const TH=95;let y0=0,x0=0,dy=0,on=0,busy=0;
-const blocked=t=>!!(t&&t.closest&&t.closest("input,textarea,select,canvas,.t81f,.t81o,.v4c,#esheet,#dlg,#info,#pcard,#fx,#zrain,[data-noptr]"));
+const blocked=t=>!!(t&&t.closest&&t.closest("input,textarea,select,canvas,.t81f,.t81o,.v4c,#esheet,#dlg,#info,#pcard,#fx,#zrain,#mfloat,.mfl,[data-noptr]"));
 function atTop(t){for(let e=t;e&&e!==document.body&&e!==document.documentElement;e=e.parentElement){
   const cs=getComputedStyle(e),oy=cs.overflowY;if((oy==="auto"||oy==="scroll")&&e.scrollHeight>e.clientHeight+2&&e.scrollTop>0)return false}
  return true}
@@ -4055,7 +4056,7 @@ async function go(){busy=1;ind.style.transition="transform .2s";ind.style.opacit
  try{save()}catch(e){}
  try{window.t81Reload&&window.t81Reload()}catch(e){}
  const done=()=>{ind.classList.remove("spin");ind.style.opacity=0;ind.style.transform="translateY(-70px)";busy=0};
- if(!inRoom()){setTimeout(()=>{try{location.reload()}catch(e){done()}},900);return}
+ if(!inRoom()){try{sessionStorage.setItem("t81rt",JSON.stringify({t:cur,at:Date.now()}))}catch(e){}setTimeout(()=>{try{location.reload()}catch(e){done()}},900);return}
  /* odadayken sayfa yenilenmez (oda kaybolmasın): veriler yenilenir, ekran yeniden çizilir */
  try{if(window.MP&&MP.ensure)MP.ensure()}catch(e){}
  try{if(scr==="main")tab(cur);else show(scr)}catch(e){}
@@ -4154,9 +4155,11 @@ function sync(){
 function ownerView(){
  try{if(!RM||RM.owner||scr!=="room")return;
   const q=plOf(RM.gid),nm=(q&&q.n)||RM.ownerNick||"Oda sahibi",av=(q&&q.av)||RM.av||"👤";
-  $("rnm").textContent=nm;$("rav").textContent=av;
+  {const rn=$("rnm"),ra=$("rav");if(rn.textContent!==nm)rn.textContent=nm;if(ra.textContent!==av)ra.textContent=av}
  }catch(e){}}
 {const _d=drawRoom;drawRoom=function(){_d.apply(this,arguments);ownerView()}}
+/* oyuncu kayıtları değişince (oda sahibi ad/avatar/fotoğraf değiştirince) ziyaretçinin ekranı da hemen yenilensin */
+{const _ps=window.picSync;window.picSync=function(){try{if(_ps)_ps.apply(this,arguments)}catch(e){}try{ownerView();sync()}catch(e){}try{window.t81DropChk&&window.t81DropChk()}catch(e){}}}
 
 /* ---- oda sahibine/ziyaretçiye dokununca doğru profil açılsın ---- */
 function openOwnerProfile(){
@@ -4268,11 +4271,11 @@ function frame(t){raf=0;
 const wake=()=>{if(!raf)raf=requestAnimationFrame(frame)};
 
 /* ---------- mikrofon (yüksek kalite) ---------- */
-let MS8=null,PEND8=false,micTrack=null;
+let MS8=null,PEND8=false,micTrack=null;window.t81MicLive=()=>!!(micTrack&&micTrack.readyState==="live");
 startMic=function(){
  if(MS8||PEND8||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return;PEND8=true;
  navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1,sampleRate:{ideal:48000},sampleSize:{ideal:16}}}).then(st=>{
-  PEND8=false;if(!mic||scr!=="room"||!IN){st.getTracks().forEach(t=>t.stop());return}
+  PEND8=false;if(!mic||!IN){st.getTracks().forEach(t=>t.stop());return}
   MS8=st;micTrack=st.getAudioTracks()[0];
   try{const c=ac(),an=c.createAnalyser();c.createMediaStreamSource(st).connect(an);SRC.me=mkSrc(an)}catch(e){}
   Object.keys(PEERS).forEach(g=>setSend(PEERS[g]));wake();
@@ -4318,24 +4321,25 @@ function bind(rid){
 /* ---------- koltuk eşitleme ---------- */
 function mySeat(){return RS.findIndex(x=>x.me)}
 function pubState(){
- if(!BR||!fbOk())return;const i=mySeat(),m=mic?1:0,sig=i+"|"+m;if(sig===lastSig)return;
+ if(!BR||!fbOk())return;const i=mySeat(),m=mic?1:0,x=(i>=0&&RS[i]&&RS[i].mute)?1:0,sig=i+"|"+m+"|"+x;if(sig===lastSig)return;
  if(i!==+lastSig.split("|")[0])mySeatAt=nowS();lastSig=sig;
- dbr("rv/"+BR+"/st/"+me()).set({i,m,sa:mySeatAt,at:nowS()}).catch(()=>{lastSig=""})}
+ dbr("rv/"+BR+"/st/"+me()).set({i,m,x,sa:mySeatAt,at:nowS()}).catch(()=>{dbr("rv/"+BR+"/st/"+me()).set({i,m,sa:mySeatAt,at:nowS()}).catch(()=>{lastSig=""})})}
 function applySeats(){
  try{if(!IN||!RM||!Array.isArray(RM.users))return;let ch=false;
   RM.users.filter(u=>u.real).forEach(u=>{const s=ST[u.gid],want=(s&&typeof s.i==="number")?s.i:-1,cur=vSeat(u);
    if(want>=0&&want<RS.length){if(cur!==want){const t=RS[want];
      if(t&&!t.lock&&!t.me&&(!t.u||t.u===u)){vSit(u,want);ch=true}
      else if(t&&t.me&&(s.sa||0)<mySeatAt){t.me=false;mic=false;ch=true;say("Koltuğa senden önce biri oturmuş")}}}
-   else if(cur>=0){RS[cur].u=null;RS[cur].tk=0;ch=true}});
+   else if(cur>=0){RS[cur].u=null;RS[cur].tk=0;ch=true}
+   {const ci=vSeat(u);if(ci>=0&&s&&typeof s.x!=="undefined"&&!((MUL[u.gid]||0)>Date.now())){const mx=!!s.x;if(!!RS[ci].mute!==mx){RS[ci].mute=mx;if(mx)RS[ci].tk=0;ch=true}}}});
   if(ch&&scr==="room"){try{drawRoom()}catch(e){}}
  }catch(e){}}
-window.t81After=applySeats;
+window.t81After=applySeats;window.t81Pub=pubState;
 
 /* ---------- WebRTC: herkes herkesle (küçük odalar için) ---------- */
-const PEERS={},COOL={};
+const PEERS={},COOL={},MUL={};
 function sendSig(g,t,s,d){if(!BR)return;dbr("rv/"+BR+"/sg/"+g).push({f:me(),t,s,d,at:nowS()}).catch(()=>{})}
- window.t81Sig=(g,t,d)=>{try{if(BR&&fbOk())sendSig(gid(g),String(t),"",String(d==null?"":d))}catch(e){}};
+ window.t81Sig=(g,t,d)=>{try{if(t==="m")MUL[gid(g)]=Date.now()+4000;if(BR&&fbOk())sendSig(gid(g),String(t),"",String(d==null?"":d))}catch(e){}};
 function setSend(p){try{if(p&&p.tr&&p.tr.sender)p.tr.sender.replaceTrack(micTrack||null).catch(()=>{})}catch(e){}}
 function tune(p){try{const sn=p.tr&&p.tr.sender;if(!sn)return;const pr=sn.getParameters();if(!pr.encodings||!pr.encodings.length)pr.encodings=[{}];pr.encodings[0].maxBitrate=lastBr||96000;pr.encodings[0].priority="high";sn.setParameters(pr).catch(()=>{})}catch(e){}}
 function dropPeer(g,quiet){const p=PEERS[g];if(!p)return;delete PEERS[g];clearTimeout(p.dt);
@@ -4484,7 +4488,8 @@ function showInvite(from,i){
 window.t81Ctl=function(from,t,d,at){
  try{
   if(t==="m"){const adm=((RM.cfg&&RM.cfg.admins)||[]).some(a=>a&&g(a.id)===from);
-   if(!RM.owner&&(from===g(RM.gid)||adm)){const i=RS.findIndex(x=>x.me);if(i>=0){RS[i].mute=(d==="1");if(RS[i].mute)mic=false;try{drawRoom()}catch(e){}say(RS[i].mute?"Susturuldun":"Susturman kaldırıldı")}}return}
+   if(!RM.owner&&(from===g(RM.gid)||adm)){const i=RS.findIndex(x=>x.me);if(i>=0){RS[i].mute=(d==="1");if(RS[i].mute)mic=false;try{drawRoom()}catch(e){}try{window.t81Pub&&window.t81Pub()}catch(e){}say(RS[i].mute?"Susturuldun":"Susturman kaldırıldı")}}return}
+  if(t==="dm"){if(!RM.owner&&from===g(RM.gid)){const ri=g(RM.id);if(S.joined.includes(ri)){S.joined=S.joined.filter(x=>x!==ri);try{delete S.rr[ri]}catch(e){}save();try{drawRoom()}catch(e){}}}return}
   if(t==="k"){if(!RM.owner&&from===g(RM.gid))gotKicked();return}
   if(t==="v"){if(!RM.owner&&from===g(RM.gid))showInvite(from,parseInt(d,10));return}
   if(t==="va"||t==="vr"){if(!RM.owner)return;
@@ -4548,7 +4553,7 @@ setInterval(()=>{try{bindGf();syncLvl()}catch(e){}},1000);
 .t81stk{position:absolute;left:0;top:0;pointer-events:none;will-change:transform}
 .t81stk img{width:100%;height:100%;display:block}
 #room #rav.t81gone{position:relative}
-.t81yok{position:absolute;left:0;top:0;right:0;bottom:0;border-radius:50%;background:rgba(18,20,30,.62);color:#fff!important;font:700 16px/1 system-ui,sans-serif!important;display:flex;align-items:center;justify-content:center;letter-spacing:.5px;pointer-events:none}
+#room #rav.t81gone::after{content:"YOK";position:absolute;left:0;top:0;right:0;bottom:0;border-radius:50%;background:rgba(18,20,30,.62);color:#fff!important;font:700 16px/1 system-ui,sans-serif!important;display:flex;align-items:center;justify-content:center;letter-spacing:.5px;pointer-events:none}
 /* koltuklar: büyük, referans oda düzeni (ekran genişliğine orantılı) */
 #room{--W:min(100vw,480px)}
 #room #seats .rs1 i{width:calc(var(--W)*.135);height:calc(var(--W)*.135);min-width:calc(var(--W)*.135);font-size:calc(var(--W)*.065);border-width:2px}
@@ -4619,12 +4624,18 @@ const mcR=(o,rid)=>{const r=o[rid]||(o[rid]={});if(!r.m)r.m={};if(!r.x)r.x={};re
 const presOf=()=>(window.t81Pres&&window.t81Pres())||{};
 const plBy=id=>((window.MP&&MP.PL)||[]).find(q=>q&&g(q.gid)===id)||null;
 const lastOf=id=>{const q=plBy(id),p=presOf()[id],now=Date.now();return Math.max(q&&+q.la||0,p&&now-p.at<150000?p.at:0)};
-window.t81MemDrop=function(id){try{const o=mcL(),r=mcR(o,g(RM.id));id=g(id);delete r.m[id];r.x[id]=1;mcS(o)}catch(e){}};
+window.t81MemDrop=function(id){try{const o=mcL(),r=mcR(o,g(RM.id));id=g(id);delete r.m[id];r.x[id]="d";mcS(o);
+ try{const rid=g(RM.id),q=plBy(id);if(q&&q.uid&&window.t81PatchPl){const jr=(Array.isArray(q.jr)?q.jr:[]).filter(x=>x!==rid&&x!=="-"),dr=Array.from(new Set((Array.isArray(q.dr)?q.dr:[]).concat(rid))).slice(-8);window.t81PatchPl(q.uid,{jr:jr.length?jr:["-"],dr})}}catch(e){}
+ try{window.t81Sig&&window.t81Sig(id,"dm","")}catch(e){}}catch(e){}};
+/* çıkarılan oyuncu (çevrimdışıyken de): açılınca kaydında oda "dr" listesinde ise üyelikten sessizce düşülür */
+let dcAt=0;window.t81DropChk=function(){try{const q=plBy(g(S.id));if(!q||!Array.isArray(q.dr)||!q.dr.length||Date.now()-dcAt<5000)return;dcAt=Date.now();let ch=false;q.dr.forEach(r0=>{r0=g(r0);const i=S.joined.indexOf(r0);if(i>=0){S.joined.splice(i,1);try{delete S.rr[r0]}catch(e){}ch=true}});if(ch){save();try{if(RM&&scr==="room")drawRoom()}catch(e){}}else{try{MP.push()}catch(e){}}}catch(e){}};
+/* çıkarılan kişi: önce üyelikten ayrıldığı görülür ("l"), sonra tekrar katılırsa kayıt silinir; eski (1) kayıtlar da temizlenir */
+function mcRej(o,rid){const r=mcR(o,rid);let ch=false;Object.keys(r.x).forEach(id=>{const v=r.x[id];if(v===1){delete r.x[id];ch=true;return}const q=plBy(id);if(!q||!Array.isArray(q.jr))return;const has=q.jr.includes(rid);if(v==="d"&&!has){r.x[id]="l";ch=true}else if(v==="l"&&has){delete r.x[id];ch=true}});if(ch)mcS(o);return r}
 {const _rp=rmPeople;rmPeople=function(rid){const r=_rp(rid);
-  try{const b=mcL()[g(rid)];if(b){const me=g(S.id);Object.keys(b.m||{}).forEach(k=>{if(k!==me){r.j.add(k);r.f.add(k)}});Object.keys(b.x||{}).forEach(k=>{r.j.delete(k);r.f.delete(k)})}}catch(e){}return r}}
+  try{const o0=mcL(),b=o0[g(rid)]?mcRej(o0,g(rid)):null;if(b){const me=g(S.id);Object.keys(b.m||{}).forEach(k=>{if(k!==me){r.j.add(k);r.f.add(k)}});Object.keys(b.x||{}).forEach(k=>{r.j.delete(k);r.f.delete(k)})}}catch(e){}return r}}
 memPl=function(base){try{
  const seen=new Set(base.map(u=>g(u.i))),L=(window.MP&&MP.PL)||[],rid=g(RM.id),me=g(S.id),now=Date.now(),pres=presOf();
- const o=mcL(),r=mcR(o,rid);let ch=false;
+ const o=mcL(),r=mcR(o,rid);mcRej(o,rid);let ch=false;
  L.forEach(q=>{if(!q||!q.gid)return;const id=g(q.gid);if(id===me||r.x[id])return;
   if(Array.isArray(q.jr)){
    if(q.jr.includes(rid)){const e=r.m[id]||{},la=Math.max(+q.la||0,lastOf(id),+e.la||0);
@@ -4649,8 +4660,8 @@ setInterval(()=>{try{if(document.hidden||!window.MP||!MP.ready||!fbOk())return;
 /* ---------- oda sahibi odada yokken avatar kararır, "YOK" yazar ---------- */
 setInterval(()=>{try{const a=document.getElementById("rav");if(!a)return;
  const gone=!!(IN&&RM&&!RM.owner&&RM.gid&&scr==="room"&&RM.__j0&&Date.now()-RM.__j0>4500&&!RM.__ol);
- a.classList.toggle("t81gone",gone);let y=a.querySelector(":scope>.t81yok");
- if(gone&&!y){y=document.createElement("b");y.className="t81yok";y.textContent="YOK";a.appendChild(y)}else if(!gone&&y)y.remove()}catch(e){}},400);
+ if(a.classList.contains("t81gone")!==gone)a.classList.toggle("t81gone",gone);
+ {const y=a.querySelector(":scope>.t81yok");if(y)y.remove()}}catch(e){}},400);
 
 /* ---------- emoji: odadaki herkes görür, hareket ederken bozulmaz ---------- */
 const ETAG="§E§";
@@ -4794,4 +4805,27 @@ setInterval(()=>{try{if(scr==="pprem")renderPprem()}catch(e){}},4000);
 })();
 </script>
 
+<style id="v13mute">#room .rs1 i>u{font-size:0!important;line-height:0!important;color:transparent!important;text-decoration:none;position:absolute;right:-3px;bottom:-3px;width:20px;height:20px;border-radius:50%;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230aa5d6' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='3' width='6' height='11' rx='3' fill='%230aa5d6'/%3E%3Cpath d='M5 11a7 7 0 0 0 14 0M12 18v3'/%3E%3Cpath d='M3.5 3.5l17 17' stroke='%23fff' stroke-width='5'/%3E%3Cpath d='M3.5 3.5l17 17' stroke='%23e5484d' stroke-width='2.4'/%3E%3C/svg%3E") center/13px 13px no-repeat;box-shadow:0 1px 4px rgba(0,0,0,.4);z-index:5;pointer-events:none}#room .rs1.big i>u{width:24px;height:24px;right:0;bottom:0;background-size:15px 15px}</style>
+<style id="v14">#mfloat,.mfl{touch-action:none}</style>
+<script id="v14js">(function(){let v=null;try{v=JSON.parse(sessionStorage.getItem("t81rt")||"null");sessionStorage.removeItem("t81rt")}catch(e){}
+if(!v||!v.t||v.t==="home"||Date.now()-v.at>20000)return;let n=0;const iv=setInterval(()=>{n++;try{if(scr==="main"&&typeof tab==="function"&&S&&S.nick){clearInterval(iv);tab(v.t);return}}catch(e){}if(n>80)clearInterval(iv)},150)})();</script>
+<script id="v15js">/* ===== v15: oda dışındayken / arka plandayken de ses gitsin ===== */
+(function(){"use strict";
+let rel=null,au=null,act=false;
+function wavUrl(){const n=8000,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+ w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,16000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);
+ for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.round(Math.sin(i*2*Math.PI*50/8000)*2),true);
+ return URL.createObjectURL(new Blob([b],{type:"audio/wav"}))}
+function on(){act=true;
+ try{if(navigator.locks&&!rel)navigator.locks.request("t81-room",()=>new Promise(r=>{rel=r})).catch(()=>{})}catch(e){}
+ try{if(!au){au=new Audio(wavUrl());au.loop=true;au.volume=.02;au.setAttribute("playsinline","")}au.play().catch(()=>{})}catch(e){}
+ try{if(navigator.mediaSession){navigator.mediaSession.metadata=new MediaMetadata({title:"Sohbet odası",artist:(RM&&RM.name)||"Türkiye 81 İl"});navigator.mediaSession.playbackState="playing";
+  ["play","pause"].forEach(a=>{try{navigator.mediaSession.setActionHandler(a,()=>{try{au&&au.play().catch(()=>{})}catch(e){}})}catch(e){}})}}catch(e){}}
+function off(){act=false;try{if(rel){rel();rel=null}}catch(e){}try{if(au)au.pause()}catch(e){}try{if(navigator.mediaSession){navigator.mediaSession.playbackState="none";navigator.mediaSession.metadata=null}}catch(e){}}
+function chk(){try{const want=!!(IN&&RM);
+ if(want&&!act)on();else if(!want&&act)off();
+ else if(want&&au&&au.paused)au.play().catch(()=>{});
+ if(want&&mic&&window.t81MicLive&&!window.t81MicLive()){try{stopMic()}catch(e){}try{startMic()}catch(e){}}}catch(e){}}
+setInterval(chk,2000);document.addEventListener("visibilitychange",chk);window.addEventListener("pageshow",chk);window.addEventListener("focus",chk);
+})();</script>
 </body></html>
