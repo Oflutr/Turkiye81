@@ -1373,7 +1373,7 @@ const GMAP=Object.fromEntries(GIFTS.map(g=>[g.id,g]));
 
 
 
-const DEF=()=>({acc:"",fnd:1,nick:"",g:"",av:"😎",pic:"",av0:"",coins:100,bio:"",bd:"",id:"",pw:"",prem:0,rid:"",recent:[],joined:[],follow:[],exp:0,pop:0,fmoney:0,own:[],gifts:{},gt:{},glog:[],dm:[],room:{name:"",cover:"",ann:"",op:1,np:1,admins:[],lvl:1},rr:{},rk:{},rw:{},rt:{},gm:{},rv:1,fam:null,friends:[],fdel:[],prot:{},items:{}});
+const DEF=()=>({acc:"",fnd:1,nick:"",g:"",av:"😎",pic:"",av0:"",coins:100,bio:"",bd:"",id:"",pw:"",prem:0,rid:"",recent:[],joined:[],follow:[],exp:0,pop:0,fmoney:0,own:[],gifts:{},gt:{},glog:[],dm:[],room:{name:"",cover:"",ann:"",op:1,np:1,admins:[],lvl:1},rr:{},rk:{},rw:{},rt:{},gm:{},rv:1,fam:null,friends:[],fdel:[],prot:{},items:{},vis:{tot:0,log:[]},vlast:{}});
 const RLV=[0,8000,3e4,1e5,3e5,8e5,2e6,48e5,11e6,24e6],RLB=["-","8000","30k","100k","300k","800k","2m","4.8m","11m","24m"],RMGR=[3,4,5,6,7,8,9,10,12,15],RHLP=["-","-","-","-","1","1","1","2","2","2"],RCARD=[2,2,2,2,3,3,4,4,5,5],RBG=["","Club","","Kraliçe Bölgesi","","Bilinmeyen Yıldız","","Geleceğin Şehri","","Özel Arka Plan"],RCOL=["#8f959b","#2fd07a","#2aa5f2","#2a7fe6","#a24bf0","#8a3fe0","#ff8a3d","#f2602b","#ffb41f","#ffc72e"];
 const rLvOf=e=>{let l=1;for(let i=1;i<RLV.length;i++)if(e>=RLV[i])l=i+1;return l};
 function cleanRoom(r){const d={tag:"Sohbet",name:"",cover:"",ann:"",op:1,np:1,admins:[],lvl:1,exp:0,sp:0,tm:0,fan:0,day:{d:"",st:0,gf:0}};if(!r||typeof r!=="object"||Array.isArray(r))return d;const t=(v,n)=>typeof v==="string"?v.slice(0,n):"";
@@ -1420,6 +1420,11 @@ function clean(o){const d=DEF();if(!o||typeof o!=="object"||Array.isArray(o))ret
  d.gm={};if(o.gm&&typeof o.gm==="object"&&!Array.isArray(o.gm)){for(const k of["pl","mp","es","il"]){const v=o.gm[k];if(v&&typeof v==="object")d.gm[k]={b:Math.floor(num(v.b,0,10)),p:Math.floor(num(v.p,0,1e6))}}}
  d.gt={};if(o.gt&&typeof o.gt==="object"&&!Array.isArray(o.gt)){for(const k in o.gt){const v=o.gt[k];if(!/^h\d{1,3}$/.test(k)||!v||typeof v!=="object")continue;const sm={};if(v.s&&typeof v.s==="object"&&!Array.isArray(v.s)){let c=0;for(const q in v.s){if(c<40&&/^\d{9}$/.test(q)){sm[q]=Math.floor(num(v.s[q],0,1e9));c++}}}
   d.gt[k]={i:/^\d{9}$/.test(String(v.i))?String(v.i):"",n:s(v.n,14),av:s(v.av,40),c:Math.floor(num(v.c,0,1e9)),s:sm}}}
+ /* ziyaretçiler: yenilemede / bulut yüklemede silinmesin (toplam hiç sıfırlanmaz, "bugün" günlük kayıttan hesaplanır) */
+ d.vis={tot:0,log:[]};if(o.vis&&typeof o.vis==="object"&&!Array.isArray(o.vis)){d.vis.tot=Math.floor(num(o.vis.tot,0,1e12));
+  if(Array.isArray(o.vis.log))d.vis.log=o.vis.log.filter(x=>x&&typeof x==="object"&&Number.isFinite(Number(x.at))&&Number(x.at)>0&&typeof x.f==="string").slice(-500).map(x=>({f:s(x.f,80),id:s(String(x.id==null?"":x.id),12),n:s(String(x.n==null?"?":x.n),30),av:s(String(x.av==null?"👤":x.av),12)||"👤",g:x.g==="k"||x.g==="e"?x.g:"",at:Number(x.at)}));
+  if(d.vis.tot<d.vis.log.length)d.vis.tot=d.vis.log.length}
+ d.vlast={};if(o.vlast&&typeof o.vlast==="object"&&!Array.isArray(o.vlast)){let n=0;for(const k in o.vlast){if(n<200&&typeof k==="string"&&k.length<=80&&Number.isFinite(Number(o.vlast[k]))){d.vlast[k]=Number(o.vlast[k]);n++}}}
 return d}
 const localToday=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 function bioBad(v){v=String(v||"");if(!v)return false;
@@ -2909,7 +2914,7 @@ window.famGiveGift=(g,n)=>{syncIn();const f=S.fam,to=GTO;if(!f||!to)return false
  if(S.coins<cost){info("Altının yetmiyor 😅","Gereken: 🪙 "+fmtn(cost)+"\nSende: 🪙 "+fmt(S.coins));return false}
  S.coins-=cost;const p=Math.floor(cost/20);addPop(p);
  f.log=famTrim(f.log.concat({t:"🎁 "+S.nick+" → "+to.n+": "+g.n+" ×"+n+(p?" (+"+fmtn(p)+" popülerlik)":""),at:Date.now(),n:S.nick,k:"g",g:g.id,c:n,to:to.n,r:refundOf(g,n),p:Math.floor(cost/5)}));
- sv();upd();try{if(to.i&&window.protGift)protGift(to.i,cost)}catch(e){}T(p?"+"+fmtn(p)+" aile popülerliği":"Hediye gönderildi");return true};
+ sv();upd();try{if(to.i&&window.protGift)protGift(to.i,cost)}catch(e){}try{refresh()}catch(e){}T((p?"+"+fmtn(p)+" aile popülerliği":"Hediye gönderildi"));return true};
 // ---- bağış ----
 let dsel=0;const DP=[100,500,5000];
 function dAmt(){if(dsel<3)return DP[dsel];return Math.floor(Number($("fdamt")?$("fdamt").value:0))||0}
@@ -3793,7 +3798,8 @@ $("frback").onclick=()=>{if(man){man=false;sel.clear();drawList()}else goBack()}
 .t81m{max-width:78%;align-self:flex-start;background:var(--card);border:1px solid var(--bd);border-radius:16px 16px 16px 4px;padding:8px 12px;word-break:break-word}
 .t81m.me{align-self:flex-end;background:var(--pri);border-color:var(--pri);color:#fff;border-radius:16px 16px 4px 16px}
 .t81m span{display:block;font-size:15px;line-height:1.35;white-space:pre-wrap}.t81m small{display:block;font-size:10px;opacity:.65;text-align:right;margin-top:2px}
-.t81m.inv{min-width:220px}.t81it{font-size:14px;font-weight:700}.t81ir{font-size:13px;opacity:.85;margin:3px 0 6px}
+.t81m.inv{min-width:220px}
+.t81m.gcw{background:none;border:0;padding:0;max-width:92%;white-space:normal}.t81m.gcw small{color:var(--mut);opacity:1;margin-top:2px}.t81m.gcw .gcard span{display:inline;font-size:inherit;white-space:normal}.t81m.gcw .gcard{max-width:330px;color:#fff}.t81it{font-size:14px;font-weight:700}.t81ir{font-size:13px;opacity:.85;margin:3px 0 6px}
 .t81jn{border:0;border-radius:14px;background:#12c4f0;color:#fff;font-weight:700;padding:7px 22px;font-size:14px;cursor:pointer}
 .t81ff{display:flex;gap:8px;padding:8px 10px;border-top:1px solid var(--bd);background:var(--card)}
 .t81fi{flex:1;border:0;border-radius:22px;background:var(--bg);color:var(--fg);padding:11px 16px;font-size:16px;outline:0}
@@ -3990,6 +3996,10 @@ function openDm(g){
    if(m.k==="inv"){b.classList.add("inv");
     b.append(mk("div","t81it","🎙 "+(mine?"Oda daveti gönderdin":nameOf(m.f)+" seni odasına davet etti")),mk("div","t81ir",(m.lk?"🔒 ":"")+(m.rn||m.rid)));
     if(!mine){const j=mk("button","t81jn","Katıl");j.onclick=()=>{close();joinRoom(m.rid,{pv:m.pv,from:m.f})};b.appendChild(j)}}
+   else if(m.gf&&typeof GMAP!=="undefined"&&GMAP[m.gf.g]&&typeof giftCard==="function"){b.classList.add("gcw");
+    const q=m.gf,gg=GMAP[q.g],cn=Math.max(1,Math.min(9999,q.n|0)),okAv=a=>{a=String(a||"");return a&&a.charAt(0)!=="~"?a:"👤"},
+     frm=mine?S.nick:(nameOf(m.f)||q.fn||"?"),fav=mine?okAv(S.av):okAv((pOf(m.f)&&pOf(m.f).av)||q.av);
+    b.appendChild(giftCard({g:gg,n:cn,to:mine?nameOf(g):S.nick,r:q.r||0,p:q.p!=null?q.p:Math.floor(gg.p*cn/5),from:frm,av:fav}))}
    else b.appendChild(mk("span","",m.t||""));
    b.appendChild(mk("small","",(m._err?"⚠ gönderilemedi · ":"")+(typeof hm==="function"?hm(m.at):"")));if(m._err)b.style.opacity=".7";lg.appendChild(b)});
   lg.scrollTop=lg.scrollHeight;
@@ -5226,12 +5236,15 @@ giveGift=function(gd,n,cb){const T=GTO;
  try{if(T&&T.fam&&T.i&&!(IN&&RM&&T.vid&&vFind(T.vid))&&!(S.fam&&S.fam.mem&&S.fam.mem.some(x=>x.id&&g(x.id)===g(T.i)))){
   const cost=gd.p*n;if(S.coins<cost){info("Altının yetmiyor 😅","Gereken: 🪙 "+fmt(cost)+"\nSende: 🪙 "+fmt(S.coins));return false}
   const to=g(T.i),m0=me(),back=refundOf(gd,n),gi=m0+"-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),at=Date.now();
-  const m={k:"m",t:"🎁 "+gd.n+" ×"+n+" hediye gönderdi",f:m0,at,gf:{gi,g:gd.id,n,r:back,fn:S.nick,av:S.av}};
+  const pp=Math.floor(cost/5),m={k:"m",t:"🎁 "+gd.n+" ×"+n+" hediye gönderdi",f:m0,at,gf:{gi,g:gd.id,n,r:back,p:pp,fn:S.nick,av:S.av}};
   const k=firebase.database().ref("dms/"+pairK(m0,to)).push().key,u={};
   u["dms/"+pairK(m0,to)+"/"+k]=m;u["dmi/"+to+"/"+m0]={o:m0,f:m0,t:m.t,k:"m",at};u["dmi/"+m0+"/"+to]={o:to,f:m0,t:m.t,k:"m",at};
   S.coins=add(S.coins,-cost);save();try{refresh()}catch(e){}
-  firebase.database().ref().update(u).catch(()=>{S.coins=add(S.coins,cost);save();try{refresh()}catch(e){}try{toast("Hediye gönderilemedi, altının iade edildi")}catch(e){}});
-  try{playGift(gd,n,S.nick,T.n)}catch(e){}try{toast(T.n+" kişisine "+gd.n+" ×"+n+" gönderildi")}catch(e){}return true}}catch(e){console.error(e)}
+  firebase.database().ref().update(u).then(()=>{
+   /* gönderim onaylandı: alıcıya koruma değeri (5 altın = 1 koruma) işlenir; hediye level (EXP) vermez, sadece popülerlik artırır */
+   try{try{if(window.protGift)protGift(to,cost)}catch(e){}save();try{refresh()}catch(e){}}catch(e){console.error(e)}
+  },()=>{S.coins=add(S.coins,cost);save();try{refresh()}catch(e){}try{toast("Hediye gönderilemedi, altının iade edildi")}catch(e){}});
+  try{playGift(gd,n,S.nick,T.n)}catch(e){}try{toast(T.n+" kişisine "+gd.n+" ×"+n+" gönderildi"+(pp?" · +"+fmt(Math.floor(cost/5))+" koruma":""))}catch(e){}return true}}catch(e){console.error(e)}
  return _g3.apply(this,arguments)};
 const SC=(()=>{try{return JSON.parse(localStorage.getItem("t81gfscan")||"{}")}catch(e){return{}}})();let scanOn=0;
 function scanDm(){try{if(scanOn||!window.firebase||!firebase.auth||!firebase.auth().currentUser||!S.id||!S.nick)return;scanOn=1;
