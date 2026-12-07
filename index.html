@@ -1455,7 +1455,7 @@ function openRoom(r){if(r&&!r.owner&&((r.tag||(r.cfg&&r.cfg.tag))==="Aile Odası
  RS=Array.from({length:9},()=>({lock:false,mute:false,me:false}));mic=false;vol=true;musicStop();
  msgs=(curCfg().ann?[{k:"ann",t:curCfg().ann}]:[]).concat([{k:"sys",t:RSYS[0]},{k:"sys",t:RSYS[1]}]);$("cin").value="";clearTimeout(jT);
  jT=setTimeout(()=>{msgs=msgs.filter(m=>m.k!=="join");if(scr==="room")chat()},3000);IN=1;vStart();drawRoom();show("room");chat(true);try{window.t81Note&&window.t81Note(S.nick,0)}catch(e){}}
-function drawRoom(){const o=!!RM.owner;{const bd=document.querySelector("#room .rbdg");if(bd)bd.classList.toggle("gr",!o)}$("rn").textContent=RM.name;$("rmid").textContent=(curCfg().tag||"Sohbet")+" ID: "+RM.id;{const rl=roomLvl(),dd=document.querySelector("#rpill .rdm");if(dd)dd.innerHTML=rEmb(rl,false)+'<i id="rlvn">'+rl+"</i>";if(dd)dd.style.display=RM.temp||RM.pub?"none":""}drawTop();$("rav").textContent=S.av;$("rnm").textContent=S.nick;
+function drawRoom(){const o=!!RM.owner;{const bd=document.querySelector("#room .rbdg");if(bd)bd.classList.toggle("gr",!o)}$("rn").textContent=RM.name;$("rmid").textContent=(curCfg().tag||"Sohbet")+" ID: "+RM.id;{const rl=roomLvl(),dd=document.querySelector("#rpill .rdm");if(dd)dd.innerHTML=rEmb(rl,false)+'<i id="rlvn">'+rl+"</i>";if(dd)dd.style.display=RM.temp||RM.tmp?"none":""}drawTop();$("rav").textContent=S.av;$("rnm").textContent=S.nick;
  $("mic").innerHTML=mic?IC.mic:IC.micx;$("mic").classList.toggle("on",!!mic);$("mic").style.background="";$("rav").classList.toggle("talk",o&&mic);$("rvol").innerHTML=vol?IC.vol:IC.volx;
  $("rcnt").textContent=roomStats().on;drawSeats();micSync()}
 function drawSeats(){const bx=$("seats");bx.textContent="";
@@ -1483,7 +1483,7 @@ function openRoomInfo(){if(!RM)return;const st=roomStats(),b=$("rinb"),own=!!RM.
  const ex=rExp(),lv=el("div","ri-lv"),dm=el("div","ri-dm");dm.innerHTML=rEmb(roomLvl(),true);
  const lt=el("div","ri-lt");lt.append(el("div","","Deneyim"),el("div","",String(ex)));const bar=el("i"),bu=el("u");bu.style.width=rPct(ex)+"%";bar.appendChild(bu);lt.appendChild(bar);lv.append(dm,lt);
  if(!PREV){lv.classList.add("clk");lv.onclick=openRL}
- if(!RM.temp&&!RM.pub)mid.appendChild(lv);b.appendChild(mid);
+ if(!RM.temp&&!RM.tmp)mid.appendChild(lv);b.appendChild(mid);
  const mb=el("div","ri-mb"),mm=(n,a,t,c)=>{const d=el("div","ri-m"),x=el("div","a",a);d.append(x,el("b","",n),el("small",c,t));return d};
  {const ow=mm(ownNick,own?S.av:"👤","Oda sahibi","ow");
  if(own){ow.style.cursor="pointer";ow.onclick=()=>{closeInfo();openPCard()}}
@@ -2374,7 +2374,7 @@ function addRoomExp(k,n,room){room=room||RM;if(room&&room.temp)return 0;n=Math.f
 function receiveRoomGift(cost){const rx=addRoomExp("gf",rExpOf(cost),{owner:1});if(rx)save();return rx}
 setInterval(()=>{if(scr==="room"&&RM&&RM.owner&&!RM.temp&&!document.hidden){let x=0;S.room.tm=(S.room.tm||0)+1;if(S.room.tm>=5){S.room.tm=0;x+=5}vUsers().forEach(u=>{u.tm=(u.tm||0)+1;if(u.tm>=5){u.tm=0;x+=5}});if(x)addRoomExp("st",x);save()}},60000);
 let rlt=0;
-function openRL(){if(!RM||PREV||RM.temp||RM.pub)return;$("rinfo").hidden=true;rlt=0;openScreen("rlvl")}
+function openRL(){if(!RM||PREV||RM.temp||RM.tmp)return;$("rinfo").hidden=true;rlt=0;openScreen("rlvl")}
 function renderRL(){const e=S.room.exp||0,l=rLvOf(e),mx=l>=10,nx=mx?e:RLV[l],lo=RLV[l-1],t=localToday(),dy=(S.room.day&&S.room.day.d===t)?S.room.day:{st:0,gf:0};
  const c=$("rlc");c.textContent="";const em=el("div","rle");em.innerHTML=rEmb(l,true);c.appendChild(em);
  const bar=el("div","rlbar"),u=el("u");u.style.width=(mx?100:Math.max(e>lo?3:0,Math.min(100,(e-lo)/(nx-lo)*100)))+"%";u.style.background=RCOL[l-1];bar.appendChild(u);c.appendChild(bar);
@@ -2409,7 +2409,6 @@ function openPCard(si){const seat=typeof si==="number"?si:-1,b=$("pcb");b.textCo
  const act=el("div","pcd-act"),b1=el("button","b1","💬"),b2=el("button","b2","🎁");b1.setAttribute("aria-label","Mesaj gönder");b2.setAttribute("aria-label","Hediye Et");
  b1.onclick=()=>{$("pcard").hidden=true;openScreen("dm")};b2.onclick=()=>{$("pcard").hidden=true;openGifts()};act.append(b1,b2);bt.appendChild(act);
  b.appendChild(bt);
- {const sy=el("button","pcd-sy","Seyret");sy.onclick=()=>{$("pcard").hidden=true;openScreen("pf")};b.appendChild(sy)}
  if(seat>=0&&RS[seat]&&RS[seat].me){const lv=el("button","pcd-sy","Koltuktan kalk");lv.onclick=()=>{$("pcard").hidden=true;if(RS[seat])RS[seat].me=false;mic=false;drawRoom()};b.appendChild(lv)}
  $("pcard").hidden=false}
 $("rav").onclick=openPCard;$("rnm").onclick=openPCard;
@@ -3641,18 +3640,30 @@ function askText(title,msg,opt,cb){
 
 /* ---------- oda yayını (başkaları görebilsin) ---------- */
 let pubSig="";
+/* şifre özeti oda kaydında DEĞİL, yalnızca sahibin okuyabildiği roomsecret/ altında; doğruluğunu Firebase kuralları denetler */
+const secSent={};
+const secretOf=c=>c&&c.lk&&c.pw?String(c.pw):"";
+async function pubSecret(rid,h){
+ if(secSent[rid]===h)return;
+ if(!h)await dbr("roomsecret/"+rid).remove();
+ else{const up={};up["roomsecret/"+rid]=h;
+  /* şifre konduğunda odada olanlar dışarıda kalmasın (tek seferde yazılır) */
+  if(IN&&RM&&String(RM.id)===rid&&window.t81Here)for(const g of window.t81Here()){
+   try{const u=(await dbr("gid2uid/"+g).get()).val();if(u)up["roomaccess/"+rid+"/"+u]=h}catch(e){}}
+  await firebase.database().ref().update(up)}
+ secSent[rid]=h}
 function roomDoc(own){const T=(!own&&RM&&RM.temp)?RM:null,c=T?T.cfg:(S.room||{}),rid=String(T?T.id:myRid());
  return{tmp:T?1:0,id:rid,g:myId(),u:myUid(),n:String(S.nick||"").slice(0,14),av:String(S.av||"").slice(0,12),name:String((T?T.name:rname())||"").slice(0,20),
-  tag:c.tag||"Sohbet",ann:String(c.ann||"").slice(0,300),lk:c.lk&&c.pw?1:0,pw:c.lk&&c.pw?c.pw:"",
+  tag:c.tag||"Sohbet",ann:String(c.ann||"").slice(0,300),lk:c.lk&&c.pw?1:0,pw:"",
   fid:(c.tag==="Aile Odası"&&S.fam)?String(S.fam.id):"",lvl:c.lvl||1,exp:c.exp||0,sp:c.sp||0,fan:c.fan||0,tm:c.tm||0,op:c.op?1:0,np:c.np?1:0}}
-async function pubRoom(){if(!fbOk())return false;const d=roomDoc(),sig=JSON.stringify(d);if(sig===pubSig)return true;pubSig=sig;d.at=Date.now();
- try{await dbr("rooms/"+d.id).set(d);return true}catch(e){pubSig="";return false}}
+async function pubRoom(){if(!fbOk())return false;const d=roomDoc(),h=secretOf(RM&&RM.temp?RM.cfg:S.room),sig=JSON.stringify(d)+h;if(sig===pubSig)return true;pubSig=sig;d.at=Date.now();
+ try{await dbr("rooms/"+d.id).set(d);await pubSecret(d.id,h);return true}catch(e){pubSig="";return false}}
 
 /* ---------- oda durumu (yeşil etiket) ---------- */
 let lastKey="",lastAt=0;
 let pubSig2="",pub2Block=0,mapAt=0,mapOk=0;
-async function pubOwn(){if(!fbOk()||!S.prem||Date.now()<pub2Block)return;const d=roomDoc(1),sig=JSON.stringify(d);if(sig===pubSig2)return;pubSig2=sig;d.at=Date.now();
- try{await dbr("rooms/"+d.id).set(d)}catch(e){pubSig2="";pub2Block=Date.now()+30000}}
+async function pubOwn(){if(!fbOk()||!S.prem||Date.now()<pub2Block)return;const d=roomDoc(1),h=secretOf(S.room),sig=JSON.stringify(d)+h;if(sig===pubSig2)return;pubSig2=sig;d.at=Date.now();
+ try{await dbr("rooms/"+d.id).set(d);await pubSecret(d.id,h)}catch(e){pubSig2="";pub2Block=Date.now()+30000}}
 function tick(){
  if(!fbOk())return;
  /* kural eşlemesi: oyuncu kaydı 9 haneli ID ile tutulduğu için uid→ID eşlemesi yazılır (mesaj/oda kuralları bunu kullanır) */
@@ -3691,15 +3702,19 @@ async function joinRoom(rid,opt){opt=opt||{};rid=String(rid||"");
  if(!fbOk()){say("Bağlantı hazır değil, biraz sonra tekrar dene");return}
  let d=null;try{d=(await dbr("rooms/"+rid).get()).val()}catch(e){say("Oda bilgisi alınamadı");return}
  if(!d){say("Oda bulunamadı");return}
- const go=()=>{const r={id:d.id,name:d.name||("Oda "+d.id),owner:0,fid:d.fid||"",av:d.av||"👤",ownerNick:d.n||"",gid:d.g,inv:(opt.pub||opt.pv&&opt.from&&opt.from===d.g)?1:0,pub:opt.pub?1:0,
+ const go=()=>{const r={id:d.id,name:d.name||("Oda "+d.id),owner:0,fid:d.fid||"",av:d.av||"👤",ownerNick:d.n||"",gid:d.g,inv:(opt.pub||opt.pv&&opt.from&&opt.from===d.g)?1:0,pub:opt.pub?1:0,tmp:d.tmp?1:0,exp:Math.max(0,Math.floor(Number(d.exp)||0)),lvl:rLvOf(Math.max(0,Math.floor(Number(d.exp)||0))),
    cfg:cleanRoom({tag:d.tag,name:d.name,ann:d.ann,op:d.op,np:d.np,exp:d.exp,sp:d.sp,fan:d.fan,tm:d.tm})};
   r.cfg.lk=d.lk?1:0;
   document.querySelectorAll(".t81o").forEach(x=>x.remove());
   openRoom(r)};
- const free=!d.lk||!d.pw||d.g===myId()||(opt.pv&&opt.from&&opt.from===d.g);
- if(free){go();return}
+ if(!d.lk){go();return}
+ /* sahibin kendisi ya da davetli: sunucu izin veriyorsa şifre sorulmaz */
+ if(d.g===myId()||(opt.pv&&opt.from&&opt.from===d.g)){try{await dbr("rv/"+rid+"/st").get();go();return}catch(e){}}
  askText("🔒 Oda şifreli","Bu odaya girmek için şifreyi yaz.",{type:"password",max:8,min:1,ph:"Şifre"},async(v,er)=>{
-  const h=await pwHash(d.id,v);if(h!==d.pw){er.textContent="Şifre yanlış";return false}go();return true})}
+  const h=await pwHash(d.id,v);
+  try{await dbr("roomaccess/"+d.id+"/"+myUid()).set(h)}
+  catch(e){er.textContent=/permission/i.test(String((e&&(e.code||e.message))||""))?"Şifre yanlış":"Bağlantı hatası, tekrar dene";return false}
+  go();return true})}
 window.t81Join=joinRoom;
 
 /* ---------- ID ile oda arama (herkesin odasını bulur) ---------- */
@@ -3826,6 +3841,7 @@ window.t81Invite=async function(){
     try{
      if(RM.owner){const ok=await pubRoom();if(!ok){say("Oda yayınlanamadı, tekrar dene");bt.disabled=false;return}}
      const cfg=curCfg()||{};
+     if(RM.owner&&cfg.lk&&cfg.pw){const u=(await dbr("gid2uid/"+g).get()).val();if(u)await dbr("roomaccess/"+RM.id+"/"+u).set(cfg.pw)}
      await sendDm(g,{k:"inv",rid:String(RM.id),rn:String(RM.name||"").slice(0,20),lk:cfg.lk?1:0,pv:RM.owner?1:0});
      sent[g]=1;bt.textContent="✓";bt.classList.add("done");say("Davet gönderildi ✓")
     }catch(e){say("Davet gönderilemedi");bt.disabled=false}};
@@ -3897,7 +3913,7 @@ const online=()=>!!(window.firebase&&firebase.database&&firebase.auth&&firebase.
 /* ---------- geçici oda: sadece bellekte durur, kapanınca her şey silinir ---------- */
 function drop(){if(!TMP)return;const id=TMP.id;TMP=null;delete ROOMS[id];
  [S.rk,S.rw,S.rt].forEach(m=>{if(m)delete m[id]});save();
- if(online()){const r=firebase.database().ref("rooms/"+id);try{r.onDisconnect().cancel()}catch(e){}r.remove().catch(()=>{})}}
+ if(online()){const r=firebase.database().ref("rooms/"+id);try{r.onDisconnect().cancel()}catch(e){}firebase.database().ref("roomsecret/"+id).remove().catch(()=>{});r.remove().catch(()=>{})}}
 setInterval(()=>{if(!TMP)return;if(!IN||(!PREV&&RM!==TMP)){drop();return}
  if(online())try{firebase.database().ref("rooms/"+TMP.id).onDisconnect().remove()}catch(e){}},1500);
 const _exit=exitRoom;exitRoom=function(){const t=TMP&&RM===TMP;if(t)drop();_exit();if(t){RM=null;msgs=[];mfUpd()}};
@@ -4148,11 +4164,6 @@ function openOwnerProfile(){
   try{toast("Profil yükleniyor, tekrar dene")}catch(e){}return}
  openPCard()}
 $("rav").onclick=openOwnerProfile;$("rnm").onclick=openOwnerProfile;
-
-/* gerçek kişinin kartına "Profili gör" düğmesi */
-{const _c=vCard;vCard=function(u){_c.apply(this,arguments);
-  try{if(u&&u.real){const q=plOf(u.gid);if(q&&window.MP&&MP.openPf){const b=document.createElement("button");b.className="pcd-sy";b.textContent="Seyret";
-   b.onclick=()=>{$("pcard").hidden=true;MP.openPf(q)};$("pcb").appendChild(b)}}}catch(e){}}}
 
 /* ---- Mesaj sekmesi: temizleyince satırlar da kalksın ---- */
 (function(){
@@ -4413,7 +4424,7 @@ drawSeats=function(){_ds.apply(this,arguments);
 </script>
 
 <style id="v10">
-#t81note{position:absolute;left:10px;z-index:30;display:flex;flex-direction:column-reverse;gap:4px;pointer-events:none}
+#room>#t81note{position:absolute;left:10px;z-index:30;display:flex;flex-direction:column-reverse;gap:4px;pointer-events:none}
 #t81note div{background:none;text-shadow:0 1px 3px rgba(0,0,0,.65);color:#e8f4f4;font-size:13px;line-height:18px;padding:3px 10px;border-radius:12px;max-width:70vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:t81nf .3s ease-out}
 #t81note div b{color:#f6d44a}
 #t81note div.out{opacity:0;transition:opacity .4s}
@@ -4533,10 +4544,9 @@ function syncLvl(){try{if(!IN||!RM||RMOWN()||RM.temp||!fbOk()||Date.now()-lvT<40
 setInterval(()=>{try{bindGf();syncLvl()}catch(e){}},1000);
 })();
 </script>
-<style id="v11">#t81stk{position:absolute;left:0;top:0;width:0;height:0;overflow:visible;pointer-events:none;z-index:8}
+<style id="v11">#room>#t81stk{position:absolute;left:0;top:0;width:0;height:0;overflow:visible;pointer-events:none;z-index:8}
 .t81stk{position:absolute;left:0;top:0;pointer-events:none;will-change:transform}
 .t81stk img{width:100%;height:100%;display:block}
-.stkon{background:none!important;box-shadow:none!important;font-size:0!important;color:transparent!important}
 #room #rav.t81gone{position:relative}
 .t81yok{position:absolute;left:0;top:0;right:0;bottom:0;border-radius:50%;background:rgba(18,20,30,.62);color:#fff!important;font:700 16px/1 system-ui,sans-serif!important;display:flex;align-items:center;justify-content:center;letter-spacing:.5px;pointer-events:none}
 /* koltuklar: büyük, referans oda düzeni (ekran genişliğine orantılı) */
@@ -4656,22 +4666,20 @@ function stkPos(e){const t=stkFor(e.key),r=document.getElementById("room");
  if(!t||!r){e.o.style.visibility="hidden";return}
  const rc=t.getBoundingClientRect(),lr=r.getBoundingClientRect(),w=rc.width;
  if(!w){e.o.style.visibility="hidden";return}
- const s=Math.round(w*1.136);e.o.style.visibility="";e.o.style.width=e.o.style.height=s+"px";
- e.o.style.transform="translate("+(rc.left-lr.left+w/2-s/2).toFixed(1)+"px,"+(rc.top-lr.top+rc.height/2-s/2+w*.015).toFixed(1)+"px)";
- if(e.ok)t.classList.add("stkon")}
+ const s=Math.round(w*.62);e.o.style.visibility="";e.o.style.width=e.o.style.height=s+"px";
+ e.o.style.transform="translate("+(rc.right-lr.left-s*.72).toFixed(1)+"px,"+(rc.bottom-lr.top-s*.72).toFixed(1)+"px)";}
 function stkFrame(){sraf=0;const ks=Object.keys(SL);if(!ks.length)return;const nw=Date.now();ks.forEach(k=>{const e=SL[k];if(!e)return;if(nw-e.t0>e.max){stkEnd(k,e);return}stkPos(e)});sraf=requestAnimationFrame(stkFrame)}
 function stkWake(){if(!sraf)sraf=requestAnimationFrame(stkFrame)}
-function stkEnd(key,e){if(SL[key]===e)delete SL[key];try{URL.revokeObjectURL(e.u)}catch(_){}e.o.remove();
- const act=Object.keys(SL).map(stkFor);document.querySelectorAll(".stkon").forEach(x=>{if(!act.includes(x))x.classList.remove("stkon")})}
+function stkEnd(key,e){if(SL[key]===e)delete SL[key];try{URL.revokeObjectURL(e.u)}catch(_){}e.o.remove()}
 function stkPlay(key,k){const t=stkFor(key),d=emd()[k];if(!t||!d||!d.c)return false;
  const L=layer();if(!L)return false;
  const old=SL[key];if(old){clearTimeout(old.tm);stkEnd(key,old)}
  const u=emUrl(d),o=document.createElement("div");o.className="t81stk";const im=new Image();im.alt="";im.src=u;o.appendChild(im);
  o.style.animation="stkfade .18s linear "+Math.max(0,d.d-180)+"ms forwards";L.appendChild(o);
- const e={o,u,key,tm:0,ok:0,t0:Date.now(),max:d.d+700};SL[key]=e;e.tm=setTimeout(()=>stkEnd(key,e),d.d+60);
- im.onload=()=>{if(SL[key]===e){e.ok=1;stkPos(e)}};im.onerror=()=>{stkEnd(key,e)};stkPos(e);stkWake();return true}
-/* bekçi: hiçbir emoji oynamıyorsa avatar gizlemesi asla takılı kalmasın */
-setInterval(()=>{try{if(Object.keys(SL).length)return;document.querySelectorAll(".stkon").forEach(x=>x.classList.remove("stkon"));document.querySelectorAll(".t81stk").forEach(x=>x.remove())}catch(e){}},400);
+ const e={o,u,key,tm:0,t0:Date.now(),max:d.d+700};SL[key]=e;e.tm=setTimeout(()=>stkEnd(key,e),d.d+60);
+ im.onload=()=>{if(SL[key]===e)stkPos(e)};im.onerror=()=>{stkEnd(key,e)};stkPos(e);stkWake();return true}
+/* bekçi: süresi biten emoji ekranda takılı kalmasın */
+setInterval(()=>{try{if(Object.keys(SL).length)return;document.querySelectorAll(".t81stk").forEach(x=>x.remove())}catch(e){}},400);
 playStk=function(k){const t=stkTarget();if(!t){info("😀 Emoji","Emoji göndermek için önce boş bir koltuğa otur.");return}
  const kk=k==="slot"?"slot"+rnd(9):k;if(!emd()[kk])return;
  stkPlay("me",kk);
@@ -4732,7 +4740,7 @@ const meId=()=>{try{return gs(S.id)}catch(e){return ""}};
   }catch(e){}
   return _v.apply(this,arguments)}}
 
-/* 2) Odada biri oda sahibine dokununca profil KARTI (Seyret düğmeli) açılsın */
+/* 2) Odada biri oda sahibine dokununca profil KARTI açılsın */
 function ownerCard(){
  const q=(RM&&RM.gid)?plG(RM.gid):null;
  if(!q){try{toast("Profil yükleniyor, tekrar dene")}catch(e){}return}
