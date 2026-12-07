@@ -4276,10 +4276,10 @@ startMic=function(){
  if(MS8||PEND8||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return;PEND8=true;
  navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1,sampleRate:{ideal:48000},sampleSize:{ideal:16}}}).then(st=>{
   PEND8=false;if(!mic||!IN){st.getTracks().forEach(t=>t.stop());return}
-  MS8=st;micTrack=st.getAudioTracks()[0];
+  MS8=st;micTrack=st.getAudioTracks()[0];window.t81MicMuted=0;try{micTrack.onmute=()=>{window.t81MicMuted=Date.now()};micTrack.onunmute=()=>{window.t81MicMuted=0};const tk=micTrack;tk.onended=()=>{if(micTrack===tk){try{stopMic()}catch(e){}setTimeout(()=>{try{if(mic&&IN)startMic()}catch(e){}},500)}}}catch(e){}
   try{const c=ac(),an=c.createAnalyser();c.createMediaStreamSource(st).connect(an);SRC.me=mkSrc(an)}catch(e){}
   Object.keys(PEERS).forEach(g=>setSend(PEERS[g]));wake();
- }).catch(()=>{PEND8=false;say("Mikrofon izni verilmedi");mic=false;try{drawRoom()}catch(e){}})};
+ }).catch(er=>{PEND8=false;const den=er&&(er.name==="NotAllowedError"||er.name==="SecurityError")&&!document.hidden;if(den){say("Mikrofon izni verilmedi");mic=false;try{drawRoom()}catch(e){}}else{window.t81MicErr=(er&&er.name)||"err";setTimeout(()=>{try{if(mic&&IN&&!MS8)startMic()}catch(e){}},document.hidden?4000:1500)}})};
 stopMic=function(){
  if(MS8){MS8.getTracks().forEach(t=>t.stop());MS8=null}micTrack=null;PEND8=false;delete SRC.me;if(WV.me)WV.me.style.display="none";
  Object.keys(PEERS).forEach(g=>setSend(PEERS[g]));
@@ -4847,6 +4847,12 @@ function chk(fast){try{const want=!!(IN&&RM);
   try{const a8=window.__t81ac&&window.__t81ac();if(a8&&a8.state==="suspended")a8.resume().catch(()=>{})}catch(e){}
   try{if(navigator.mediaSession)navigator.mediaSession.playbackState="playing"}catch(e){}}
  if(want&&mic&&window.t81MicLive&&!window.t81MicLive()&&!fast){try{stopMic()}catch(e){}try{startMic()}catch(e){}}}catch(e){}}
-setInterval(chk,2000);document.addEventListener("visibilitychange",()=>{chk();if(document.hidden)setTimeout(chk,400)});window.addEventListener("pageshow",chk);window.addEventListener("focus",chk);window.addEventListener("pagehide",()=>{try{chk()}catch(e){}});
+let beat=Date.now(),hid=0;setInterval(()=>{beat=Date.now()},1000);
+setInterval(chk,2000);document.addEventListener("visibilitychange",()=>{
+ if(document.hidden){hid=Date.now();chk();setTimeout(chk,400);return}
+ try{if(act&&hid){const gap=Math.round((Date.now()-beat)/1000),away=Math.round((Date.now()-hid)/1000);
+  const mt=window.t81MicMuted?" · mikrofon sistem tarafından susturuldu":"",lv=window.t81MicLive&&mic&&!window.t81MicLive()?" · mikrofon kapanmıştı, yeniden açılıyor":"";
+  if(away>20)toast("Arka plan: "+away+" sn, sayfa donma: "+gap+" sn"+mt+lv)}}catch(e){}
+ try{if(mic&&window.t81MicLive&&!window.t81MicLive()){stopMic();startMic()}}catch(e){}chk()});window.addEventListener("pageshow",chk);window.addEventListener("focus",chk);window.addEventListener("pagehide",()=>{try{chk()}catch(e){}});
 })();</script>
 </body></html>
