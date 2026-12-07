@@ -3687,7 +3687,7 @@ function start(){if(started||!fbOk())return;started=true;
  dbr("dmi/"+myId()).on("value",s=>{const n=s.val()||{};
   if(!firstInb){Object.keys(n).forEach(g=>{const x=n[g],o=INB[g];if(x&&x.f!==myId()&&(!o||x.at>o.at)&&!(CURDM&&CURDM.g===g)&&Date.now()-x.at<60000)say("💬 "+nameOf(g)+": "+(x.t||""))})}
   firstInb=false;INB=n;refresh()},()=>{if(!window.__t81w){window.__t81w=1;say("Mesajlar okunamadı. Firebase kurallarını güncellemen gerekebilir.")}})}
-setInterval(()=>{start();tick()},2000);
+setInterval(()=>{start();tick()},2000);window.t81Tick=()=>{start();tick()};
 
 function refresh(){
  try{if(scr==="main"&&$("p-msg")&&!$("p-msg").hidden)msg()}catch(e){}
@@ -4209,7 +4209,7 @@ const gid=x=>String(x==null?"":x);
 const ICE=window.T81_ICE||[{urls:["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302"]}];
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const say=t=>{try{toast(t)}catch(e){}};
-let AC8=null;
+let AC8=null;window.__t81ac=()=>AC8;
 function ac(){if(!AC8){const C=window.AudioContext||window.webkitAudioContext;AC8=new C({latencyHint:"interactive"})}if(AC8.state==="suspended")AC8.resume().catch(()=>{});return AC8}
 const fbOk=()=>{try{return !!(window.firebase&&firebase.database&&firebase.auth&&firebase.auth().currentUser&&S&&S.id&&S.nick)}catch(e){return false}};
 const dbr=p=>firebase.database().ref(p);
@@ -4396,7 +4396,7 @@ function manage(){
   for(const x of msgs){if(x&&x.me&&x.t&&!x._p){x._p=1;dbr("rv/"+BR+"/ch").push({f:m,n:String(S.nick||"").slice(0,20),t:String(x.t).slice(0,200),at:nowS()}).catch(()=>{})}}
   wake();
  }catch(e){}}
-setInterval(manage,700);
+setInterval(manage,700);window.t81Manage=manage;
 ["pointerdown","touchstart","keydown"].forEach(ev=>document.addEventListener(ev,()=>{try{if(AC8&&AC8.state==="suspended")AC8.resume()}catch(e){};Object.keys(PEERS).forEach(g=>{const a=PEERS[g].audio;if(a&&a.paused&&a.srcObject)a.play().catch(()=>{})})},{passive:true}));
 })();
 </script>
@@ -4809,23 +4809,44 @@ setInterval(()=>{try{if(scr==="pprem")renderPprem()}catch(e){}},4000);
 <style id="v14">#mfloat,.mfl{touch-action:none}</style>
 <script id="v14js">(function(){let v=null;try{v=JSON.parse(sessionStorage.getItem("t81rt")||"null");sessionStorage.removeItem("t81rt")}catch(e){}
 if(!v||!v.t||v.t==="home"||Date.now()-v.at>20000)return;let n=0;const iv=setInterval(()=>{n++;try{if(scr==="main"&&typeof tab==="function"&&S&&S.nick){clearInterval(iv);tab(v.t);return}}catch(e){}if(n>80)clearInterval(iv)},150)})();</script>
-<script id="v15js">/* ===== v15: oda dışındayken / arka plandayken de ses gitsin ===== */
+<script id="v15js">/* ===== v15b: oda dışındayken / arka plandayken de ses gitsin ve gelsin ===== */
 (function(){"use strict";
-let rel=null,au=null,act=false;
-function wavUrl(){const n=8000,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
- w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,16000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);
- for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.round(Math.sin(i*2*Math.PI*50/8000)*2),true);
+let rel=null,au=null,act=false,osc=null,og=null,wk=null,wu=null,lastT=0,lastM=0;
+/* Chrome, çok kısık sesi (-72 dB altı) "sessiz" sayıp sekmeyi dondurur. Bu yüzden duyulmayacak ama
+   sessiz sayılmayacak kadar (~-46 dB) bir sinüs kullanıyoruz. */
+function wavUrl(){const sr=8000,n=sr*2,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+ w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);
+ for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.round(Math.sin(i*2*Math.PI*40/sr)*160),true);
  return URL.createObjectURL(new Blob([b],{type:"audio/wav"}))}
+/* Arka planda zamanlayıcılar yavaşlar; Worker zamanlayıcısı yavaşlamaz. */
+function startWorker(){if(wk)return;try{
+ const src="let t=0;onmessage=e=>{if(e.data==='go'&&!t)t=setInterval(()=>postMessage(1),1000);else if(e.data==='stop'){clearInterval(t);t=0}}";
+ wu=URL.createObjectURL(new Blob([src],{type:"text/javascript"}));wk=new Worker(wu);
+ wk.onmessage=()=>{if(!act)return;const n=Date.now();
+  try{if(window.t81Manage&&n-lastM>600){lastM=n;window.t81Manage()}}catch(e){}
+  try{if(window.t81Tick&&n-lastT>1800){lastT=n;window.t81Tick()}}catch(e){}
+  try{chk(1)}catch(e){}};
+ wk.postMessage("go")}catch(e){wk=null}}
+function stopWorker(){try{if(wk){wk.postMessage("stop");wk.terminate()}}catch(e){}wk=null;try{if(wu)URL.revokeObjectURL(wu)}catch(e){}wu=null}
+function startOsc(){try{if(osc||!window.AudioContext&&!window.webkitAudioContext)return;
+ const C=window.AudioContext||window.webkitAudioContext;if(!window.__t81kc)window.__t81kc=new C();const c=window.__t81kc;
+ if(c.state==="suspended")c.resume().catch(()=>{});
+ osc=c.createOscillator();og=c.createGain();og.gain.value=.006;osc.frequency.value=40;osc.connect(og);og.connect(c.destination);osc.start()}catch(e){osc=null}}
+function stopOsc(){try{if(osc){osc.stop();osc.disconnect()}if(og)og.disconnect()}catch(e){}osc=null;og=null}
 function on(){act=true;
  try{if(navigator.locks&&!rel)navigator.locks.request("t81-room",()=>new Promise(r=>{rel=r})).catch(()=>{})}catch(e){}
- try{if(!au){au=new Audio(wavUrl());au.loop=true;au.volume=.02;au.setAttribute("playsinline","")}au.play().catch(()=>{})}catch(e){}
+ try{if(!au){au=new Audio(wavUrl());au.loop=true;au.volume=1;au.setAttribute("playsinline","");au.addEventListener("pause",()=>{if(act)setTimeout(()=>{try{au.play().catch(()=>{})}catch(e){}},300)})}au.play().catch(()=>{})}catch(e){}
+ startOsc();startWorker();
  try{if(navigator.mediaSession){navigator.mediaSession.metadata=new MediaMetadata({title:"Sohbet odası",artist:(RM&&RM.name)||"Türkiye 81 İl"});navigator.mediaSession.playbackState="playing";
-  ["play","pause"].forEach(a=>{try{navigator.mediaSession.setActionHandler(a,()=>{try{au&&au.play().catch(()=>{})}catch(e){}})}catch(e){}})}}catch(e){}}
-function off(){act=false;try{if(rel){rel();rel=null}}catch(e){}try{if(au)au.pause()}catch(e){}try{if(navigator.mediaSession){navigator.mediaSession.playbackState="none";navigator.mediaSession.metadata=null}}catch(e){}}
-function chk(){try{const want=!!(IN&&RM);
+  ["play","pause","stop"].forEach(a=>{try{navigator.mediaSession.setActionHandler(a,()=>{try{au&&au.play().catch(()=>{})}catch(e){}})}catch(e){}})}}catch(e){}}
+function off(){act=false;stopWorker();stopOsc();try{if(rel){rel();rel=null}}catch(e){}try{if(au)au.pause()}catch(e){}try{if(navigator.mediaSession){navigator.mediaSession.playbackState="none";navigator.mediaSession.metadata=null}}catch(e){}}
+function chk(fast){try{const want=!!(IN&&RM);
  if(want&&!act)on();else if(!want&&act)off();
- else if(want&&au&&au.paused)au.play().catch(()=>{});
- if(want&&mic&&window.t81MicLive&&!window.t81MicLive()){try{stopMic()}catch(e){}try{startMic()}catch(e){}}}catch(e){}}
-setInterval(chk,2000);document.addEventListener("visibilitychange",chk);window.addEventListener("pageshow",chk);window.addEventListener("focus",chk);
+ else if(want){if(au&&au.paused)au.play().catch(()=>{});
+  try{const c=window.__t81kc;if(c&&c.state!=="running")c.resume().catch(()=>{})}catch(e){}
+  try{const a8=window.__t81ac&&window.__t81ac();if(a8&&a8.state==="suspended")a8.resume().catch(()=>{})}catch(e){}
+  try{if(navigator.mediaSession)navigator.mediaSession.playbackState="playing"}catch(e){}}
+ if(want&&mic&&window.t81MicLive&&!window.t81MicLive()&&!fast){try{stopMic()}catch(e){}try{startMic()}catch(e){}}}catch(e){}}
+setInterval(chk,2000);document.addEventListener("visibilitychange",()=>{chk();if(document.hidden)setTimeout(chk,400)});window.addEventListener("pageshow",chk);window.addEventListener("focus",chk);window.addEventListener("pagehide",()=>{try{chk()}catch(e){}});
 })();</script>
 </body></html>
