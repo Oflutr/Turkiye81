@@ -2821,7 +2821,7 @@ window.famPost=e=>{if(!S.fam)return;S.fam.log=famTrim(S.fam.log.concat(e));sv();
 $("fmok").onclick=fmSend;$("fmin").onkeydown=e=>{if(e.key==="Enter")fmSend()};$("fmback").onclick=goBack;
 $("fmhome").onclick=()=>{ft=0;openScreen("ff")};$("fmset").onclick=()=>{ft=4;openScreen("ff")};
 // ---- üyenin gerçek profili ----
-let PFV=null,PG0=null,PM0=null;
+let PFV=null,PG0=null,PM0=null; window.t81Pfv=()=>PFV;
 function pfBar0(){$("pgift").hidden=false;$("pmsg").hidden=false;$("pfadd").hidden=true}
 function sameFam(m){const f=S.fam;if(!f||!f.mem)return false;return f.mem.some(x=>(m.uid&&x.uid&&x.uid===m.uid)||(m.id&&x.id&&String(x.id)===String(m.id)))}
 function pfReset(){if(PG0){$("pgift").onclick=PG0;$("pmsg").onclick=PM0;PG0=PM0=null}$("pset").hidden=false;$("pswap").hidden=false;PFV=null;pfBar0()}
@@ -4940,7 +4940,7 @@ function box(r){
 
 /* profil ekranı (üye / arkadaş / aile) */
 {const _rp=window.renderPf;if(typeof _rp==="function")window.renderPf=function(){_rp();
- try{const sh=document.querySelector("#pf .sheetp");if(!sh)return;let b=sh.querySelector(".fwx");const m=PFV;
+ try{const sh=document.querySelector("#pf .sheetp");if(!sh)return;let b=sh.querySelector(".fwx");const m=window.t81Pfv&&window.t81Pfv();
   if(!m||!isF()||g(m.id)===g(S.id)||m.fd||!/^\d{9}$/.test(g(m.id))){if(b)b.remove();return}
   if(b&&b.dataset.gid===g(m.id))return;if(b)b.remove();
   const q=plFind(g(m.id),m.uid);if(q&&q.fd)return;
