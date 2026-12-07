@@ -791,6 +791,67 @@ window.fbMP=function(){
  function apWatch(uid){if(apW===uid)return;apW=uid;
   try{const r=firebase.database().ref("onayli/"+uid+"/d");
    r.on("value",s=>{if(s.val()===-1){try{r.off()}catch(e){}try{localStorage.removeItem("t81ap:"+uid)}catch(e){}location.reload()}},()=>{})}catch(e){}}
+ /* Kurucu kimliği korunur: kimlik düz metin olarak saklanmaz; kendi hesabımla ve tuzlu PBKDF2 özetiyle karşılaştırılır */
+ const _PS="836fa91771b85b221c0b06f650142feb",_PH="99c50686ccb48cdfe4fd4b13162f21a9dc0ecdd18c4c503e55487d23eb1a5c80";
+ const _hx=b=>Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,"0")).join("");
+ const _hb=h=>new Uint8Array(h.match(/../g).map(x=>parseInt(x,16)));
+ window.t81IsFounderId=async function(gid){gid=String(gid||"").trim();if(!gid)return false;
+  try{if(typeof S!=="undefined"&&S&&String(S.id)===gid)return true}catch(e){}
+  try{const cu=firebase.auth().currentUser;if(cu){const m=(await firebase.database().ref("uid2gid/"+cu.uid).get()).val();if(m&&String(m)===gid)return true}}catch(e){}
+  try{const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(gid),"PBKDF2",false,["deriveBits"]);
+   const b=await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:_hb(_PS),iterations:200000},k,256);if(_hx(b)===_PH)return true}catch(e){}
+  return false};
+ /* ===== Silme şifresi: şifre hiçbir yerde saklanmaz; yalnızca tuzlu PBKDF2 özeti tutulur ===== */
+ let _tk=0;
+ window.t81PwTicket=()=>{const ok=_tk&&Date.now()-_tk<90000;_tk=0;return !!ok};
+ const _pwHash=async(pw,sh,it)=>{const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveBits"]);return _hx(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:_hb(sh),iterations:it},k,256))};
+ const _pwMake=async pw=>{const sh=_hx(crypto.getRandomValues(new Uint8Array(16))),it=310000;return{s:sh,i:it,h:await _pwHash(pw,sh,it),t:Date.now()}};
+ async function pwGet(){let a=null,b=null;
+  try{const v=(await tmo(firebase.database().ref("kurucu_sifre").get(),9000)).val();if(v&&v.h)a=v}catch(e){}
+  try{const l=JSON.parse(localStorage.getItem("t81pwl")||"null");if(l&&l.h)b=l}catch(e){}
+  if(a&&b)return (b.t||0)>(a.t||0)?b:a;return a||b}
+ async function pwSet(rec){
+  try{await tmo(firebase.database().ref("kurucu_sifre").set(rec),9000);try{localStorage.removeItem("t81pwl")}catch(e){}return "bulut"}
+  catch(e){localStorage.setItem("t81pwl",JSON.stringify(rec));return "cihaz"}}
+ function lockLeft(){try{const f=JSON.parse(localStorage.getItem("t81pwf")||"{}");return Math.max(0,(f.u||0)-Date.now())}catch(e){return 0}}
+ function failAdd(){let f={};try{f=JSON.parse(localStorage.getItem("t81pwf")||"{}")}catch(e){}
+  f.n=(f.n||0)+1;let m="Yanlış şifre";
+  if(f.n>=5){const w=Math.min(Math.pow(2,f.n-5)*600000,86400000);f.u=Date.now()+w;m="Çok fazla yanlış deneme. "+Math.ceil(w/60000)+" dk kilitlendi"}
+  else m+=" ("+(5-f.n)+" hak kaldı)";
+  try{localStorage.setItem("t81pwf",JSON.stringify(f))}catch(e){}return m}
+ function failReset(){try{localStorage.removeItem("t81pwf")}catch(e){}}
+ async function pwCheck(rec,pw){const l=lockLeft();if(l>0)return "Kilitli. "+Math.ceil(l/60000)+" dk sonra dene";
+  if(!pw)return "Şifreyi gir";let h;try{h=await _pwHash(pw,rec.s,rec.i)}catch(e){return "Doğrulanamadı"}
+  if(h===rec.h){failReset();return null}return failAdd()}
+ function pwDlg(title,sub,phs,okT,onOk){return new Promise(res=>{
+  const ov=mk("div","position:fixed;inset:0;z-index:2147483600;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px");
+  const bx=mk("div","background:#fff;border-radius:20px;padding:20px;width:100%;max-width:340px;color:#1d1b2e;font-family:inherit");
+  bx.appendChild(mk("div","font-size:18px;font-weight:800;margin-bottom:6px",title));
+  if(sub)bx.appendChild(mk("div","font-size:13px;color:#5b5873;margin-bottom:12px;line-height:1.4",sub));
+  const ins=phs.map(ph=>{const i=mk("input","width:100%;box-sizing:border-box;border:1px solid #d6d0f0;border-radius:12px;padding:11px 12px;font-size:15px;margin-bottom:8px;background:#fff;color:#1d1b2e");i.type="password";i.placeholder=ph;i.autocomplete="new-password";i.setAttribute("autocapitalize","off");i.setAttribute("autocorrect","off");bx.appendChild(i);return i});
+  const er=mk("div","font-size:13px;color:#e5484d;min-height:18px;margin-bottom:8px");bx.appendChild(er);
+  const bar=mk("div","display:flex;gap:8px"),cn=mk("button","flex:1;border:0;border-radius:12px;padding:11px;font-size:15px;font-weight:700;background:#e6e1fa;color:#1d1b2e;cursor:pointer","Vazgeç"),ok=mk("button","flex:1;border:0;border-radius:12px;padding:11px;font-size:15px;font-weight:700;background:#e5484d;color:#fff;cursor:pointer",okT);
+  const done=v=>{ins.forEach(i=>{i.value=""});ov.remove();res(v)};
+  cn.onclick=()=>done(false);
+  ok.onclick=async()=>{ok.disabled=true;er.textContent="";let e;try{e=await onOk(ins.map(i=>i.value))}catch(x){e="İşlem yapılamadı"}
+   if(!e)done(true);else{er.textContent=e;ok.disabled=false}};
+  bar.append(cn,ok);bx.appendChild(bar);ov.appendChild(bx);document.body.appendChild(ov);if(ins[0])setTimeout(()=>ins[0].focus(),50)})}
+ async function pwGate(what){const rec=await pwGet();
+  if(!rec){atoast("Önce Güvenlik Merkezi'nden silme şifresi belirle");return false}
+  const ok=await pwDlg("Silme şifresi",what,["Şifre"],"Onayla ve sil",v=>pwCheck(rec,v[0]));
+  if(ok)_tk=Date.now();return ok}
+ window.t81PwGate=pwGate;
+ window.t81PwRefresh=async()=>{try{const c=document.getElementById("secpw");if(c){const r=await pwGet();c.textContent=r?"Ayarlı":"Belirlenmedi"}}catch(e){}};
+ window.t81PwSettings=async function(){
+  if(!window.AP_ADMIN)return;
+  if(!crypto||!crypto.subtle){atoast("Bu tarayıcı güvenli şifrelemeyi desteklemiyor");return}
+  const rec=await pwGet();
+  const chk=v=>v[0].length<8?"En az 8 karakter olmalı":(v[0]!==v[1]?"Şifreler aynı değil":null);
+  const save=async v=>{const e=chk(v);if(e)return e;try{const w=await pwSet(await _pwMake(v[0]));atoast(w==="bulut"?"✅ Silme şifresi kaydedildi":"✅ Şifre kaydedildi\nUyarı: Firebase yazmaya izin vermedi, yalnızca bu cihazda geçerli")}catch(x){return "Kaydedilemedi"}return null};
+  if(!rec){await pwDlg("Silme şifresi belirle","Hesap silerken bu şifre sorulacak. Şifreyi unutursan geri getirilemez.",["Yeni şifre (en az 8 karakter)","Yeni şifre (tekrar)"],"Kaydet",save)}
+  else{const ok=await pwDlg("Şifreyi değiştir","Önce mevcut silme şifreni gir.",["Mevcut şifre"],"Devam",v=>pwCheck(rec,v[0]));
+   if(ok)await pwDlg("Yeni silme şifresi","Yeni şifreni belirle.",["Yeni şifre (en az 8 karakter)","Yeni şifre (tekrar)"],"Kaydet",save)}
+  window.t81PwRefresh()};
  async function apRender(){
   const o=document.getElementById("appnl");if(!o)return;const db=firebase.database();
   let on={};try{on=(await db.ref("onayli").get()).val()||{}}catch(e){}
@@ -804,7 +865,8 @@ window.fbMP=function(){
    inp.oninput=()=>{ar=0;bt.textContent="ID ile sil"};
    bt.onclick=async()=>{const gid=inp.value.trim();
     if(!/^\d{9}$/.test(gid)){atoast("9 haneli oyuncu ID gir");return}
-    if(!ar){ar=1;bt.textContent="Emin misin? Tekrar dokun";return}
+    if(await window.t81IsFounderId(gid)){ar=0;bt.textContent="ID ile sil";return}
+    if(!await pwGate("ID "+gid+" hesabı kalıcı olarak silinecek.")){ar=0;bt.textContent="ID ile sil";return}
     bt.textContent="Siliniyor…";bt.disabled=true;
     try{const res=await window.t81Wipe(gid,"");atoast("🗑️ ID "+gid+" silindi ("+res.ok+" kayıt)"+(res.bad.length?"\n⚠️ "+res.bad.length+" kayıt silinemedi (Firebase kuralları)":""));inp.value="";apRender()}
     catch(e){atoast((e&&e.message)||"Silinemedi")}
@@ -823,7 +885,12 @@ window.fbMP=function(){
   if(!pend.length)o.appendChild(mk("div","font-size:14px;color:#8a87a0;margin:0 2px","Şu an bekleyen yok."));
   pend.forEach(k=>{const v=window.AP_L[k];o.appendChild(row(k,v,[{t:"Kabul et",bg:"#22a559",f:()=>decide(k,v,1)},{t:"Reddet",bg:"#e5484d",f:()=>decide(k,v,-1)}]))});
   sec("Onaylılar",okU.length);okU.forEach(k=>o.appendChild(row(k,on[k],[{t:"Girişi kapat",bg:"#e6e1fa",fg:"#1d1b2e",f:()=>decide(k,on[k],-1)}])));
-  if(noU.length){sec("Reddedilenler",noU.length);noU.forEach(k=>o.appendChild(row(k,on[k],[{t:"Kabul et",bg:"#22a559",f:()=>decide(k,on[k],1)}])))}
+  if(noU.length){sec("Reddedilenler",noU.length);noU.forEach(k=>{let armed=0;o.appendChild(row(k,on[k],[{t:"Kabul et",bg:"#22a559",f:()=>decide(k,on[k],1)},{t:"Sil",bg:"#e5484d",f:async function(){
+    if(!armed){armed=1;this.textContent="Emin misin? Tekrar dokun";return}
+    this.disabled=true;this.textContent="Siliniyor…";
+    try{const x={};x["onayli/"+k]=null;x["bekleyen/"+k]=null;await db.ref().update(x);atoast("🗑️ Kayıt tamamen silindi")}
+    catch(e){atoast("Silinemedi, tekrar dene");this.disabled=false;this.textContent="Sil";armed=0;return}
+    apRender()}}]))})}
   /* Kopya (klonlanmış) hesaplar: aynı Google hesabına bağlı veya kurucu rozetli, ama benim kimliğim olmayanlar */
   let pl={},g2u={},perr="";
   try{pl=(await db.ref("players").get()).val()||{}}catch(e){perr=String(e&&(e.code||e.message)||"?")}
@@ -838,7 +905,7 @@ window.fbMP=function(){
   dups.forEach(k=>{const q=pl[k],gid=String(q.gid||k);let armed=0;
    const why=(myU&&g2u[gid]===myU)?"Aynı Google hesabından oluşmuş kopya":(q.fd?"Kurucu rozetli başka kayıt (gerçek kurucu değil)":"Aynı isimli başka kayıt");
    const r=row(gid,{n:(q.av||"👤")+" "+(q.n||"İsimsiz")+" · ID "+gid,e:why},[{t:"Hesabı sil",bg:"#e5484d",f:async function(){
-     if(!armed){armed=1;this.textContent="Emin misin? Tekrar dokun";return}
+     if(!await pwGate("Kopya hesap (ID "+gid+") kalıcı olarak silinecek.")){return}
      this.textContent="Siliniyor…";
      try{const res=await window.t81Wipe(gid,k);atoast("🗑️ Kopya hesap silindi ("+res.ok+" kayıt)"+(res.bad.length?"\n⚠️ "+res.bad.length+" kayıt silinemedi (Firebase kuralları)":""));apRender()}
      catch(e){atoast((e&&e.message)||"Silinemedi");this.textContent="Hesabı sil";armed=0}}}]);
@@ -1541,7 +1608,7 @@ function copyTxt(v,ok,no){let done=false;const fb=()=>{try{const t=document.crea
 function riOwner(){try{const L=(window.MP&&MP.PL)||[];return L.find(q=>q&&RM&&RM.gid&&String(q.gid)===String(RM.gid))||null}catch(e){return null}}
 function openRoomInfo(){if(!RM)return;const st=roomStats(),b=$("rinb"),own=!!RM.own,ownNick=own?S.nick:(RM.ownerNick||"Oda sahibi");b.textContent="";
  b.appendChild(el("div","ri-hd"));
- const top=el("div","ri-top");top.appendChild(own?coverEl("ri-av"):el("div","ri-av","🏠"));
+ const top=el("div","ri-top");top.appendChild(own?coverEl("ri-av"):window.t81VisCover());
  const tl=el("div","ri-tl"),gb=el("button","","⚙"),sb=el("button","","⇪");gb.onclick=openSettings;sb.onclick=shareRoom;
  if(roleOf()&&!PREV)tl.append(gb);tl.append(sb);top.appendChild(tl);b.appendChild(top);
  const mid=el("div","ri-mid"),ml=el("div","ri-ml");ml.appendChild(el("div","ri-nm",RM.name));
@@ -1556,8 +1623,8 @@ function openRoomInfo(){if(!RM)return;const st=roomStats(),b=$("rinb"),own=!!RM.
  else if(!RM.owner){const q=riOwner(),a=ow.querySelector(".a"),nb=ow.querySelector("b");ow.style.cursor="pointer";
   if(q){if(nb)nb.textContent=q.n||ownNick;
    if(a){a.textContent="";const pic=q.pic;if(typeof pic==="string"&&/^(data:image|https:)/.test(pic)){const im=document.createElement("img");im.alt="";im.src=pic;im.style.cssText="width:100%;height:100%;object-fit:cover;border-radius:50%";a.appendChild(im)}else a.textContent=q.av||RM.av||"👤"}
-   ow.onclick=()=>{closeInfo();try{MP.openPf(q)}catch(e){}}}
-  else{if(a&&RM.av)a.textContent=RM.av;ow.onclick=()=>{try{toast("Profil yükleniyor, tekrar dene")}catch(e){}}}}
+   ow.onclick=()=>window.t81OpenOwner()}
+  else{if(a&&RM.av)a.textContent=RM.av;ow.onclick=()=>window.t81OpenOwner()}}
  mb.appendChild(ow)}
  curAdmins().slice(0,10).forEach(a=>mb.appendChild(mm(String(a.n||"Admin"),String(a.av||"👤"),"Admin","ad")));
  b.appendChild(mb);
@@ -1881,8 +1948,10 @@ const MENU=[[["💞","Benim Anlarım"],["🏆","Başarılarım"],["👁️","Ben
   const h=document.createElement("h2");h.style.cssText="flex:1;text-align:center;margin-right:30px";h.textContent="Güvenlik Merkezi";tp.append(bk,h);
   const bx=document.createElement("div");bx.className="ml";bx.style.margin="12px 16px";
   const row=document.createElement("div"),em=document.createElement("em"),bb=document.createElement("b"),cn=document.createElement("u");em.textContent="🔐";bb.textContent="Giriş onayı";cn.id="secn";row.append(em,bb,cn);
-  row.onclick=()=>{if(window.apPanel)window.apPanel()};bx.appendChild(row);sc.append(tp,bx);$("vis").parentNode.appendChild(sc);
-  setInterval(()=>{try{if(window.__secRow)window.__secRow.style.display=window.AP_ADMIN?"":"none";if(scr==="sec"&&!window.AP_ADMIN)goBack();const n=window.AP_N||0,c=$("secn");if(c)c.textContent=n?n+" bekliyor":""}catch(e){}},1000)}
+  row.onclick=()=>{if(window.apPanel)window.apPanel()};bx.appendChild(row);
+   {const r2=document.createElement("div"),e2=document.createElement("em"),b2=document.createElement("b"),c2=document.createElement("u");e2.textContent="🔑";b2.textContent="Silme şifresi";c2.id="secpw";r2.append(e2,b2,c2);r2.onclick=()=>{if(window.t81PwSettings)window.t81PwSettings()};bx.appendChild(r2)}
+   sc.append(tp,bx);$("vis").parentNode.appendChild(sc);
+  setInterval(()=>{try{if(window.__secRow)window.__secRow.style.display=window.AP_ADMIN?"":"none";if(scr==="sec"&&!window.AP_ADMIN)goBack();if(scr==="sec"){if(!window.__pwc){window.__pwc=1;window.t81PwRefresh&&window.t81PwRefresh()}}else window.__pwc=0;const n=window.AP_N||0,c=$("secn");if(c)c.textContent=n?n+" bekliyor":""}catch(e){}},1000)}
  $("mgo").onclick=()=>openScreen("edit");$("mav").onclick=()=>openScreen("pf")})();
 
 
@@ -3257,7 +3326,7 @@ function giftCard(o){const g=o.g,n=Math.max(1,(o.n|0)||1),to=o.to||S.nick,from=o
  const c=el("div","gcard"),s=el("div","gcs");s.append(el("i","",o.av||"👤"),el("span","",from));c.appendChild(s);
  const t=el("div","gct");t.append("Gönder: ",el("b","",to));c.appendChild(t);
  c.appendChild(el("div","gcm",n+"× "+g.n+", "+(GIFTMSG[g.id]||"Gönlümden sana küçük bir armağan; iyi ki varsın.")));
- const im=el("img");im.src=g.src;im.alt=g.n;im.draggable=false;im.onclick=()=>{try{playGift(g,n,from,to)}catch(e){}};c.appendChild(im);
+ const im=el("img");im.src=g.src;im.alt=g.n;im.draggable=false;c.appendChild(im);
  if(r||p){const f=el("div","gcf"),ps=[];if(r)ps.push("Altın para +"+fmt(r));if(p)ps.push("Popülerlik +"+fmt(p));f.append("Alıcı ",el("em","",ps.join(", "))," elde etti");c.appendChild(f)}
  return c}
 const popLvOf=v=>{const n=Number(popBig(v));return PL.filter(x=>n>=x).length};
@@ -4811,7 +4880,7 @@ setInterval(()=>{try{if(document.hidden||!window.MP||!MP.ready||!fbOk())return;
 
 /* ---------- oda sahibi odada yokken avatar kararır, "YOK" yazar ---------- */
 setInterval(()=>{try{const a=document.getElementById("rav");if(!a)return;
- const gone=!!(IN&&RM&&!RM.owner&&RM.gid&&scr==="room"&&RM.__j0&&Date.now()-RM.__j0>4500&&!RM.__ol);
+ const gone=!!(window.t81Gone&&window.t81Gone());
  if(a.classList.contains("t81gone")!==gone)a.classList.toggle("t81gone",gone);
  {const y=a.querySelector(":scope>.t81yok");if(y)y.remove()}
  {let o=a.querySelector(":scope>.t81gn");if(gone&&!o){o=document.createElement("span");o.className="t81gn";o.textContent="YOK";a.appendChild(o)}else if(!gone&&o)o.remove()}}catch(e){}},400);
@@ -5026,6 +5095,8 @@ async function wipe(r){
  if(!/^\d{9}$/.test(gid)||!uid)throw new Error("Hesap bulunamadı.");
  let me="";try{me=firebase.auth().currentUser.uid}catch(e){}
  if(uid===me||gid===g(S.id))throw new Error("Kendi hesabını silemezsin.");
+ if(window.t81IsFounderId&&await window.t81IsFounderId(gid))throw new Error("Bu hesap silinemez.");
+ if(!(window.t81PwTicket&&window.t81PwTicket()))throw new Error("Silme şifresi doğrulanmadı.");
  /* Gerçek kurucu yalnızca benim oyuncu kimliğimdir; kurucu rozetli (fd) başka kimlikler kopyadır ve silinebilir */
  let realG="";try{realG=g(await val("uid2gid/"+me))}catch(e){}
  if(realG&&gid===realG)throw new Error("Gerçek kurucu hesabı (ID "+realG+") silinemez.");
@@ -5075,6 +5146,8 @@ function closeProfile(){try{const v=document.getElementById("vpf");if(v)v.remove
 function start(r,btn){
  const q=r.q||{},name=r.name||q.n||"Bu oyuncu",act=q.la&&Date.now()-q.la<7*864e5;
  ask(name+" (ID "+r.gid+") oyundan çıkarılsın ve profili, odası, aile ve arkadaşlık bağları, mesajları dahil TÜM verisi kalıcı olarak silinsin? Son görülme: "+ago(q.la)+(act?" · ⚠️ Bu hesap son 7 günde aktifti!":"")+" · Bu işlem geri alınamaz.",async()=>{
+  if(window.t81IsFounderId&&await window.t81IsFounderId(r.gid))return;
+  if(!(window.t81PwGate&&await window.t81PwGate(name+" (ID "+r.gid+") hesabı kalıcı olarak silinecek.")))return;
   const t0=btn.textContent;btn.disabled=true;btn.textContent="Siliniyor…";
   try{
    const rr=await resolve(r.gid,r.uid);rr.name=name;
@@ -5197,6 +5270,46 @@ renderGtab=function(){const V=VW();document.querySelectorAll("#gtabs span").forE
   c.append(el("i","gav",t?t.av:V.av),gico(GMAP[k]),el("b","",GMAP[k].n),el("small","","×"+fmt(n)),sr);c.onclick=()=>openGDet(k);gr.appendChild(c)})};
 /* gönderen profili güncellenince duvar da yenilensin */
 setInterval(()=>{try{if(scr==="gf"&&gtab!==1)renderGtab()}catch(e){}},4000);
+})();
+</script>
+
+<script id="v17js">
+/* ===== v17: oda profili (kapak) ziyaretçide de görünür/canlı güncellenir, oda sahibi profiline tıklama, sabit YOK ===== */
+(function(){"use strict";
+const g=x=>String(x==null?"":x);
+const fbOk=()=>{try{return !!(window.firebase&&firebase.database&&firebase.auth&&firebase.auth().currentUser&&S&&S.id&&S.nick)}catch(e){return false}};
+/* --- sahip: kapak fotoğrafını ayrı yola yayınla (rooms/ kaydını bozmaz) --- */
+let pubSig="";
+setInterval(()=>{try{if(!fbOk()||!S.prem)return;const c=(S.room&&S.room.cover)||"",sig=c.length+":"+c.slice(-24);if(sig===pubSig)return;pubSig=sig;
+ const r=firebase.database().ref("roomcv/"+myRid());(c?r.set({c:c,at:Date.now()}):r.remove()).catch(()=>{pubSig=""})}catch(e){}},3000);
+/* --- ziyaretçi: kapak + oda adı/sahip bilgisi canlı --- */
+let lr="",rf1=null,rf2=null;
+function redo(){try{if(scr==="room")drawRoom()}catch(e){}try{if(!$("rinfo").hidden)openRoomInfo()}catch(e){}}
+setInterval(()=>{try{const rid=(IN&&RM&&!RM.owner&&!RM.temp&&fbOk())?g(RM.id):"";if(rid===lr)return;
+ if(rf1){try{rf1.off()}catch(e){}rf1=null}if(rf2){try{rf2.off()}catch(e){}rf2=null}lr=rid;if(!rid)return;
+ rf1=firebase.database().ref("roomcv/"+rid);rf1.on("value",s=>{const v=s.val(),c=(v&&typeof v.c==="string"&&/^data:image\//.test(v.c))?v.c:"";if(!RM||g(RM.id)!==rid)return;if((RM.cover||"")!==c){RM.cover=c;redo()}},()=>{});
+ rf2=firebase.database().ref("rooms/"+rid);rf2.on("value",s=>{const d=s.val();if(!d||!RM||g(RM.id)!==rid)return;let ch=0;
+  if(d.name&&d.name!==RM.name){RM.name=d.name;ch=1}if(d.n&&d.n!==RM.ownerNick){RM.ownerNick=d.n;ch=1}if(d.av&&d.av!==RM.av){RM.av=d.av;ch=1}
+  if(RM.cfg&&typeof d.ann==="string"&&RM.cfg.ann!==d.ann){RM.cfg.ann=d.ann;ch=1}if(ch)redo()},()=>{})}catch(e){}},1000);
+function viewer(src){if(!src)return;const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center";
+ const i=document.createElement("img");i.src=src;i.alt="";i.style.cssText="max-width:96vw;max-height:92vh;object-fit:contain;border-radius:12px";o.appendChild(i);o.onclick=()=>o.remove();document.body.appendChild(o)}
+window.t81VisCover=function(){const d=el("div","ri-av cv");const c=RM&&RM.cover;
+ if(c){const i=document.createElement("img");i.alt="";i.src=c;d.appendChild(i);d.style.cursor="pointer";d.onclick=()=>viewer(c)}else d.textContent=(RM&&RM.av)||"🏠";return d};
+/* --- oda sahibi satırı: ben isem benim profilim, başkasıysa onun profili --- */
+window.t81OpenOwner=function(){try{const id=g(RM&&RM.gid),nick=RM&&RM.ownerNick,av=RM&&RM.av;
+ if(id&&id===g(S.id)){closeInfo();openPCard();return}
+ const q=window.t81Pl&&window.t81Pl(id);closeInfo();
+ if(q&&window.MP&&MP.openPf){MP.openPf(q);return}
+ vProfile({vid:"o"+id,real:1,gid:id,i:id,id:id,n:nick||"Oda sahibi",av:av||"👤",g:"e",lv:1,pop:0,own:1})}catch(e){try{toast("Profil yükleniyor, tekrar dene")}catch(_){}}};
+/* --- YOK: girerken sahip yoksa hemen yazar; sahip bir kez görüldükten sonra 20 sn boyunca kaybolsa da yanıp sönmez --- */
+window.t81Gone=function(){if(!(IN&&RM&&!RM.owner&&RM.gid&&scr==="room"))return false;
+ if(RM.__ol===undefined)return false;const n=Date.now();
+ if(RM.__ol){RM.__ls=n;return false}
+ if(!RM.__ls)return true;return n-RM.__ls>20000};
+/* ekran yenilenip içerik silinse bile YOK anında geri gelir (yanıp sönme olmaz) */
+function watch(){const a=document.getElementById("rav");if(!a||a.__t81w)return;a.__t81w=1;
+ new MutationObserver(()=>{try{if(a.classList.contains("t81gone")&&!a.querySelector(":scope>.t81gn")){const o=document.createElement("span");o.className="t81gn";o.textContent="YOK";a.appendChild(o)}}catch(e){}}).observe(a,{childList:true})}
+setInterval(watch,500);
 })();
 </script>
 
