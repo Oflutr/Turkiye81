@@ -812,7 +812,21 @@ window.fbMP=function(){
   if(!pend.length)o.appendChild(mk("div","font-size:14px;color:#8a87a0;margin:0 2px","Şu an bekleyen yok."));
   pend.forEach(k=>{const v=window.AP_L[k];o.appendChild(row(k,v,[{t:"Kabul et",bg:"#22a559",f:()=>decide(k,v,1)},{t:"Reddet",bg:"#e5484d",f:()=>decide(k,v,-1)}]))});
   sec("Onaylılar",okU.length);okU.forEach(k=>o.appendChild(row(k,on[k],[{t:"Girişi kapat",bg:"#e6e1fa",fg:"#1d1b2e",f:()=>decide(k,on[k],-1)}])));
-  if(noU.length){sec("Reddedilenler",noU.length);noU.forEach(k=>o.appendChild(row(k,on[k],[{t:"Kabul et",bg:"#22a559",f:()=>decide(k,on[k],1)}])))}}
+  if(noU.length){sec("Reddedilenler",noU.length);noU.forEach(k=>o.appendChild(row(k,on[k],[{t:"Kabul et",bg:"#22a559",f:()=>decide(k,on[k],1)}])))}
+  /* Kopya (klonlanmış) hesaplar: aynı Google hesabına bağlı veya kurucu rozetli, ama benim kimliğim olmayanlar */
+  let pl={},g2u={};try{pl=(await db.ref("players").get()).val()||{};g2u=(await db.ref("gid2uid").get()).val()||{}}catch(e){}
+  if(!document.getElementById("appnl"))return;
+  const cu=firebase.auth().currentUser,myU=cu?cu.uid:"",myG=(typeof S!=="undefined"&&S&&S.id)?String(S.id):"";
+  const dups=Object.keys(pl).filter(id=>id!==myG&&pl[id]&&typeof pl[id]==="object"&&((myU&&g2u[id]===myU)||pl[id].fd));
+  sec("Kopya hesaplar",dups.length);
+  if(!dups.length)o.appendChild(mk("div","font-size:14px;color:#8a87a0;margin:0 2px","Kopya hesap yok. Senin kimliğin: "+myG));
+  dups.forEach(id=>{const q=pl[id];let armed=0;
+   const why=(myU&&g2u[id]===myU)?"Aynı Google hesabından oluşmuş kopya":"Kurucu rozetli başka kayıt";
+   const r=row(id,{n:(q.av||"👤")+" "+(q.n||"İsimsiz")+" · ID "+id,e:why},[{t:"Hesabı sil",bg:"#e5484d",f:function(){
+     if(!armed){armed=1;this.textContent="Emin misin? Tekrar dokun";return}
+     const x={};x["players/"+id]=null;x["pres/"+id]=null;if(!g2u[id]||g2u[id]===myU)x["gid2uid/"+id]=null;
+     db.ref().update(x).then(()=>{atoast("🗑️ Kopya hesap silindi");apRender()},()=>atoast("Silinemedi: Firebase kuralları bu silmeye izin vermiyor"))}}]);
+   o.appendChild(r)})}
  window.apPanel=function(){
   if(!window.AP_ADMIN){atoast("Kurucu yetkisi doğrulanamadı");return}
   const old=document.getElementById("appnl");if(old)old.remove();
@@ -1380,9 +1394,40 @@ function gCb(r){try{const t=String(r&&r.credential||"").split(".")[1];if(!t)thro
  if(!["accounts.google.com","https://accounts.google.com"].includes(j.iss)||j.aud!==GCID||!(j.exp*1000>Date.now())||!j.email||j.email_verified!==true)throw 0;
  const em0=String(j.email).toLowerCase().slice(0,80),A=window.firebase&&firebase.auth?firebase.auth():null;
  if(!A){gLogin(em0);return}
- A.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(r.credential)).then(cr=>{const em=String((cr&&cr.user&&cr.user.email)||em0).toLowerCase().slice(0,80);gLogin(em);try{initMP()}catch(_){}}).catch(e=>{$("err").textContent="Google girişi doğrulanamadı ("+String(e&&(e.code||e.message)||"?").slice(0,90)+")"})}catch(e){$("err").textContent="Google girişi doğrulanamadı ("+String(e&&(e.code||e.message)||"yerel")+")"}}
-function gLogin(v){let p=ACCS[v]?gp(ACCS[v]):null;if(!p){try{const r=localStorage.getItem(K+"u:"+v);if(r)p=gp(r)}catch(e){}}
- if(p){S=p;if(!S.id)S.id=String(100000000+rnd(900000000))}S.pw="";S.acc=v;save();$("sheet").hidden=true;shReset();markG();renderAv();$("nick").value=S.nick;show(S.nick&&S.g?"main":"login");if(!p)setTimeout(offerSnap,400)}
+ A.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(r.credential)).then(async cr=>{const em=String((cr&&cr.user&&cr.user.email)||em0).toLowerCase().slice(0,80);
+  const g=await resolveGid(cr&&cr.user);let pv=null;
+  if(g){try{pv=(await tmoP(firebase.database().ref("players/"+g).get(),6000)).val()}catch(e){}}
+  gLogin(em,g,pv);try{initMP()}catch(_){}}).catch(e=>{$("err").textContent="Google girişi doğrulanamadı ("+String(e&&(e.code||e.message)||"?").slice(0,90)+")"})}catch(e){$("err").textContent="Google girişi doğrulanamadı ("+String(e&&(e.code||e.message)||"yerel")+")"}}
+/* ===== Tek kimlik: aynı Google hesabı her cihazda / gizli sekmede AYNI oyuncu kimliğini alır; kimlikler benzersizdir ===== */
+const tmoP=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error("timeout")),ms))]);
+const okId=x=>/^\d{9}$/.test(String(x||""));
+async function resolveGid(fu){
+ if(!fu||!window.firebase||!firebase.database)return null;
+ const db=firebase.database(),uid=fu.uid;
+ try{
+  const cur=(await tmoP(db.ref("uid2gid/"+uid).get(),9000)).val();
+  if(okId(cur)){try{const o=(await tmoP(db.ref("gid2uid/"+cur).get(),9000)).val();if(!o)await db.ref("gid2uid/"+cur).set(uid)}catch(e){}return String(cur)}
+  let cand=okId(S.id)?String(S.id):String(100000000+rnd(900000000)),ok=false;
+  for(let i=0;i<10;i++){
+   const r=await tmoP(db.ref("gid2uid/"+cand).transaction(c=>c||uid),9000);
+   if(r&&r.snapshot&&r.snapshot.val()===uid){ok=true;break}
+   cand=String(100000000+rnd(900000000))}
+  if(!ok)return null;
+  const r2=await tmoP(db.ref("uid2gid/"+uid).transaction(c=>c||cand),9000);
+  const fin=String((r2&&r2.snapshot&&r2.snapshot.val())||cand);
+  if(fin!==cand){try{await db.ref("gid2uid/"+cand).remove()}catch(e){}}
+  return fin
+ }catch(e){return null}}
+async function dropOldGid(old,uid){
+ try{if(!okId(old))return;const db=firebase.database(),o=(await tmoP(db.ref("gid2uid/"+old).get(),9000)).val();
+  if(o!==uid)return;const x={};x["players/"+old]=null;x["pres/"+old]=null;x["gid2uid/"+old]=null;await db.ref().update(x)}catch(e){}}
+async function adoptGid(fu){
+ try{const g=await resolveGid(fu);if(g&&String(S.id)!==g){const old=String(S.id);S.id=g;save();dropOldGid(old,fu.uid)}}catch(e){}}
+function gLogin(v,g,pv){let p=ACCS[v]?gp(ACCS[v]):null;if(!p){try{const r=localStorage.getItem(K+"u:"+v);if(r)p=gp(r)}catch(e){}}
+ if(p){S=p;if(!S.id)S.id=String(100000000+rnd(900000000))}
+ if(!p&&pv&&typeof pv==="object"&&!S.nick){try{if(pv.n)S.nick=cn(String(pv.n));if(typeof pv.g==="string"&&pv.g.length<=2)S.g=pv.g;if(pv.av)S.av=String(pv.av).slice(0,12);if(pv.pic)S.pic=String(pv.pic);if(pv.bio)S.bio=String(pv.bio).slice(0,200)}catch(e){}}
+ if(g&&okId(g))S.id=String(g);
+ S.pw="";S.acc=v;save();$("sheet").hidden=true;shReset();markG();renderAv();$("nick").value=S.nick;show(S.nick&&S.g?"main":"login");if(!p)setTimeout(offerSnap,400)}
 $("gbtn").onclick=()=>{shReset();$("sheet").hidden=false;
  if(GCID){$("mail").hidden=true;$("mok").hidden=true;$("gdemo").hidden=true;$("gbox").hidden=false;const ok=window.google&&google.accounts;$("err").textContent=ok?"":"Google yükleniyor…";gLoad();if(ok)gRender()}
  else setTimeout(()=>$("mail").focus(),50)};gLoad();$("mcancel").onclick=()=>{$("sheet").hidden=true;shReset()};
@@ -2923,7 +2968,7 @@ async function doLeave(){const f=S.fam;$("fgsheet").hidden=true;if(!f)return;con
 let mpOn=false;
 async function initMP(){if(mpOn)return;try{if(window.claude&&claude.use){const db=await claude.use("db"),us=await claude.use("user"),id=us&&await us.id();if(db&&id){DBX=db;REAL=true;RU=id}}}catch(e){}
  if(!DBX&&window.fbMP&&window.firebase&&firebase.auth){try{const A=firebase.auth(),fu=A.currentUser||await new Promise(r=>{const o=A.onAuthStateChanged(x=>{o();r(x)});setTimeout(()=>r(A.currentUser),6000)});
-  if(fu){if(window.apGate){try{await window.apGate(fu)}catch(e){}}DBX=window.fbMP()}else{setTimeout(()=>{try{if(S&&S.acc&&scr!=="add"&&scr!=="login")logout()}catch(e){}},700);return}}catch(e){DBX=null}}
+  if(fu){if(window.apGate){try{await window.apGate(fu)}catch(e){}}await adoptGid(fu);DBX=window.fbMP()}else{setTimeout(()=>{try{if(S&&S.acc&&scr!=="add"&&scr!=="login")logout()}catch(e){}},700);return}}catch(e){DBX=null}}
  if(!DBX&&window.fbMP&&!(window.firebase&&firebase.auth)){try{DBX=window.fbMP()}catch(e){DBX=null}}
  if(!DBX){DBX=shim();window.addEventListener("storage",e=>{if(e.key==="ptrDB"&&DBX._f)DBX._f()})}
  mpOn=true;
@@ -3662,7 +3707,7 @@ function tick(){
  if(!fbOk())return;
  /* kural eşlemesi: oyuncu kaydı 9 haneli ID ile tutulduğu için uid→ID eşlemesi yazılır (mesaj/oda kuralları bunu kullanır) */
  if(!mapOk&&Date.now()-mapAt>60000){mapAt=Date.now();const u=myUid(),g=myId();
-  dbr("gid2uid/"+g).set(u).then(()=>dbr("uid2gid/"+u).set(g)).then(()=>{mapOk=1},()=>{})}
+  dbr("gid2uid/"+g).transaction(c=>c||u).then(r=>{if(r&&r.snapshot&&r.snapshot.val()!==u)return;return dbr("uid2gid/"+u).transaction(c=>c||g).then(()=>{mapOk=1})}).catch(()=>{})}
  try{pubOwn()}catch(e){}
  try{if(window.MP&&MP.ensure)MP.ensure()}catch(e){}
  if(IN&&RM){
