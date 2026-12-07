@@ -979,8 +979,8 @@ window.fbMP=function(){
 
 
 <div class="s" id="pprem" hidden><div class="eh"><button id="ppback">‹</button><span>Premium Sohbet Odası</span></div>
-<div style="padding:6px 16px"><div style="font-weight:800;font-size:17px;margin:14px 0 12px">Benim odası</div><div id="ppmy"></div>
-<div style="font-weight:800;font-size:17px;margin:26px 0 12px">Katıldığı Oda Hayran Kulübü</div></div></div>
+<div style="padding:6px 16px"><div id="pplb1" style="font-weight:800;font-size:17px;margin:14px 0 12px">Benim odası</div><div id="ppmy"></div>
+<div id="pplb2" style="font-weight:800;font-size:17px;margin:26px 0 12px">Katıldığı Oda Hayran Kulübü</div><div id="ppjn"></div></div></div>
 
 <div class="s" id="aset" hidden><div class="eh"><button id="asback">‹</button><span>Ayarlar</span></div>
 <div class="eg" id="asg"></div><div style="height:46vh"></div>
@@ -2409,6 +2409,7 @@ function openPCard(si){const seat=typeof si==="number"?si:-1,b=$("pcb");b.textCo
  const act=el("div","pcd-act"),b1=el("button","b1","💬"),b2=el("button","b2","🎁");b1.setAttribute("aria-label","Mesaj gönder");b2.setAttribute("aria-label","Hediye Et");
  b1.onclick=()=>{$("pcard").hidden=true;openScreen("dm")};b2.onclick=()=>{$("pcard").hidden=true;openGifts()};act.append(b1,b2);bt.appendChild(act);
  b.appendChild(bt);
+ {const sy=el("button","pcd-sy","Seyret");sy.onclick=()=>{$("pcard").hidden=true;openScreen("pf")};b.appendChild(sy)}
  if(seat>=0&&RS[seat]&&RS[seat].me){const lv=el("button","pcd-sy","Koltuktan kalk");lv.onclick=()=>{$("pcard").hidden=true;if(RS[seat])RS[seat].me=false;mic=false;drawRoom()};b.appendChild(lv)}
  $("pcard").hidden=false}
 $("rav").onclick=openPCard;$("rnm").onclick=openPCard;
@@ -2929,7 +2930,7 @@ async function initMP(){if(mpOn)return;try{if(window.claude&&claude.use){const d
  DBX.collection("joinreqs").onSnapshot(s=>{JR=s.docs.map(d=>Object.assign({uid:d.id},d.data()));ui()},()=>{});
  DBX.collection("prot").onSnapshot(s=>{window.__t81PrErr=0;PR=s.docs.map(d=>d.data());ui()},()=>{window.__t81PrErr=1;ui()});ready=true;push();try{visInit()}catch(e){}}
 // ---- bağlantılar ----
-const _show=show;show=function(id){if(id!=="pf"&&!(PFV&&(id==="gf"||id==="lv"||id==="pp")))pfReset();_show(id);if(id==="ff"||id==="fm")syncIn();if(id==="fl")flRender();if(id==="ff")ffRender();if(id==="fm")fmRender(1)};
+const _show=show;show=function(id){if(id!=="pf"&&!(PFV&&(id==="gf"||id==="lv"||id==="pp"||id==="pprem")))pfReset();_show(id);if(id==="ff"||id==="fm")syncIn();if(id==="fl")flRender();if(id==="ff")ffRender();if(id==="fm")fmRender(1)};
 /* Aile ekranı (Aile sekmesi): sol altta sohbet simgesi, dokununca aile sohbetine gider */
 {const _ffr=ffRender;ffRender=function(){_ffr.apply(this,arguments);
  let m=$("ffmsg");if(!m){m=el("button","");m.id="ffmsg";m.setAttribute("aria-label","Aile sohbeti");
@@ -4150,8 +4151,8 @@ $("rav").onclick=openOwnerProfile;$("rnm").onclick=openOwnerProfile;
 
 /* gerçek kişinin kartına "Profili gör" düğmesi */
 {const _c=vCard;vCard=function(u){_c.apply(this,arguments);
-  try{if(u&&u.real){const q=plOf(u.gid);if(q&&window.MP&&MP.openPf){const b=document.createElement("button");b.className="btn";b.textContent="Profili gör";
-   b.style.cssText="margin:10px auto 4px;display:block";b.onclick=()=>{$("pcard").hidden=true;MP.openPf(q)};$("pcb").appendChild(b)}}}catch(e){}}}
+  try{if(u&&u.real){const q=plOf(u.gid);if(q&&window.MP&&MP.openPf){const b=document.createElement("button");b.className="pcd-sy";b.textContent="Seyret";
+   b.onclick=()=>{$("pcard").hidden=true;MP.openPf(q)};$("pcb").appendChild(b)}}}catch(e){}}}
 
 /* ---- Mesaj sekmesi: temizleyince satırlar da kalksın ---- */
 (function(){
@@ -4657,8 +4658,8 @@ function stkPos(e){const t=stkFor(e.key),r=document.getElementById("room");
  if(!w){e.o.style.visibility="hidden";return}
  const s=Math.round(w*1.136);e.o.style.visibility="";e.o.style.width=e.o.style.height=s+"px";
  e.o.style.transform="translate("+(rc.left-lr.left+w/2-s/2).toFixed(1)+"px,"+(rc.top-lr.top+rc.height/2-s/2+w*.015).toFixed(1)+"px)";
- t.classList.add("stkon")}
-function stkFrame(){sraf=0;const ks=Object.keys(SL);if(!ks.length)return;ks.forEach(k=>stkPos(SL[k]));sraf=requestAnimationFrame(stkFrame)}
+ if(e.ok)t.classList.add("stkon")}
+function stkFrame(){sraf=0;const ks=Object.keys(SL);if(!ks.length)return;const nw=Date.now();ks.forEach(k=>{const e=SL[k];if(!e)return;if(nw-e.t0>e.max){stkEnd(k,e);return}stkPos(e)});sraf=requestAnimationFrame(stkFrame)}
 function stkWake(){if(!sraf)sraf=requestAnimationFrame(stkFrame)}
 function stkEnd(key,e){if(SL[key]===e)delete SL[key];try{URL.revokeObjectURL(e.u)}catch(_){}e.o.remove();
  const act=Object.keys(SL).map(stkFor);document.querySelectorAll(".stkon").forEach(x=>{if(!act.includes(x))x.classList.remove("stkon")})}
@@ -4667,7 +4668,10 @@ function stkPlay(key,k){const t=stkFor(key),d=emd()[k];if(!t||!d||!d.c)return fa
  const old=SL[key];if(old){clearTimeout(old.tm);stkEnd(key,old)}
  const u=emUrl(d),o=document.createElement("div");o.className="t81stk";const im=new Image();im.alt="";im.src=u;o.appendChild(im);
  o.style.animation="stkfade .18s linear "+Math.max(0,d.d-180)+"ms forwards";L.appendChild(o);
- const e={o,u,key,tm:0};SL[key]=e;e.tm=setTimeout(()=>stkEnd(key,e),d.d+60);stkPos(e);stkWake();return true}
+ const e={o,u,key,tm:0,ok:0,t0:Date.now(),max:d.d+700};SL[key]=e;e.tm=setTimeout(()=>stkEnd(key,e),d.d+60);
+ im.onload=()=>{if(SL[key]===e){e.ok=1;stkPos(e)}};im.onerror=()=>{stkEnd(key,e)};stkPos(e);stkWake();return true}
+/* bekçi: hiçbir emoji oynamıyorsa avatar gizlemesi asla takılı kalmasın */
+setInterval(()=>{try{if(Object.keys(SL).length)return;document.querySelectorAll(".stkon").forEach(x=>x.classList.remove("stkon"));document.querySelectorAll(".t81stk").forEach(x=>x.remove())}catch(e){}},400);
 playStk=function(k){const t=stkTarget();if(!t){info("😀 Emoji","Emoji göndermek için önce boş bir koltuğa otur.");return}
  const kk=k==="slot"?"slot"+rnd(9):k;if(!emd()[kk])return;
  stkPlay("me",kk);
@@ -4699,4 +4703,87 @@ setInterval(()=>{try{if(!fbOk()||document.hidden)return;const db=firebase.databa
 })();
 
 </script>
+<style id="v12">
+#pprem .v4row{padding:8px 0!important;gap:14px;margin-bottom:6px!important;background:none}
+#pprem .v4row .mrav{width:78px;height:78px;border-radius:18px;font-size:40px;flex:none;overflow:hidden}
+#pprem .v4row b{font-size:18px;font-weight:500;margin-bottom:10px}
+#pprem .v4row small{font-size:14px;padding:3px 10px;border-radius:11px}
+#pprem .v4row u{font-size:15px}
+#pprem .ppem{margin-left:auto;display:flex;align-items:center;gap:3px;flex:none;width:36px;height:36px}
+#pprem .ppem *{max-width:100%;max-height:100%}
+#pprem .ppmut{color:var(--mut);font-size:14px;padding:4px 0 10px}
+.pcd-sy{border-radius:0 0 16px 16px}
+</style>
+<script id="v12js">
+(function(){
+const gs=x=>String(x==null?"":x);
+const plG=g=>((window.MP&&MP.PL)||[]).find(q=>q&&gs(q.gid)===gs(g))||null;
+const meId=()=>{try{return gs(S.id)}catch(e){return ""}};
+
+/* 1) Odada biri profil resmine / adına dokununca: tam profil ekranı (Keşfet, Hediye Duvarı, Şahsi İmza, yakın arkadaş...) */
+{const _v=vProfile;
+ vProfile=function(u){
+  try{
+   const id=gs(u&&(u.gid||u.i||u.id));
+   const c=$("pcard");if(c)c.hidden=true;
+   if(id&&id===meId()){const o=$("vpf");if(o)o.remove();openScreen("pf");return}
+   const q=id?plG(id):null;
+   if(q&&window.MP&&MP.openPf){const o=$("vpf");if(o)o.remove();MP.openPf(q);return}
+  }catch(e){}
+  return _v.apply(this,arguments)}}
+
+/* 2) Odada biri oda sahibine dokununca profil KARTI (Seyret düğmeli) açılsın */
+function ownerCard(){
+ const q=(RM&&RM.gid)?plG(RM.gid):null;
+ if(!q){try{toast("Profil yükleniyor, tekrar dene")}catch(e){}return}
+ const id=gs(q.gid);
+ const u={vid:"o"+id,real:1,gid:id,i:id,id:id,n:gs(q.n||RM.ownerNick||"Oda sahibi"),av:gs(q.av||RM.av||"👤"),g:q.g||"e",lv:q.lv||1,pop:Number(q.pop)||0,own:1};
+ vCard(u);
+ try{const b=$("pcb"),st=b.querySelector(".pcd-st");if(st)st.textContent="Oda sahibi";
+  const mo=b.querySelector(".pcd-more");if(mo)mo.remove();
+  const rl=b.querySelector(".pcd-rl");if(rl&&typeof OWNSVG!=="undefined"){rl.className="pcd-rl own";rl.innerHTML=OWNSVG}}catch(e){}}
+const tapOwner=()=>{if(RM&&!RM.owner)ownerCard();else openPCard()};
+$("rav").onclick=tapOwner;$("rnm").onclick=tapOwner;
+
+/* 3) Profildeki "Premium Sohbet Odası" → tam ekran liste (üstte oda, altında katıldığı odalar) */
+let PPV=null;
+function ppRooms(m){
+ const R=(window.t81Rooms&&window.t81Rooms())||{},out=[],seen={};
+ const add=(id,own,force)=>{id=gs(id);if(!id||seen[id])return;const d=R[id]||null;if(!d&&!force)return;seen[id]=1;out.push({id,own:!!own,d})};
+ if(!m){let rid="";try{rid=myRid()}catch(e){rid=gs(S.rid)}if(S.prem)add(rid,1,1);(S.joined||[]).forEach(id=>add(id,0,0))}
+ else{const q=plG(m.id||m.gid)||((window.MP&&MP.PL)||[]).find(x=>x&&m.uid&&x.uid===m.uid)||null,gid=gs(m.id||m.gid||(q&&q.gid)||"");
+  const rr0=(q&&q.rid)||m.rid||"";let oid=(rr0&&R[rr0]&&gs(R[rr0].g)===gid)?rr0:"";
+  if(!oid)for(const k in R){const d=R[k];if(d&&!d.tmp&&gs(d.g)===gid&&/^Q\d{6}$/.test(gs(d.id))){oid=d.id;break}}
+  if(oid)add(oid,1,0);((q&&q.jr)||m.jr||[]).forEach(id=>add(id,0,0))}
+ return out}
+const presCnt=id=>{try{const P=(window.t81Pres&&window.t81Pres())||{},now=Date.now();let n=0;Object.keys(P).forEach(g=>{const p=P[g];if(p&&gs(p.rid)===gs(id)&&now-p.at<150000)n++});return n}catch(e){return 0}};
+function ppRow(r,m){
+ const d=r.d||{},mine=!m&&r.own;
+ const x=el("button","v4row"),i=el("div","v4i");
+ let nm;try{nm=mine?rname():gs(d.name||("Oda "+r.id)).slice(0,20)}catch(e){nm="Oda "+r.id}
+ const n=presCnt(r.id);
+ let tag="Sohbet";try{tag=gs((mine?curCfg().tag:d.tag)||"Sohbet")}catch(e){}
+ const tg=el("small","",tag);if(tag==="Arkadaşlar"){tg.style.background="#ffe9ec";tg.style.color="#e5484d"}
+ i.append(el("b","",(d.lk?"🔒 ":"")+nm),tg,el("u","",n?"👤 "+n:"👤 Çevrimdışı"));
+ let av;try{av=mine?coverEl("mrav"):el("div","mrav",gs(d.av||"👤").slice(0,12))}catch(e){av=el("div","mrav","👤")}
+ x.append(av,i);
+ try{let lv=1;if(mine)lv=rLvOf(S.room.exp||0);else if(d.exp!=null)lv=rLvOf(d.exp||0);else lv=d.lvl||1;
+  const em=el("span","ppem");em.innerHTML=rEmb(lv,true);x.appendChild(em)}catch(e){}
+ x.onclick=()=>{if(mine){FP=1;openRoom()}else if(window.t81Join)window.t81Join(r.id,{pub:1})};
+ return x}
+renderPprem=function(){
+ const m=PPV,b1=$("ppmy"),b2=$("ppjn");if(!b1||!b2)return;
+ b1.textContent="";b2.textContent="";
+ const l1=$("pplb1");if(l1)l1.textContent=m?"Odası":"Benim odası";
+ let rs=[];try{rs=ppRooms(m)}catch(e){console.error(e)}
+ const own=rs.filter(r=>r.own),jn=rs.filter(r=>!r.own);
+ if(own.length)own.forEach(r=>b1.appendChild(ppRow(r,m)));else b1.appendChild(el("div","ppmut","Henüz yok"));
+ if(jn.length)jn.forEach(r=>b2.appendChild(ppRow(r,m)));else b2.appendChild(el("div","ppmut","Henüz katıldığı oda yok"));
+ try{if(window.t81Reload&&!Object.keys(window.t81Rooms()||{}).length&&!renderPprem._l){renderPprem._l=1;Promise.resolve(window.t81Reload()).then(()=>{renderPprem._l=0;if(scr==="pprem")renderPprem()}).catch(()=>{renderPprem._l=0})}}catch(e){}}
+{const _r=renderPf;renderPf=function(){_r.apply(this,arguments);
+  try{const m=MP.PFV;$("ppre").onclick=()=>{const q=m?plG(m.id||m.gid):null;PPV=m?Object.assign({},m,{jr:(q&&Array.isArray(q.jr))?q.jr.slice():(m.jr||[]),rid:(q&&q.rid)||m.rid||""}):null;openScreen("pprem")}}catch(e){}}}
+setInterval(()=>{try{if(scr==="pprem")renderPprem()}catch(e){}},4000);
+})();
+</script>
+
 </body></html>
