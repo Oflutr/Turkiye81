@@ -4837,9 +4837,10 @@ function on(){act=true;
  try{if(navigator.locks&&!rel)navigator.locks.request("t81-room",()=>new Promise(r=>{rel=r})).catch(()=>{})}catch(e){}
  try{if(!au){au=new Audio(wavUrl());au.loop=true;au.volume=1;au.setAttribute("playsinline","");au.addEventListener("pause",()=>{if(act)setTimeout(()=>{try{au.play().catch(()=>{})}catch(e){}},300)})}au.play().catch(()=>{})}catch(e){}
  startOsc();startWorker();
+ try{if(window.AndroidVoice)AndroidVoice.start(String((RM&&RM.name)||""))}catch(e){}
  try{if(navigator.mediaSession){navigator.mediaSession.metadata=new MediaMetadata({title:"Sohbet odası",artist:(RM&&RM.name)||"Türkiye 81 İl"});navigator.mediaSession.playbackState="playing";
   ["play","pause","stop"].forEach(a=>{try{navigator.mediaSession.setActionHandler(a,()=>{try{au&&au.play().catch(()=>{})}catch(e){}})}catch(e){}})}}catch(e){}}
-function off(){act=false;stopWorker();stopOsc();try{if(rel){rel();rel=null}}catch(e){}try{if(au)au.pause()}catch(e){}try{if(navigator.mediaSession){navigator.mediaSession.playbackState="none";navigator.mediaSession.metadata=null}}catch(e){}}
+function off(){act=false;stopWorker();stopOsc();try{if(window.AndroidVoice)AndroidVoice.stop()}catch(e){}try{if(rel){rel();rel=null}}catch(e){}try{if(au)au.pause()}catch(e){}try{if(navigator.mediaSession){navigator.mediaSession.playbackState="none";navigator.mediaSession.metadata=null}}catch(e){}}
 function chk(fast){try{const want=!!(IN&&RM);
  if(want&&!act)on();else if(!want&&act)off();
  else if(want){if(au&&au.paused)au.play().catch(()=>{});
