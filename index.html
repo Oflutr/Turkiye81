@@ -4666,8 +4666,8 @@ function stkPos(e){const t=stkFor(e.key),r=document.getElementById("room");
  if(!t||!r){e.o.style.visibility="hidden";return}
  const rc=t.getBoundingClientRect(),lr=r.getBoundingClientRect(),w=rc.width;
  if(!w){e.o.style.visibility="hidden";return}
- const s=Math.round(w*.62);e.o.style.visibility="";e.o.style.width=e.o.style.height=s+"px";
- e.o.style.transform="translate("+(rc.right-lr.left-s*.72).toFixed(1)+"px,"+(rc.bottom-lr.top-s*.72).toFixed(1)+"px)";}
+ const s=Math.round(w*1.136);e.o.style.visibility="";e.o.style.width=e.o.style.height=s+"px";
+ e.o.style.transform="translate("+(rc.left-lr.left+w/2-s/2).toFixed(1)+"px,"+(rc.top-lr.top+rc.height/2-s/2+w*.015).toFixed(1)+"px)";}
 function stkFrame(){sraf=0;const ks=Object.keys(SL);if(!ks.length)return;const nw=Date.now();ks.forEach(k=>{const e=SL[k];if(!e)return;if(nw-e.t0>e.max){stkEnd(k,e);return}stkPos(e)});sraf=requestAnimationFrame(stkFrame)}
 function stkWake(){if(!sraf)sraf=requestAnimationFrame(stkFrame)}
 function stkEnd(key,e){if(SL[key]===e)delete SL[key];try{URL.revokeObjectURL(e.u)}catch(_){}e.o.remove()}
