@@ -439,4 +439,14 @@ jobs:
           KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
         run: |
           set -e
-          test -n "$KEYSTORE_B64" && test -n "$KEYSTORE_PASS" || { echo "HATA: KEYSTORE_B64 veya KEYS
+          test -n "$KEYSTORE_B64" && test -n "$KEYSTORE_PASS" || { echo "HATA: KEYSTORE_B64 veya KEYSTORE_PASS eksik"; exit 1; }
+          echo "$KEYSTORE_B64" | tr -d ' \r\n' | base64 -d > android/app/anahtar.p12
+          gradle -p android assembleRelease --no-daemon --stacktrace
+          cp android/app/build/outputs/apk/release/app-release.apk TR-oyun.apk
+
+      - name: APK yayinla
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete apk -y --cleanup-tag || true
+          gh release create apk TR-oyun.apk --title "TR oyun" --notes "TR oyun Android uygulamasi"
