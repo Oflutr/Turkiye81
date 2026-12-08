@@ -5427,23 +5427,18 @@ setInterval(watch,500);
   var c=null;try{c=cur}catch(e){}
   if(cs==="main"&&c&&c!=="home"){try{tab("home");return true}catch(e){}}
   return false}
- function push(){try{history.pushState({t81:1},"")}catch(e){}}
- function ensure(){if(atBase){atBase=false;clearTimeout(exitTimer);push()}}
+
+ var last=0;
  function msg(t){
   document.querySelectorAll(".t81exit").forEach(function(e){e.remove()});
   var d=document.createElement("div");d.className="toast t81exit";d.textContent=t;
   document.body.appendChild(d);setTimeout(function(){d.remove()},1800)}
- try{
-  if(!(history.state&&history.state.t81===1)){history.replaceState({t81:0},"");push()}
- }catch(e){}
- window.addEventListener("popstate",function(){
-  if(history.state&&history.state.t81===1)return;
+ window.trBack=function(){
   var done=false;try{done=handleBack()}catch(e){done=false}
-  if(done){push();return}
-  atBase=true;msg("Çıkmak için tekrar geri bas");
-  clearTimeout(exitTimer);exitTimer=setTimeout(ensure,2000)});
- document.addEventListener("click",ensure,true);
- document.addEventListener("touchstart",ensure,true);
+  if(done){last=0;return true}
+  var n=Date.now();
+  if(n-last<2000){last=0;return false}
+  last=n;msg("Çıkmak için tekrar geri bas");return true};
 })();
 </script>
 </body></html>
