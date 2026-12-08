@@ -1091,7 +1091,7 @@ window.fbMP=function(){
 <style>
 #vis .vst{display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border-radius:14px;padding:14px 4px;margin:4px 0 10px;text-align:center}
 #vis .vst div{display:flex;flex-direction:column;gap:4px;border-left:1px solid var(--bd)}#vis .vst div:first-child{border-left:0}
-#vis .vst b{font-size:22px;color:var(--pri)}#vis .vst span{font-size:12px;color:var(--mut)}
+#vis .vst #vt1,#vis .vst #vt3{cursor:pointer;border-radius:10px}#vis .vst .on{box-shadow:inset 0 -3px 0 var(--pri)}#vis .vst b{font-size:22px;color:var(--pri)}#vis .vst span{font-size:12px;color:var(--mut)}
 #vis .vlist{flex:1;overflow-y:auto;background:var(--card);border-radius:14px;padding:2px 12px}
 #vis .vrow{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--bd);cursor:pointer}#vis .vrow:last-child{border-bottom:0}
 #vis .vav{width:42px;height:42px;border-radius:50%;border:2px solid #2563eb;display:flex;align-items:center;justify-content:center;font-size:22px;flex:none}
@@ -1099,7 +1099,7 @@ window.fbMP=function(){
 #vis .vt{color:var(--mut);font-size:12px;flex:none}#vis .vemp{text-align:center;padding:40px 0}
 </style>
 <div class="s" id="vis" hidden><div class="top"><button id="visback" aria-label="Geri">‹</button><h2 style="flex:1;text-align:center;margin-right:30px">Beni kim ziyaret etti</h2></div>
-<div class="vst"><div><b id="vis1">0</b><span>Bugün</span></div><div><b id="vis2">0</b><span>Toplam</span></div><div><b id="vis3">0</b><span>Son 30 gün</span></div></div>
+<div class="vst"><div id="vt1"><b id="vis1">0</b><span>Bugün</span></div><div><b id="vis2">0</b><span>Toplam</span></div><div id="vt3" class="on"><b id="vis3">0</b><span>Son 30 gün</span></div></div>
 <div class="vlist" id="vislist"></div></div>
 <div class="s" id="fl" hidden><div class="top"><button id="flback">‹</button><h2 style="flex:1">Aile</h2></div>
 <div class="fa4"><button id="flrk"><i>📊</i>Aile Sıralaması</button><button id="flse"><i>🔍</i>Aile ara</button><button id="flcr"><i>🛡️</i>Aile Oluştur</button><button id="flgd"><i>📖</i>Aile Rehberi</button></div>
@@ -3182,7 +3182,7 @@ const VDAY=30*864e5,VGAP=10*6e4;
 const vd=()=>{if(!S.vis||typeof S.vis!=="object")S.vis={tot:0,log:[]};const v=S.vis;if(!Array.isArray(v.log))v.log=[];v.tot=v.tot||0;return v};
 const dKey=t=>{const d=new Date(t);return d.getFullYear()+"-"+d.getMonth()+"-"+d.getDate()};
 function vAgo(t){const m=Math.floor((Date.now()-t)/6e4);if(m<1)return"az önce";if(m<60)return m+" dk önce";const h=Math.floor(m/60);if(h<24)return h+" saat önce";return Math.floor(h/24)+" gün önce"}
-let visU="",visUn=null;
+let visU="",visUn=null,visTab="m";
 function visInit(){if(!DBX)return;const u=U();if(!u||u==="undefined"||u===visU)return;visU=u;if(visUn){try{visUn()}catch(e){}visUn=null}
  try{visUn=DBX.collection("visits/"+u+"/in").orderBy("at","desc").limit(100).onSnapshot(s=>visIngest(s,u),()=>{})}catch(e){}}
 function visIngest(snap,u){if(u!==visU)return;const v=vd(),lim=Date.now()-VDAY,all=snap.docs.map(d=>Object.assign({_id:d.id},d.data())).filter(x=>x&&x.at);let ch=0;
@@ -3198,15 +3198,15 @@ function visRec(uid,gid){if(!DBX||!ready||!S.nick||!uid)return;const me_=U(),now
  S.vlast[uid]=now;for(const k in S.vlast)if(now-S.vlast[k]>36e5)delete S.vlast[k];save();
  try{Promise.resolve(DBX.collection("visits/"+uid+"/in").add({from:me_,gid:String(S.id),n:S.nick,av:S.av||"",g:S.g||"",at:now})).catch(()=>{})}catch(e){}}
 function visRender(){const v=vd(),now=Date.now(),k=dKey(now),lim=now-VDAY,lg=v.log.filter(y=>y.at>=lim).sort((a,b)=>b.at-a.at);
- $("vis1").textContent=fmt(lg.filter(y=>dKey(y.at)===k).length);$("vis2").textContent=fmt(v.tot);$("vis3").textContent=fmt(lg.length);
+ $("vis1").textContent=fmt(lg.filter(y=>dKey(y.at)===k).length);$("vis2").textContent=fmt(v.tot);$("vis3").textContent=fmt(lg.length);const tl=visTab==="d"?lg.filter(y=>dKey(y.at)===k):lg;$("vt1").classList.toggle("on",visTab==="d");$("vt3").classList.toggle("on",visTab!=="d");
  const L=$("vislist");L.textContent="";
- if(!lg.length){L.appendChild(el("div","mut vemp","Henüz kimse profilini ziyaret etmedi"));return}
- lg.forEach(y=>{const r=el("div","vrow"),av=el("div","vav",y.av),inf=el("div","vin");av.style.borderColor=y.g==="k"?"#ec4899":"#2563eb";
+ if(!tl.length){L.appendChild(el("div","mut vemp",visTab==="d"?"Bugün kimse profilini ziyaret etmedi":"Henüz kimse profilini ziyaret etmedi"));return}
+ tl.forEach(y=>{const r=el("div","vrow"),av=el("div","vav",y.av),inf=el("div","vin");av.style.borderColor=y.g==="k"?"#ec4899":"#2563eb";
   inf.append(el("b","",y.n),el("small","",y.id?"ID:"+y.id:""));r.append(av,inf,el("span","vt",vAgo(y.at)));
   r.onclick=()=>{const q=PL.find(x=>x.uid===y.f);if(!q){T("Bu oyuncunun profili bulunamadı");return}
    PFV={uid:q.uid,n:q.n||y.n,id:q.gid||y.id,av:q.av||y.av,g:q.g||y.g,lv:q.lv||1,pop:String(q.pop||"0"),bio:q.bio||"",fd:q.fd?1:0};openScreen("pf")};
   L.appendChild(r)})}
-$("visback").onclick=goBack;
+$("visback").onclick=goBack;$("vt1").onclick=()=>{visTab="d";visRender()};$("vt3").onclick=()=>{visTab="m";visRender()};
 {const _sv=show;show=function(id){_sv(id);try{visInit()}catch(e){}if(id==="pf"&&PFV&&PFV.uid)visRec(PFV.uid,PFV.id);if(id==="vis")visRender()}}
 {const _vp=window.vProfile;if(typeof _vp==="function")window.vProfile=function(u){_vp(u);try{const q=PL.find(x=>x.gid===String(u.i));if(q)visRec(q.uid,u.i)}catch(e){}}}
 setInterval(()=>{try{visInit();if(scr==="vis")visRender()}catch(e){}},30000);
