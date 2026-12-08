@@ -1510,7 +1510,7 @@ function gCb(r){try{const t=String(r&&r.credential||"").split(".")[1];if(!t)thro
  if(!A){gLogin(em0);return}
  A.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(r.credential)).then(async cr=>{const em=String((cr&&cr.user&&cr.user.email)||em0).toLowerCase().slice(0,80);
   try{const hd=await hsLoad(cr&&cr.user,1);if(hd){let have=!!ACCS[em];if(!have){try{have=!!localStorage.getItem(K+"u:"+em)}catch(e){}}
-   const c=hsPick(em,have);if(c){ACCS[em]=c;setTimeout(()=>{try{toast("☁️ Hesabın sunucudan geri yüklendi")}catch(e){}},900)}}}catch(e){}
+   const c=hsPick(em,have);if(c){ACCS[em]=c}}}catch(e){}
   const g=await resolveGid(cr&&cr.user);let pv=null;
   if(g){try{pv=(await tmoP(firebase.database().ref("players/"+g).get(),6000)).val()}catch(e){}}
   gLogin(em,g,pv);try{initMP()}catch(_){}}).catch(e=>{$("err").textContent="Google girişi doğrulanamadı ("+String(e&&(e.code||e.message)||"?").slice(0,90)+")"})}catch(e){$("err").textContent="Google girişi doğrulanamadı ("+String(e&&(e.code||e.message)||"yerel")+")"}}
