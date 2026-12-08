@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Türkiye 81 İl</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#f4f1ff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#15131f" media="(prefers-color-scheme: dark)"><meta name="mobile-web-app-capable" content="yes">
+<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="t81-build" content="2026-12-08-a"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Türkiye 81 İl</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#f4f1ff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#15131f" media="(prefers-color-scheme: dark)"><meta name="mobile-web-app-capable" content="yes">
 <script>/* Yenilemeden sonra alt menünün kaymasını önler: yüksekliği gerçek görünür alana göre sabitler */
 (function(){var de=document.documentElement,last=0;try{if(history.scrollRestoration)history.scrollRestoration="manual"}catch(e){}
 function fit(){try{var a=document.activeElement;if(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"||a.isContentEditable))return;
@@ -1421,6 +1421,9 @@ function clean(o){const d=DEF();if(!o||typeof o!=="object"||Array.isArray(o))ret
  d.gm={};if(o.gm&&typeof o.gm==="object"&&!Array.isArray(o.gm)){for(const k of["pl","mp","es","il"]){const v=o.gm[k];if(v&&typeof v==="object")d.gm[k]={b:Math.floor(num(v.b,0,10)),p:Math.floor(num(v.p,0,1e6))}}}
  d.gt={};if(o.gt&&typeof o.gt==="object"&&!Array.isArray(o.gt)){for(const k in o.gt){const v=o.gt[k];if(!/^h\d{1,3}$/.test(k)||!v||typeof v!=="object")continue;const sm={};if(v.s&&typeof v.s==="object"&&!Array.isArray(v.s)){let c=0;for(const q in v.s){if(c<40&&/^\d{9}$/.test(q)){sm[q]=Math.floor(num(v.s[q],0,1e9));c++}}}
   d.gt[k]={i:/^\d{9}$/.test(String(v.i))?String(v.i):"",n:s(v.n,14),av:s(v.av,40),c:Math.floor(num(v.c,0,1e9)),s:sm}}}
+ /* Beni kim ziyaret etti: yenilemeden / başka telefondan girişten sonra da kaybolmasın */
+ d.vis={tot:0,log:[]};if(o.vis&&typeof o.vis==="object"&&!Array.isArray(o.vis)){d.vis.tot=Math.floor(num(o.vis.tot,0));if(o.vis.hb&&typeof o.vis.hb==="object"&&!Array.isArray(o.vis.hb)){d.vis.hb={};let n=0;for(const q in o.vis.hb){const t=Number(q),c=Math.floor(Number(o.vis.hb[q]));if(n<800&&Number.isFinite(t)&&t>0&&Number.isFinite(c)&&c>0){d.vis.hb[String(Math.floor(t))]=c;n++}}}if(Array.isArray(o.vis.log))d.vis.log=o.vis.log.filter(x=>x&&typeof x==="object"&&typeof x.f==="string"&&x.f&&Number.isFinite(Number(x.at))&&Number(x.at)>0).slice(-500).map(x=>({f:s(x.f,80),id:s(String(x.id||""),12),n:s(x.n,30)||"?",av:s(x.av,12)||"👤",g:x.g==="k"||x.g==="e"?x.g:"",at:Math.floor(Number(x.at))}))}
+ d.vlast={};if(o.vlast&&typeof o.vlast==="object"&&!Array.isArray(o.vlast)){let n=0;for(const k in o.vlast){if(n<200&&k.length<=80&&Number.isFinite(Number(o.vlast[k]))){d.vlast[k]=Math.floor(Number(o.vlast[k]));n++}}}
 return d}
 const localToday=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 function bioBad(v){v=String(v||"");if(!v)return false;
@@ -3180,17 +3183,18 @@ $("pfrd").onclick=()=>{if(PFV)toggleFriend(pfTarget(PFV),()=>renderPf())};
 
 // ---- Beni kim ziyaret etti: profilime bakanlar (bugün / toplam kalıcı / son 30 gün), aynı kişi 10 dk dolmadan tekrar görünmez ----
 const VDAY=30*864e5,VGAP=10*6e4;
-const vd=()=>{if(!S.vis||typeof S.vis!=="object")S.vis={tot:0,log:[]};const v=S.vis;if(!Array.isArray(v.log))v.log=[];v.tot=v.tot||0;return v};
+function vBump(v,t){const d=new Date(t);d.setMinutes(0,0,0);const q=String(d.getTime());v.hb[q]=(v.hb[q]||0)+1}
+const vd=()=>{if(!S.vis||typeof S.vis!=="object")S.vis={tot:0,log:[]};const v=S.vis;if(!Array.isArray(v.log))v.log=[];v.tot=v.tot||0;if(!v.hb||typeof v.hb!=="object"||Array.isArray(v.hb)){v.hb={};v.log.forEach(y=>vBump(v,y.at))}const l0=Date.now()-VDAY;for(const q in v.hb)if(+q+36e5<=l0)delete v.hb[q];return v};
 const dKey=t=>{const d=new Date(t);return d.getFullYear()+"-"+d.getMonth()+"-"+d.getDate()};
 function vAgo(t){const m=Math.floor((Date.now()-t)/6e4);if(m<1)return"az önce";if(m<60)return m+" dk önce";const h=Math.floor(m/60);if(h<24)return h+" saat önce";return Math.floor(h/24)+" gün önce"}
 let visU="",visUn=null,visTab="m";const vf=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,".");
 function visInit(){if(!DBX)return;const u=U();if(!u||u==="undefined"||u===visU)return;visU=u;if(visUn){try{visUn()}catch(e){}visUn=null}
- try{visUn=DBX.collection("visits/"+u+"/in").orderBy("at","desc").limit(100).onSnapshot(s=>visIngest(s,u),()=>{})}catch(e){}}
+ try{visUn=DBX.collection("visits/"+u+"/in").orderBy("at","desc").limit(500).onSnapshot(s=>visIngest(s,u),()=>{})}catch(e){}}
 function visIngest(snap,u){if(u!==visU)return;const v=vd(),lim=Date.now()-VDAY,all=snap.docs.map(d=>Object.assign({_id:d.id},d.data())).filter(x=>x&&x.at);let ch=0;
  all.filter(x=>x.at>=lim&&x.from&&x.from!==U()).sort((a,b)=>a.at-b.at).forEach(x=>{
   if(v.log.some(y=>y.f===x.from&&y.at===x.at))return;
-  const pv=v.log.filter(y=>y.f===x.from).reduce((m,y)=>Math.max(m,y.at),0);if(pv&&x.at-pv<VGAP)return;
-  v.log.push({f:x.from,id:String(x.gid||""),n:String(x.n||"?").slice(0,30),av:String(x.av||"👤").slice(0,12),g:x.g||"",at:x.at});v.tot++;ch=1});
+  if(v.log.some(y=>y.f===x.from&&Math.abs(x.at-y.at)<VGAP))return;
+  v.log.push({f:x.from,id:String(x.gid||""),n:String(x.n||"?").slice(0,30),av:String(x.av||"👤").slice(0,12),g:x.g||"",at:x.at});v.tot++;vBump(v,x.at);ch=1});
  if(ch){v.log=v.log.filter(y=>y.at>=lim).sort((a,b)=>a.at-b.at).slice(-500);save()}
  all.forEach(x=>{try{Promise.resolve(DBX.doc("visits/"+u+"/in/"+x._id).delete()).catch(()=>{})}catch(e){}});
  if(ch&&scr==="vis")visRender()}
@@ -3199,7 +3203,7 @@ function visRec(uid,gid){if(!DBX||!ready||!S.nick||!uid)return;const me_=U(),now
  S.vlast[uid]=now;for(const k in S.vlast)if(now-S.vlast[k]>36e5)delete S.vlast[k];save();
  try{Promise.resolve(DBX.collection("visits/"+uid+"/in").add({from:me_,gid:String(S.id),n:S.nick,av:S.av||"",g:S.g||"",at:now})).catch(()=>{})}catch(e){}}
 function visRender(){const v=vd(),now=Date.now(),k=dKey(now),lim=now-VDAY,lg=v.log.filter(y=>y.at>=lim).sort((a,b)=>b.at-a.at);
- $("vis1").textContent=vf(lg.filter(y=>dKey(y.at)===k).length);$("vis2").textContent=vf(v.tot);$("vis3").textContent=vf(lg.length);const tl=visTab==="d"?lg.filter(y=>dKey(y.at)===k):lg;$("vt1").classList.toggle("on",visTab==="d");$("vt3").classList.toggle("on",visTab!=="d");
+ const t0=new Date(now);t0.setHours(0,0,0,0);let c1=0,c3=0;for(const q in v.hb){const n=v.hb[q],h=+q;if(h+36e5>lim)c3+=n;if(h>=t0.getTime())c1+=n}$("vis1").textContent=vf(c1);$("vis2").textContent=vf(v.tot);$("vis3").textContent=vf(c3);const tl=visTab==="d"?lg.filter(y=>dKey(y.at)===k):lg;$("vt1").classList.toggle("on",visTab==="d");$("vt3").classList.toggle("on",visTab!=="d");
  const L=$("vislist");L.textContent="";
  if(!tl.length){L.appendChild(el("div","mut vemp",visTab==="d"?"Bugün kimse profilini ziyaret etmedi":"Henüz kimse profilini ziyaret etmedi"));return}
  tl.forEach(y=>{const r=el("div","vrow"),av=el("div","vav",y.av),inf=el("div","vin");av.style.borderColor=y.g==="k"?"#ec4899":"#2563eb";
@@ -5320,4 +5324,39 @@ setInterval(watch,500);
 #room{--NH:calc(var(--W)*.034)}
 #room #seats .rs1>span{top:100%!important;left:50%!important;transform:translateX(-50%)!important;height:var(--NH)!important;line-height:var(--NH)!important;margin-top:calc((var(--W)*.098 - var(--NH))/2)!important;text-align:center!important}
 </style>
+<script>
+/* Otomatik güncelleme: oyun açıkken veya uygulamaya dönülünce yeni sürüm yayınlandıysa kendiliğinden yenilenir (kullanıcı elle yenilemez) */
+(function(){
+ const BUILD="2026-12-08-a";let busy=0,pend=0;
+ async function remote(){
+  const r=await fetch(location.pathname+"?_="+Date.now(),{cache:"no-store",headers:{Range:"bytes=0-65535"}});
+  if(!r.ok&&r.status!==206)return null;
+  let t="";
+  if(r.body&&r.body.getReader){const rd=r.body.getReader(),dec=new TextDecoder();let n=0;
+   while(n<65536){const x=await rd.read();if(x.done)break;t+=dec.decode(x.value,{stream:true});n+=x.value.length;if(/name="t81-build"\s+content="[^"]*"/.test(t))break}
+   try{rd.cancel()}catch(e){}}
+  else t=(await r.text()).slice(0,65536);
+  const m=/name="t81-build"\s+content="([^"]*)"/.exec(t);return m?m[1]:null}
+ function safe(){
+  try{if(typeof scr!=="undefined"&&scr==="room")return false}catch(e){}
+  const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName))return false;
+  return true}
+ function go(){
+  if(!pend||!safe())return;
+  let last=0;try{last=+sessionStorage.getItem("t81rl")||0}catch(e){}
+  if(Date.now()-last<120000)return;
+  pend=0;try{sessionStorage.setItem("t81rl",String(Date.now()))}catch(e){}
+  try{save()}catch(e){}
+  setTimeout(()=>location.reload(),1600)}
+ async function chk(){
+  if(busy)return;busy=1;
+  try{const v=await remote();if(v&&v!==BUILD)pend=1}catch(e){}
+  busy=0;go()}
+ setTimeout(chk,4000);
+ setInterval(chk,120000);
+ setInterval(go,10000);
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)chk()});
+ window.addEventListener("online",chk)
+})();
+</script>
 </body></html>
