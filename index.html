@@ -5390,4 +5390,60 @@ setInterval(watch,500);
  window.addEventListener("online",chk)
 })();
 </script>
+<script>
+/* Telefon geri tuşu: her seferinde bir adım geri, ana sayfada çift basışla çıkış */
+(function(){
+ var atBase=false,exitTimer=null;
+ function $(i){return document.getElementById(i)}
+ function vis(e){return e&&!e.hidden&&e.getBoundingClientRect().width>0}
+ function backBtn(root){
+  var b=root.querySelector('button[id$="back"],button#gmb,button.bk,button.fv-bk,.fv-bk,button[aria-label="Geri"],button[aria-label="Kapat"]');
+  if(b)return b;
+  var all=root.querySelectorAll('button');
+  for(var i=0;i<all.length;i++){var t=(all[i].textContent||"").trim();if(t==="‹"||t==="←"||t==="×"||t==="✕"||t==="✖")return all[i]}
+  return null}
+ function closeFull(sel){
+  var l=document.querySelectorAll(sel);if(!l.length)return false;
+  var e=l[l.length-1],b=backBtn(e);
+  if(b)b.click();else e.remove();
+  return true}
+ function handleBack(){
+  var o=document.querySelectorAll('.t81o');if(o.length){o[o.length-1].remove();return true}
+  o=document.querySelectorAll('.v4m');if(o.length){o[o.length-1].remove();return true}
+  if(closeFull('.t81f'))return true;
+  if(closeFull('.v4c'))return true;
+  if(closeFull('.famv'))return true;
+  var sh=document.querySelectorAll('.sheet');
+  for(var i=sh.length-1;i>=0;i--){if(!sh[i].hidden){sh[i].hidden=true;return true}}
+  o=document.querySelectorAll('.topsheet');
+  for(var j=o.length-1;j>=0;j--){if(vis(o[j])){o[j].remove();return true}}
+  var cs=null;try{cs=scr}catch(e){}
+  if(cs&&cs!=="main"&&cs!=="login"&&cs!=="add"){
+   var sc=$(cs),b=sc&&backBtn(sc);
+   if(b){b.click();return true}
+   try{goBack();return true}catch(e){}
+   try{show("main");return true}catch(e){}
+  }
+  var c=null;try{c=cur}catch(e){}
+  if(cs==="main"&&c&&c!=="home"){try{tab("home");return true}catch(e){}}
+  return false}
+ function push(){try{history.pushState({t81:1},"")}catch(e){}}
+ function ensure(){if(atBase){atBase=false;clearTimeout(exitTimer);push()}}
+ function msg(t){
+  document.querySelectorAll(".t81exit").forEach(function(e){e.remove()});
+  var d=document.createElement("div");d.className="toast t81exit";d.textContent=t;
+  document.body.appendChild(d);setTimeout(function(){d.remove()},1800)}
+ try{
+  if(!(history.state&&history.state.t81===1)){history.replaceState({t81:0},"");push()}
+ }catch(e){}
+ window.addEventListener("popstate",function(){
+  if(history.state&&history.state.t81===1)return;
+  var done=false;try{done=handleBack()}catch(e){done=false}
+  if(done){push();return}
+  atBase=true;msg("Çıkmak için tekrar geri bas");
+  clearTimeout(exitTimer);exitTimer=setTimeout(ensure,2000)});
+ document.addEventListener("click",ensure,true);
+ document.addEventListener("touchstart",ensure,true);
+})();
+</script>
 </body></html>
