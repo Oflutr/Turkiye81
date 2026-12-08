@@ -1,0 +1,442 @@
+name: APK yap
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Proje dosyalarini olustur
+        run: |
+          set -e
+          test -f tr_ikon.png || { echo "HATA: tr_ikon.png depoya yuklenmemis"; exit 1; }
+          OWNER=$(echo "$GITHUB_REPOSITORY_OWNER" | tr 'A-Z' 'a-z')
+          REPO=${GITHUB_REPOSITORY#*/}
+          if [ "$(echo "$REPO" | tr 'A-Z' 'a-z')" = "$OWNER.github.io" ]; then
+            URL="https://$OWNER.github.io/"
+          else
+            URL="https://$OWNER.github.io/$REPO/"
+          fi
+          echo "Oyun adresi: $URL"
+          curl -fsSL -o /dev/null "$URL" || { echo "HATA: oyun adresi acilmiyor: $URL"; exit 1; }
+
+          P=android/app/src/main
+          mkdir -p $P/java/com/troyun61 $P/assets $P/res/values $P/res/values-v31 $P/res/drawable-nodpi $P/res/mipmap-anydpi-v26
+
+          cat > android/settings.gradle <<'X'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          rootProject.name = "troyun"
+          include ":app"
+          X
+
+          cat > android/build.gradle <<'X'
+          plugins { id "com.android.application" version "8.5.2" apply false }
+          X
+
+          cat > android/gradle.properties <<'X'
+          android.useAndroidX=true
+          org.gradle.jvmargs=-Xmx2g
+          X
+
+          cat > android/app/build.gradle <<'X'
+          plugins { id "com.android.application" }
+          android {
+              namespace "com.troyun61"
+              compileSdk 34
+              defaultConfig {
+                  applicationId "com.troyun61"
+                  minSdk 26
+                  targetSdk 34
+                  versionCode Integer.parseInt(System.getenv("GITHUB_RUN_NUMBER") ?: "1")
+                  versionName "1." + (System.getenv("GITHUB_RUN_NUMBER") ?: "1")
+                  buildConfigField "String", "GAME_URL", "\"" + System.getenv("GAME_URL") + "\""
+              }
+              buildFeatures { buildConfig true }
+              signingConfigs {
+                  release {
+                      storeFile file("anahtar.p12")
+                      storeType "pkcs12"
+                      storePassword System.getenv("KEYSTORE_PASS")
+                      keyAlias "troyun"
+                      keyPassword System.getenv("KEYSTORE_PASS")
+                  }
+              }
+              buildTypes { release { signingConfig signingConfigs.release; minifyEnabled false } }
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+          }
+          dependencies {
+              implementation "androidx.credentials:credentials:1.3.0"
+              implementation "androidx.credentials:credentials-play-services-auth:1.3.0"
+              implementation "com.google.android.libraries.identity.googleid:googleid:1.1.1"
+          }
+          X
+          echo "GAME_URL=$URL" >> "$GITHUB_ENV"
+
+          cat > $P/AndroidManifest.xml <<'X'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.RECORD_AUDIO" />
+              <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+              <application
+                  android:label="TR oyun"
+                  android:icon="@mipmap/ic_launcher"
+                  android:allowBackup="false"
+                  android:theme="@style/Tema">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:screenOrientation="portrait"
+                      android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout|uiMode"
+                      android:windowSoftInputMode="adjustResize">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          X
+
+          cat > $P/res/values/styles.xml <<'X'
+          <resources>
+              <color name="beyaz">#FFFFFF</color>
+              <style name="Tema" parent="android:Theme.Material.Light.NoActionBar">
+                  <item name="android:windowBackground">@color/beyaz</item>
+                  <item name="android:statusBarColor">@color/beyaz</item>
+                  <item name="android:windowLightStatusBar">true</item>
+              </style>
+          </resources>
+          X
+
+          cat > $P/res/values-v31/styles.xml <<'X'
+          <resources>
+              <style name="Tema" parent="android:Theme.Material.Light.NoActionBar">
+                  <item name="android:windowBackground">@color/beyaz</item>
+                  <item name="android:statusBarColor">@color/beyaz</item>
+                  <item name="android:windowLightStatusBar">true</item>
+                  <item name="android:windowSplashScreenBackground">@color/beyaz</item>
+                  <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+              </style>
+          </resources>
+          X
+
+          cat > $P/res/mipmap-anydpi-v26/ic_launcher.xml <<'X'
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/beyaz" />
+              <foreground android:drawable="@drawable/ikon_on" />
+          </adaptive-icon>
+          X
+
+          cp tr_ikon.png $P/res/drawable-nodpi/acilis.png
+          python3 -m pip install --quiet pillow
+          python3 - <<'X'
+          from PIL import Image
+          im = Image.open("tr_ikon.png").convert("RGBA")
+          w = 264
+          im = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
+          out = Image.new("RGBA", (432, 432), (255, 255, 255, 255))
+          out.paste(im, ((432 - w) // 2, (432 - im.height) // 2))
+          out.save("android/app/src/main/res/drawable-nodpi/ikon_on.png")
+          X
+
+          cat > $P/assets/giris.js <<'X'
+          (function () {
+            if (!window.TRNative || window.__trGiris) return;
+            window.__trGiris = true;
+            var el = function (id) { return document.getElementById(id); };
+            function ciz() {
+              var kutu = el("gbox");
+              if (!kutu) return;
+              kutu.textContent = "";
+              var b = document.createElement("button");
+              b.type = "button";
+              b.textContent = "Google ile giriş yap";
+              b.style.cssText = "width:260px;padding:12px;border:1px solid #dadce0;border-radius:6px;background:#fff;color:#3c4043;font-size:15px;font-weight:600";
+              b.onclick = function () { el("err").textContent = ""; window.TRNative.googleGiris(); };
+              kutu.appendChild(b);
+              el("err").textContent = "";
+            }
+            window.gLoad = ciz;
+            window.gRender = ciz;
+            window.trGoogleTamam = function (token) { window.gCb({ credential: token }); };
+            window.trGoogleHata = function (mesaj) { el("err").textContent = "Google girişi olmadı: " + mesaj; };
+            var s = el("sheet");
+            if (s && !s.hidden) ciz();
+          })();
+          X
+
+          cat > $P/java/com/troyun61/MainActivity.java <<'X'
+          package com.troyun61;
+
+          import android.Manifest;
+          import android.annotation.SuppressLint;
+          import android.app.Activity;
+          import android.content.Intent;
+          import android.content.pm.PackageManager;
+          import android.graphics.Color;
+          import android.net.Uri;
+          import android.os.Bundle;
+          import android.os.CancellationSignal;
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.view.Gravity;
+          import android.view.View;
+          import android.webkit.JavascriptInterface;
+          import android.webkit.PermissionRequest;
+          import android.webkit.ValueCallback;
+          import android.webkit.WebChromeClient;
+          import android.webkit.WebResourceError;
+          import android.webkit.WebResourceRequest;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+          import android.widget.Button;
+          import android.widget.FrameLayout;
+          import android.widget.ImageView;
+
+          import androidx.credentials.Credential;
+          import androidx.credentials.CredentialManager;
+          import androidx.credentials.CredentialManagerCallback;
+          import androidx.credentials.CustomCredential;
+          import androidx.credentials.GetCredentialRequest;
+          import androidx.credentials.GetCredentialResponse;
+          import androidx.credentials.exceptions.GetCredentialException;
+
+          import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
+          import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
+
+          import org.json.JSONObject;
+
+          import java.io.ByteArrayOutputStream;
+          import java.io.InputStream;
+
+          public class MainActivity extends Activity {
+              private static final String WEB_CLIENT_ID = "977173752226-paicca1ojtm2f15lstqsj35i8mjnkqfg.apps.googleusercontent.com";
+              private static final int DOSYA = 1;
+              private static final int MIKROFON = 2;
+
+              private WebView web;
+              private ImageView acilis;
+              private Button tekrar;
+              private ValueCallback<Uri[]> dosyaCevap;
+              private PermissionRequest sesIstegi;
+              private boolean hata = false;
+              private final String oyunHost = Uri.parse(BuildConfig.GAME_URL).getHost();
+
+              @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
+              @Override
+              protected void onCreate(Bundle state) {
+                  super.onCreate(state);
+                  FrameLayout kok = new FrameLayout(this);
+                  web = new WebView(this);
+                  kok.addView(web, new FrameLayout.LayoutParams(-1, -1));
+
+                  acilis = new ImageView(this);
+                  acilis.setImageResource(R.drawable.acilis);
+                  acilis.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                  acilis.setBackgroundColor(Color.WHITE);
+                  acilis.setClickable(true);
+                  kok.addView(acilis, new FrameLayout.LayoutParams(-1, -1));
+
+                  tekrar = new Button(this);
+                  tekrar.setText("İnternet yok. Tekrar dene");
+                  tekrar.setVisibility(View.GONE);
+                  tekrar.setOnClickListener(v -> {
+                      hata = false;
+                      tekrar.setVisibility(View.GONE);
+                      web.loadUrl(BuildConfig.GAME_URL);
+                  });
+                  FrameLayout.LayoutParams alt = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+                  alt.bottomMargin = 120;
+                  kok.addView(tekrar, alt);
+                  setContentView(kok);
+
+                  WebSettings s = web.getSettings();
+                  s.setJavaScriptEnabled(true);
+                  s.setDomStorageEnabled(true);
+                  s.setDatabaseEnabled(true);
+                  s.setMediaPlaybackRequiresUserGesture(false);
+                  s.setTextZoom(100);
+                  web.addJavascriptInterface(new Kopru(), "TRNative");
+
+                  web.setWebViewClient(new WebViewClient() {
+                      @Override
+                      public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                          Uri u = r.getUrl();
+                          if (oyunMu(u)) return false;
+                          try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception ignored) { }
+                          return true;
+                      }
+
+                      @Override
+                      public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
+                          if (r.isForMainFrame()) {
+                              hata = true;
+                              acilis.setVisibility(View.VISIBLE);
+                              tekrar.setVisibility(View.VISIBLE);
+                          }
+                      }
+
+                      @Override
+                      public void onPageFinished(WebView v, String url) {
+                          if (hata || !oyunMu(Uri.parse(url))) return;
+                          v.evaluateJavascript(oku("giris.js"), null);
+                          new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                              if (!hata) acilis.setVisibility(View.GONE);
+                          }, 700);
+                      }
+                  });
+
+                  web.setWebChromeClient(new WebChromeClient() {
+                      @Override
+                      public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cevap, FileChooserParams p) {
+                          if (dosyaCevap != null) dosyaCevap.onReceiveValue(null);
+                          dosyaCevap = cevap;
+                          try {
+                              startActivityForResult(p.createIntent(), DOSYA);
+                          } catch (Exception e) {
+                              dosyaCevap = null;
+                              return false;
+                          }
+                          return true;
+                      }
+
+                      @Override
+                      public void onPermissionRequest(PermissionRequest istek) {
+                          runOnUiThread(() -> {
+                              boolean ses = false;
+                              for (String r : istek.getResources()) {
+                                  if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r)) ses = true;
+                              }
+                              if (!ses || !oyunHost.equals(istek.getOrigin().getHost())) {
+                                  istek.deny();
+                                  return;
+                              }
+                              if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                                  istek.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+                              } else {
+                                  sesIstegi = istek;
+                                  requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, MIKROFON);
+                              }
+                          });
+                      }
+                  });
+
+                  web.loadUrl(BuildConfig.GAME_URL);
+              }
+
+              private boolean oyunMu(Uri u) {
+                  return "https".equals(u.getScheme()) && oyunHost.equals(u.getHost());
+              }
+
+              private String oku(String ad) {
+                  try (InputStream in = getAssets().open(ad)) {
+                      ByteArrayOutputStream out = new ByteArrayOutputStream();
+                      byte[] b = new byte[4096];
+                      int n;
+                      while ((n = in.read(b)) > 0) out.write(b, 0, n);
+                      return out.toString("UTF-8");
+                  } catch (Exception e) {
+                      return "";
+                  }
+              }
+
+              private void js(String fonksiyon, String deger) {
+                  runOnUiThread(() -> web.evaluateJavascript(
+                          "window." + fonksiyon + "&&window." + fonksiyon + "(" + JSONObject.quote(deger) + ")", null));
+              }
+
+              private class Kopru {
+                  @JavascriptInterface
+                  public void googleGiris() {
+                      runOnUiThread(() -> {
+                          String url = web.getUrl();
+                          if (url == null || !oyunMu(Uri.parse(url))) return;
+                          girisBaslat();
+                      });
+                  }
+              }
+
+              private void girisBaslat() {
+                  GetCredentialRequest istek = new GetCredentialRequest.Builder()
+                          .addCredentialOption(new GetSignInWithGoogleOption.Builder(WEB_CLIENT_ID).build())
+                          .build();
+                  CredentialManager.create(this).getCredentialAsync(this, istek, new CancellationSignal(), getMainExecutor(),
+                          new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                              @Override
+                              public void onResult(GetCredentialResponse cevap) {
+                                  Credential c = cevap.getCredential();
+                                  if (c instanceof CustomCredential
+                                          && GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(c.getType())) {
+                                      try {
+                                          js("trGoogleTamam", GoogleIdTokenCredential.createFrom(((CustomCredential) c).getData()).getIdToken());
+                                      } catch (Exception e) {
+                                          js("trGoogleHata", "kimlik okunamadı");
+                                      }
+                                  } else {
+                                      js("trGoogleHata", "beklenmeyen cevap");
+                                  }
+                              }
+
+                              @Override
+                              public void onError(GetCredentialException e) {
+                                  js("trGoogleHata", String.valueOf(e.getMessage()));
+                              }
+                          });
+              }
+
+              @Override
+              protected void onActivityResult(int kod, int sonuc, Intent veri) {
+                  super.onActivityResult(kod, sonuc, veri);
+                  if (kod == DOSYA && dosyaCevap != null) {
+                      dosyaCevap.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(sonuc, veri));
+                      dosyaCevap = null;
+                  }
+              }
+
+              @Override
+              public void onRequestPermissionsResult(int kod, String[] izinler, int[] sonuc) {
+                  super.onRequestPermissionsResult(kod, izinler, sonuc);
+                  if (kod != MIKROFON || sesIstegi == null) return;
+                  if (sonuc.length > 0 && sonuc[0] == PackageManager.PERMISSION_GRANTED) {
+                      sesIstegi.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+                  } else {
+                      sesIstegi.deny();
+                  }
+                  sesIstegi = null;
+              }
+
+              @Override
+              public void onBackPressed() {
+                  if (web.canGoBack()) web.goBack();
+                  else moveTaskToBack(true);
+              }
+          }
+          X
+
+      - name: APK derle
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: |
+          set -e
+          test -n "$KEYSTORE_B64" && test -n "$KEYSTORE_PASS" || { echo "HATA: KEYSTORE_B64 veya KEYS
