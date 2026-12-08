@@ -1434,14 +1434,42 @@ function bioBad(v){v=String(v||"");if(!v)return false;
  if(/https?:|www\.|\.(com|net|org|info|biz|xyz|tr|io|me|ly|gg)\b|t\.me|wa\.me|bit\.ly/.test(t))return true;
  if(/gmail|hotmail|outlook|yahoo|icloud|yandex|proton|e-?posta|mail adres|\bmail\b/.test(t))return true;
  return false} const cn=v=>String(v).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e]/g,"").replace(/\s+/g," ").trim();
-var DB=null,UID=null,dbT=0,ACCS={};
+var DB=null,UID=null,dbT=0,dbF=0,ACCS={},HS={uid:"",mail:"",ok:0,data:null,warn:0};
 const gp=s=>{try{return clean(JSON.parse(s))}catch(e){return null}};
-function cloud(){if(!DB||!UID)return;clearTimeout(dbT);dbT=setTimeout(()=>{try{const a=Object.assign({},ACCS);if(S.acc)a[S.acc]=JSON.stringify(S.fam?{...S,fam:{...S.fam,log:(S.fam.log||[]).slice(-30)}}:S);
- DB.doc("data/users/"+UID+"/profile").set({blob:JSON.stringify({last:S.acc||"",accs:a})}).catch(()=>{})}catch(e){}},700)}
+function cloudNow(){try{if(!DB||!UID)return;const fb=!!DB._fb;if(fb&&!hsCan())return;const a=fb?{}:Object.assign({},ACCS);
+ if(S.acc)a[S.acc]=JSON.stringify(S.fam?{...S,fam:{...S.fam,log:(S.fam.log||[]).slice(-30)}}:S);
+ if(fb&&!a[S.acc])return;
+ DB.doc("data/users/"+UID+"/profile").set({blob:JSON.stringify({last:S.acc||"",accs:a,ts:Date.now()})}).catch(e=>{if(fb)hsWarn(e)})}catch(e){}}
+function cloud(){if(!DB||!UID)return;const n=Date.now();if(dbT){if(n-dbF>=6000)return;clearTimeout(dbT)}else dbF=n;dbT=setTimeout(()=>{dbT=0;cloudNow()},700)}
 const K="ptr1";let S=DEF();
 try{const r=localStorage.getItem(K);if(r)S=clean(JSON.parse(r))}catch(e){}
 let once=0;window.addEventListener("error",()=>{if(once++)return;try{info("⚠️ Hata","Bir şeyler ters gitti. Sayfayı yenilersen düzelir.")}catch(e){}});
-const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}cloud();try{window.t81Pd&&window.t81Pd()}catch(e){}},$=id=>document.getElementById(id),rnd=n=>Math.floor(Math.random()*n);
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S));if(S.acc)localStorage.setItem(K+"ts:"+S.acc,String(Date.now()))}catch(e){}cloud();try{window.t81Pd&&window.t81Pd()}catch(e){}},$=id=>document.getElementById(id),rnd=n=>Math.floor(Math.random()*n);
+/* ===== Hesap yedeği (Firebase): ilerleme Google hesabına bağlı sunucuda tutulur.
+   Telefon verisi silinse bile aynı Google hesabıyla girince geri yüklenir. Yol: hesap/<uid>/p (hesap), hesap/<uid>/s (Kaydet/Yükle).
+   Güvenlik: sunucudan okuma başarılı olmadan ve giriş yapılan e-posta ile S.acc eşleşmeden ASLA yazılmaz; boş telefon verisi sunucudakinin üstüne yazamaz. ===== */
+const hsFb=()=>!!(window.firebase&&firebase.database&&firebase.auth);
+const hsRef=k=>firebase.database().ref("hesap/"+HS.uid+"/"+k);
+const hsKey=p=>/\/saves$/.test(p)?"s":"p";
+function hsAdapter(){return{_fb:1,doc:p=>({
+ get:async()=>{const v=(await hsRef(hsKey(p)).get()).val(),ok=!!(v&&typeof v.b==="string");return{exists:ok,data:()=>({blob:ok?v.b:""})}},
+ set:async d=>{await hsRef(hsKey(p)).set({b:String(d&&d.blob||""),at:firebase.database.ServerValue.TIMESTAMP})}})}}
+function hsCan(){try{const u=firebase.auth().currentUser;return !!(HS.ok&&S.acc&&u&&u.uid===HS.uid&&S.acc===String(u.email||"").toLowerCase())}catch(e){return false}}
+function hsWarn(e){if(HS.warn)return;HS.warn=1;try{console.warn("hesap yedeği",e)}catch(x){}
+ if(e&&(e.code==="PERMISSION_DENIED"||/permission/i.test(String(e.message||""))))try{toast("⚠️ Hesap yedeği için Firebase kuralı (hesap) eklenmeli")}catch(x){}}
+async function hsLoad(fu,force){if(!fu||!hsFb())return null;
+ if(!force&&HS.ok&&HS.uid===fu.uid)return HS.data;
+ HS.uid=fu.uid;HS.mail=String(fu.email||"").toLowerCase();HS.ok=0;HS.data=null;
+ try{const v=(await tmoP(hsRef("p").get(),9000)).val();
+  if(v&&typeof v.b==="string"){try{HS.data=JSON.parse(v.b)}catch(e){HS.data=null}}
+  if(!DB||DB._fb){DB=hsAdapter();UID=fu.uid}
+  HS.ok=1;HS.warn=0}catch(e){hsWarn(e)}
+ return HS.data}
+function hsPick(v,haveLocal){const c=HS.data&&HS.data.accs&&HS.data.accs[v];if(!c)return null;
+ let lt=0;try{lt=+localStorage.getItem(K+"ts:"+v)||0}catch(e){}
+ return(!haveLocal||(+HS.data.ts||0)>lt+5000)?c:null}
+document.addEventListener("visibilitychange",()=>{if(document.hidden){clearTimeout(dbT);dbT=0;try{cloudNow()}catch(e){}}});
+window.addEventListener("pagehide",()=>{try{cloudNow()}catch(e){}});
 let FP=0,seats=[],talkT=null,mic=false,msgs=[],busy=false,back="main";
 let scr="add",nav=[],IN=0;
 function show(id){document.querySelectorAll(".s").forEach(e=>e.hidden=e.id!==id);scr=id;
@@ -1481,6 +1509,8 @@ function gCb(r){try{const t=String(r&&r.credential||"").split(".")[1];if(!t)thro
  const em0=String(j.email).toLowerCase().slice(0,80),A=window.firebase&&firebase.auth?firebase.auth():null;
  if(!A){gLogin(em0);return}
  A.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(r.credential)).then(async cr=>{const em=String((cr&&cr.user&&cr.user.email)||em0).toLowerCase().slice(0,80);
+  try{const hd=await hsLoad(cr&&cr.user,1);if(hd){let have=!!ACCS[em];if(!have){try{have=!!localStorage.getItem(K+"u:"+em)}catch(e){}}
+   const c=hsPick(em,have);if(c){ACCS[em]=c;setTimeout(()=>{try{toast("☁️ Hesabın sunucudan geri yüklendi")}catch(e){}},900)}}}catch(e){}
   const g=await resolveGid(cr&&cr.user);let pv=null;
   if(g){try{pv=(await tmoP(firebase.database().ref("players/"+g).get(),6000)).val()}catch(e){}}
   gLogin(em,g,pv);try{initMP()}catch(_){}}).catch(e=>{$("err").textContent="Google girişi doğrulanamadı ("+String(e&&(e.code||e.message)||"?").slice(0,90)+")"})}catch(e){$("err").textContent="Google girişi doğrulanamadı ("+String(e&&(e.code||e.message)||"yerel")+")"}}
@@ -1538,7 +1568,7 @@ function markG(){document.querySelectorAll("#gen button").forEach(b=>b.classList
 document.querySelectorAll("#gen button").forEach(b=>b.onclick=()=>{S.g=b.dataset.g;$("gerr").textContent="";markG();renderAv()});
 markG();renderAv();
 $("enter").onclick=()=>{if(!S.g){$("gerr").textContent="Lütfen Kadın veya Erkek seç.";return}const n=cn($("nick").value);if(n.length<2){$("nerr").textContent="En az 2 karakter yaz.";return}const bd=$("lbd").value;if(bd&&(bd>localToday()||bd<"1900-01-01")){$("nerr").textContent="Geçerli bir doğum tarihi seç.";return}if(bd)S.bd=bd;S.nick=n;save();show("main")};
-function logout(){if(S.acc)ACCS[S.acc]=JSON.stringify(S);try{if(S.acc)localStorage.setItem(K+"u:"+S.acc,JSON.stringify(S))}catch(e){}
+function logout(){try{clearTimeout(dbT);dbT=0;cloudNow()}catch(e){}if(S.acc)ACCS[S.acc]=JSON.stringify(S);try{if(S.acc)localStorage.setItem(K+"u:"+S.acc,JSON.stringify(S))}catch(e){}
  S=DEF();S.id=String(100000000+rnd(900000000));save();$("nick").value="";shReset();$("mail").value="";document.querySelectorAll(".sheet").forEach(s=>s.hidden=true);markG();renderAv();show("add")}
 let cur="home";
 function tab(t){cur=t;if(t==='sq')sq();if(t==='prof')prof();if(t==='home')home();if(t==='msg')msg();if(t==='rooms')renderRooms();$("mtop").hidden=true;['home','rooms','msg','sq','prof'].forEach(x=>$("p-"+x).hidden=x!==t);document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===t))}
@@ -3056,7 +3086,7 @@ async function doLeave(){const f=S.fam;$("fgsheet").hidden=true;if(!f)return;con
 let mpOn=false;
 async function initMP(){if(mpOn)return;try{if(window.claude&&claude.use){const db=await claude.use("db"),us=await claude.use("user"),id=us&&await us.id();if(db&&id){DBX=db;REAL=true;RU=id}}}catch(e){}
  if(!DBX&&window.fbMP&&window.firebase&&firebase.auth){try{const A=firebase.auth(),fu=A.currentUser||await new Promise(r=>{const o=A.onAuthStateChanged(x=>{o();r(x)});setTimeout(()=>r(A.currentUser),6000)});
-  if(fu){if(window.apGate){try{await window.apGate(fu)}catch(e){}}await adoptGid(fu);DBX=window.fbMP()}else{setTimeout(()=>{try{if(S&&S.acc&&scr!=="add"&&scr!=="login")logout()}catch(e){}},700);return}}catch(e){DBX=null}}
+  if(fu){if(window.apGate){try{await window.apGate(fu)}catch(e){}}await adoptGid(fu);hsLoad(fu).then(()=>{try{cloud()}catch(e){}}).catch(()=>{});DBX=window.fbMP()}else{setTimeout(()=>{try{if(S&&S.acc&&scr!=="add"&&scr!=="login")logout()}catch(e){}},700);return}}catch(e){DBX=null}}
  if(!DBX&&window.fbMP&&!(window.firebase&&firebase.auth)){try{DBX=window.fbMP()}catch(e){DBX=null}}
  if(!DBX){DBX=shim();window.addEventListener("storage",e=>{if(e.key==="ptrDB"&&DBX._f)DBX._f()})}
  mpOn=true;
