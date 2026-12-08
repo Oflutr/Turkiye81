@@ -427,8 +427,9 @@ jobs:
 
               @Override
               public void onBackPressed() {
-                  if (web.canGoBack()) web.goBack();
-                  else moveTaskToBack(true);
+                  web.evaluateJavascript("(function(){try{return window.trBack?window.trBack():false}catch(e){return false}})()", v -> {
+                      if (!"true".equals(v)) moveTaskToBack(true);
+                  });
               }
           }
           X
