@@ -1509,8 +1509,9 @@ function gCb(r){try{const t=String(r&&r.credential||"").split(".")[1];if(!t)thro
  const em0=String(j.email).toLowerCase().slice(0,80),A=window.firebase&&firebase.auth?firebase.auth():null;
  if(!A){gLogin(em0);return}
  A.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(r.credential)).then(async cr=>{const em=String((cr&&cr.user&&cr.user.email)||em0).toLowerCase().slice(0,80);
-  try{const hd=await hsLoad(cr&&cr.user,1);if(hd){let have=!!ACCS[em];if(!have){try{have=!!localStorage.getItem(K+"u:"+em)}catch(e){}}
-   const c=hsPick(em,have);if(c){ACCS[em]=c}}}catch(e){}
+  try{const hd=await hsLoad(cr&&cr.user,1);let have=!!ACCS[em]||S.acc===em;if(!have){try{have=!!localStorage.getItem(K+"u:"+em)}catch(e){}}
+   if(hd){const c=hsPick(em,have);if(c){ACCS[em]=c}}
+   else if(hsFb()&&!HS.ok&&!have){$("err").textContent="Hesap yedeği okunamadı. İnternetini kontrol edip tekrar dene.";return}}catch(e){}
   const g=await resolveGid(cr&&cr.user);let pv=null;
   if(g){try{pv=(await tmoP(firebase.database().ref("players/"+g).get(),6000)).val()}catch(e){}}
   gLogin(em,g,pv);try{initMP()}catch(_){}}).catch(e=>{$("err").textContent="Google girişi doğrulanamadı ("+String(e&&(e.code||e.message)||"?").slice(0,90)+")"})}catch(e){$("err").textContent="Google girişi doğrulanamadı ("+String(e&&(e.code||e.message)||"yerel")+")"}}
@@ -3086,7 +3087,7 @@ async function doLeave(){const f=S.fam;$("fgsheet").hidden=true;if(!f)return;con
 let mpOn=false;
 async function initMP(){if(mpOn)return;try{if(window.claude&&claude.use){const db=await claude.use("db"),us=await claude.use("user"),id=us&&await us.id();if(db&&id){DBX=db;REAL=true;RU=id}}}catch(e){}
  if(!DBX&&window.fbMP&&window.firebase&&firebase.auth){try{const A=firebase.auth(),fu=A.currentUser||await new Promise(r=>{const o=A.onAuthStateChanged(x=>{o();r(x)});setTimeout(()=>r(A.currentUser),6000)});
-  if(fu){if(window.apGate){try{await window.apGate(fu)}catch(e){}}await adoptGid(fu);hsLoad(fu).then(()=>{try{cloud()}catch(e){}}).catch(()=>{});DBX=window.fbMP()}else{setTimeout(()=>{try{if(S&&S.acc&&scr!=="add"&&scr!=="login")logout()}catch(e){}},700);return}}catch(e){DBX=null}}
+  if(fu){if(window.apGate){try{await window.apGate(fu)}catch(e){}}await adoptGid(fu);hsLoad(fu).then(()=>{try{const c=S.acc&&hsCan()?hsPick(S.acc,true):null;if(c){const p=gp(c);if(p){p.acc=S.acc;p.pw=S.pw;if(!p.id)p.id=S.id;S=p;save();location.reload();return}}cloud()}catch(e){}}).catch(()=>{});DBX=window.fbMP()}else{setTimeout(()=>{try{if(S&&S.acc&&scr!=="add"&&scr!=="login")logout()}catch(e){}},700);return}}catch(e){DBX=null}}
  if(!DBX&&window.fbMP&&!(window.firebase&&firebase.auth)){try{DBX=window.fbMP()}catch(e){DBX=null}}
  if(!DBX){DBX=shim();window.addEventListener("storage",e=>{if(e.key==="ptrDB"&&DBX._f)DBX._f()})}
  mpOn=true;
