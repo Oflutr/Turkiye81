@@ -4355,12 +4355,12 @@ const PLs=()=>(window.MP&&MP.PL)||[];
 const plOf=g=>PLs().find(q=>gid(q.gid)===gid(g))||null;
 const fbReady=()=>{try{return !!(window.firebase&&firebase.database&&firebase.auth&&firebase.auth().currentUser&&S&&S.id&&S.nick)}catch(e){return false}};
 const LIVE=150000;
-let P={},st=0;const KT={};
+let P={},st=0;const KT={},SEEN={};
 function listen(){if(st||!fbReady())return;st=1;
- try{firebase.database().ref("pres").on("value",s=>{P=s.val()||{};sync()},()=>{st=2})}catch(e){st=0}}
+ try{firebase.database().ref("pres").on("value",s=>{P=s.val()||{};const t=Date.now();Object.keys(P).forEach(g=>{const p=P[g],a=p&&p.at;if(!SEEN[g]||SEEN[g].a!==a)SEEN[g]={a:a,t:t}});Object.keys(SEEN).forEach(g=>{if(!P[g])delete SEEN[g]});sync()},()=>{st=2})}catch(e){st=0}}
 
 /* ---- odadaki gerçek kişileri RM.users listesine yansıt ---- */
-function hereList(){try{const me=gid(S.id),rid=gid(RM.id),now=Date.now();return Object.keys(P).filter(g=>{const p=P[g];return p&&gid(p.rid)===rid&&g!==me&&typeof p.at==="number"&&now-p.at<LIVE})}catch(e){return[]}}
+function hereList(){try{const me=gid(S.id),rid=gid(RM.id),now=Date.now();return Object.keys(P).filter(g=>{const p=P[g];return p&&gid(p.rid)===rid&&g!==me&&typeof p.at==="number"&&(now-p.at<LIVE||(SEEN[g]&&now-SEEN[g].t<LIVE))})}catch(e){return[]}}
 window.t81Here=()=>hereList();window.t81Pl=g=>plOf(g);
 function sync(){
  try{
@@ -4628,7 +4628,7 @@ async function onSig(m){
 
 /* ---------- yönetim döngüsü ---------- */
 const isSpk=g=>{if(g===me())return !!RM.owner||mySeat()>=0;return gid(RM.gid)===g||!!(ST[g]&&typeof ST[g].i==="number"&&ST[g].i>=0)};
-const needed=g=>isSpk(me())||isSpk(g);
+const needed=g=>{try{if(window.t81Here().length<=8)return true}catch(e){}return isSpk(me())||isSpk(g)};
 let lastBr=0;
 function adaptBr(){const n=Object.keys(PEERS).length,br=n<=4?96000:n<=9?64000:n<=14?48000:36000;if(br===lastBr)return;lastBr=br;
  Object.keys(PEERS).forEach(g=>{try{const sn=PEERS[g].tr&&PEERS[g].tr.sender;if(!sn)return;const pr=sn.getParameters();if(!pr.encodings||!pr.encodings.length)pr.encodings=[{}];pr.encodings[0].maxBitrate=br;sn.setParameters(pr).catch(()=>{})}catch(e){}})}
