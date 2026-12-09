@@ -2510,8 +2510,8 @@ $("dmok").onclick=dmSend;$("dmin").onkeydown=e=>{if(e.key==="Enter")dmSend()};$(
 $("pmsg").onclick=()=>openScreen("dm");
 /* görevler */
 function openTasks(){const d=el("div");
- [["⭐","Seviye görevi","Her dokunuşta +100.000 EXP",()=>{S.exp=add(S.exp,1e5);toast("+100.000 EXP · Lv."+lvInfo().l)}],
-  ["🪙","Altın görevi","Her dokunuşta +100.000.000 altın",()=>{S.coins=add(S.coins,1e8);toast("+100.000.000 altın")}]].forEach(([ic,t,x,fn])=>{const b=el("button","task"),m=el("div");m.append(el("b","",t),el("span","",x));b.append(el("i","",ic),m,el("em","","Al"));b.onclick=()=>{fn();save();refresh()};d.appendChild(b)});
+ [["⭐","Seviye görevi","Her dokunuşta +10.000.000.000 EXP",()=>{S.exp=add(S.exp,1e10);toast("+10.000.000.000 EXP · Lv."+lvInfo().l)}],
+  ["🪙","Altın görevi","Her dokunuşta +10.000.000.000 altın",()=>{S.coins=add(S.coins,1e10);toast("+10.000.000.000 altın")}]].forEach(([ic,t,x,fn])=>{const b=el("button","task"),m=el("div");m.append(el("b","",t),el("span","",x));b.append(el("i","",ic),m,el("em","","Al"));b.onclick=()=>{fn();save();refresh()};d.appendChild(b)});
  openE("📋 Görevler",d,null);$("ecan").textContent="Kapat"}
 $("bgv").onclick=openTasks;$("lvgo").onclick=openTasks;
 
