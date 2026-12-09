@@ -3980,6 +3980,8 @@ window.t81Lock=function(btn){
  askText("Oda şifresi belirle","4-8 karakterlik bir şifre yaz. Davetle gelenler şifresiz girer, diğerleri şifreyi yazarak girer.",{type:"text",max:8,min:4,err:"En az 4 karakter",ph:"Şifre"},async(v)=>{
   C.pw=await pwHash(rid,v);C.lk=1;save();if(btn)btn.classList.add("on");say("🔒 Oda şifrelendi");return true})};
 
+window.t81LockAuto=async function(on,pw){if(!RM||!RM.owner)return false;const C=curCfg(),rid=String(RM.id);if(on){C.pw=await pwHash(rid,String(pw));C.lk=1}else{C.lk=0;C.pw=""}save();return true};
+
 /* ---------- mesaj gönderme ---------- */
 const LCK="t81dmc",CUTK="t81dmx";
 const lcGet=()=>{try{return JSON.parse(localStorage.getItem(LCK)||"{}")}catch(e){return{}}};
@@ -4616,7 +4618,7 @@ async function doOffer(g,p){const o=await p.pc.createOffer();o.sdp=hq(o.sdp);awa
 async function flush(p){p.ready=true;while(p.q.length){try{await p.pc.addIceCandidate(p.q.shift())}catch(e){}}}
 async function onSig(m){
  const g=gid(m.f);if(!g||g===me()||!IN||!RM)return;
- if(m.t==="k"||m.t==="v"||m.t==="va"||m.t==="vr"||m.t==="m"||m.t==="ks"){if(typeof window.t81Ctl==="function")window.t81Ctl(g,m.t,String(m.d==null?"":m.d),+m.at||0);return}
+ if(m.t==="k"||m.t==="v"||m.t==="va"||m.t==="vr"||m.t==="m"||m.t==="ks"||m.t==="al"||m.t==="lk"){if(typeof window.t81Ctl==="function")window.t81Ctl(g,m.t,String(m.d==null?"":m.d),+m.at||0);return}
  if(m.t==="o"){dropPeer(g,1);const p=mkPeer(g,m.s,false);
   await p.pc.setRemoteDescription(JSON.parse(m.d));
   const tr=p.pc.getTransceivers().find(t=>t.receiver&&t.receiver.track&&t.receiver.track.kind==="audio");
@@ -5350,6 +5352,129 @@ setInterval(watch,500);
 })();
 </script>
 
+<script id="v18js">
+/* ===== v18: oda profilinde (herkes için) fotoğraflar büyütülebilir: oda kapağı, oda sahibi ve adminlerin profil resmi ===== */
+(function(){"use strict";
+const str=x=>String(x==null?"":x),OK=/^(data:image\/|https:)/;
+function view(src){if(!src)return;const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:2147483200;background:rgba(0,0,0,.94);display:flex;align-items:center;justify-content:center;touch-action:manipulation";
+ const i=document.createElement("img");i.alt="";i.src=src;i.style.cssText="max-width:96vw;max-height:92vh;object-fit:contain;border-radius:12px";o.appendChild(i);o.onclick=()=>o.remove();document.body.appendChild(o)}
+const plOf=id=>{try{return id&&window.t81Pl?window.t81Pl(id):null}catch(e){return null}};
+function picOf(q){return(q&&typeof q.pic==="string"&&OK.test(q.pic))?q.pic:""}
+function setAv(a,pic){if(!a||!pic)return;if(!a.querySelector("img")){a.textContent="";const im=document.createElement("img");im.alt="";im.src=pic;im.style.cssText="width:100%;height:100%;object-fit:cover;border-radius:50%";a.appendChild(im)}
+ a.style.cursor="zoom-in";a.onclick=e=>{e.stopPropagation();e.preventDefault();view(pic)}}
+function decorate(){try{if(!RM)return;const b=$("rinb");if(!b)return;
+ /* oda kapağı (sahibin kendi ekranında da) */
+ const cv=b.querySelector(".ri-top .ri-av");
+ if(cv&&!cv.onclick){const c=RM.own?(S.room&&S.room.cover):RM.cover;if(c&&OK.test(c)){cv.style.cursor="zoom-in";cv.onclick=()=>view(c)}}
+ const rows=b.querySelectorAll(".ri-mb .ri-m");
+ rows.forEach((r,i)=>{const a=r.querySelector(".a");if(!a)return;
+  if(i===0){/* oda sahibi */
+   if(RM.own){if(S.pic)setAv(a,S.pic)}
+   else{const q=plOf(str(RM.gid));const pic=picOf(q);if(pic)setAv(a,pic)}}
+  else{const L=(RM.owner||RM.own)?((typeof curCfg==="function"&&curCfg().admins)||[]):(Array.isArray(RM.admins)?RM.admins:[]);
+   const ad=L[i-1];if(!ad)return;const id=str(ad.i||ad.gid||ad.id||"");
+   const pic=id===str(S.id)?(S.pic||""):picOf(plOf(id));if(pic)setAv(a,pic)}})
+}catch(e){}}
+function boot(){const b=document.getElementById("rinb");if(!b){setTimeout(boot,500);return}
+ let t=0;new MutationObserver(()=>{clearTimeout(t);t=setTimeout(decorate,0)}).observe(b,{childList:true});decorate()}
+boot();
+})();
+</script>
+<script id="v19js">
+/* ===== v19: ADMİN sistemi — sahip admin atar/alır; adminler üyeleri atar, susturur, koltuktan kaldırır ve odayı kilitler ===== */
+(function(){"use strict";
+const g=x=>String(x==null?"":x),ID=/^\d{9}$/;
+const sig=(to,t,d)=>{try{window.t81Sig&&window.t81Sig(to,t,d)}catch(e){}};
+const admIds=()=>{try{return RM?(RM.owner?(curCfg().admins||[]).map(a=>g(a.id)):(RM.admIds||[])):[]}catch(e){return[]}};
+const isAdm=f=>!!f&&admIds().includes(f);
+const isOwnerId=f=>!!(RM&&f&&g(RM.gid)===f);
+/* rol: admin listesinde isem admin */
+roleOf=function(){if(!RM)return"";if(RM.owner)return"owner";if(RM.__adm)return"admin";return(S.joined.includes(RM.id)&&S.rr[RM.id])||""};
+
+/* --- sahip: admin listesini odadaki herkese yayınlar (yeni gelene ve her değişiklikte) --- */
+const SENT={};
+setInterval(()=>{try{if(!IN||!RM||!RM.owner)return;const here=window.t81Here?window.t81Here():[];
+ const L=(curCfg().admins||[]).filter(a=>ID.test(g(a.id))).map(a=>({id:g(a.id),n:g(a.n).slice(0,14),av:g(a.av).slice(0,12)}));
+ const k=g(RM.id)+JSON.stringify(L);
+ Object.keys(SENT).forEach(x=>{if(!here.includes(x))delete SENT[x]});
+ here.forEach(x=>{if(SENT[x]!==k){SENT[x]=k;sig(x,"al",JSON.stringify(L))}})}catch(e){}},2000);
+function onAl(d){let L;try{L=JSON.parse(d)}catch(e){return}if(!Array.isArray(L))return;
+ RM.admins=L.slice(0,10).map(a=>({id:g(a&&a.id),n:g(a&&a.n).slice(0,14),av:g(a&&a.av).slice(0,12)||"👤",at:0})).filter(a=>ID.test(a.id));
+ RM.admIds=RM.admins.map(a=>a.id);if(RM.cfg)RM.cfg.admins=RM.admins;
+ const was=!!RM.__adm,now=RM.admIds.includes(g(S.id));RM.__adm=now?1:0;
+ try{const rid=g(RM.id);if(now)S.rr[rid]="admin";else if(S.rr[rid]==="admin")delete S.rr[rid];save()}catch(e){}
+ if(now&&!was)try{toast("👑 Oda sahibi seni admin yaptı")}catch(e){}
+ if(!now&&was)try{toast("Adminlikten çıkarıldın")}catch(e){}
+ try{if(scr==="room")drawRoom()}catch(e){}try{if(!$("rinfo").hidden)openRoomInfo()}catch(e){}}
+
+/* --- sinyaller --- */
+function ownerLock(from,d){if(!RM||!RM.owner||!isAdm(from)||!window.t81LockAuto)return;
+ const on=d.charAt(0)==="1",pw=d.slice(2);if(on&&!/^\d{4}$/.test(pw))return;
+ window.t81LockAuto(on,pw).then(ok=>{if(ok)try{toast(on?"🔒 Admin odayı kilitledi":"🔓 Admin oda kilidini açtı")}catch(e){}}).catch(()=>{})}
+const _c=window.t81Ctl;
+window.t81Ctl=function(from,t,d,at){
+ try{if(RM){from=g(from);
+  if(t==="al"){if(!RM.owner&&isOwnerId(from))onAl(d);return}
+  if(t==="lk"){ownerLock(from,d);return}
+  if((t==="k"||t==="m"||t==="ks")&&!RM.owner&&!isOwnerId(from)&&isAdm(from)){
+   if(RM.__adm)return;                       /* admin, admini atamaz/susturamaz */
+   return _c&&_c.call(this,g(RM.gid),t,d,at)} /* admin komutu = sahip komutu gibi işlenir */
+ }}catch(e){}
+ return _c&&_c.apply(this,arguments)};
+
+/* --- admin: odayı kilitle / kilidi aç (sahip çevrimiçiyken) --- */
+const _l=window.t81Lock;
+window.t81Lock=function(btn){
+ if(RM&&!RM.owner&&RM.__adm){
+  if(!RM.__ol){try{toast("Oda sahibi odada değil, şifre ayarlanamadı")}catch(e){}return}
+  const cur=RM.__lk!==undefined?!!RM.__lk:!!(RM.cfg&&RM.cfg.lk);
+  if(!cur){const pw=String(1000+Math.floor(Math.random()*9000));sig(g(RM.gid),"lk","1:"+pw);RM.__lk=true;if(btn)btn.classList.add("on");
+   info("🔒 Oda kilitlendi","Oda şifresi: "+pw+"\n\nYeni gelenler bu şifreyi yazarak girer. Davetle gelenler şifresiz girer.")}
+  else{sig(g(RM.gid),"lk","0");RM.__lk=false;if(btn)btn.classList.remove("on");try{toast("🔓 Oda kilidi açıldı")}catch(e){}}
+  return}
+ return _l&&_l.apply(this,arguments)};
+
+/* --- sahip: admin ekle (odaya katılanlar / üyeler) --- */
+function pickAdmin(){
+ const have=new Set(admIds()),cand=new Map();
+ (RM.users||[]).forEach(u=>{if(u&&u.real&&ID.test(g(u.gid)))cand.set(g(u.gid),{id:g(u.gid),n:u.n,av:u.av,on:1})});
+ try{if(typeof memList==="function")memList().forEach(u=>{const id=g(u.i);if(ID.test(id)&&id!==g(S.id)&&!cand.has(id))cand.set(id,{id:id,n:u.n,av:u.av,on:0})})}catch(e){}
+ const L=[...cand.values()].filter(c=>!have.has(c.id));
+ if(!L.length){info("Admin ekle","Admin yapılabilecek kimse yok. Kişi odana girmeli ya da üye olmalı.");return}
+ const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:2147483100;background:rgba(0,0,0,.5);display:flex;align-items:flex-end";
+ const b=document.createElement("div");b.style.cssText="background:var(--card,#fff);color:var(--fg,#111);width:100%;max-height:70vh;overflow:auto;border-radius:20px 20px 0 0;padding:14px 16px 24px";
+ const h=document.createElement("b");h.textContent="Admin yapılacak kişiyi seç";h.style.cssText="display:block;margin:4px 0 10px;font-size:16px";b.appendChild(h);
+ L.forEach(c=>{const r=document.createElement("button");r.style.cssText="display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;color:inherit;padding:10px 4px;font-size:15px;text-align:left;cursor:pointer";
+  const a=document.createElement("span");a.textContent=c.av||"👤";a.style.cssText="font-size:26px;width:38px;text-align:center";
+  const n=document.createElement("span");n.textContent=c.n||"Oyuncu";n.style.flex="1";
+  const st=document.createElement("small");st.textContent=c.on?"çevrimiçi":"üye";st.style.opacity=".6";
+  r.append(a,n,st);r.onclick=()=>{o.remove();addAdmin(c)};b.appendChild(r)});
+ o.appendChild(b);o.onclick=e=>{if(e.target===o)o.remove()};document.body.appendChild(o)}
+function addAdmin(c){if(!RM||!RM.owner)return;const A=curCfg().admins;
+ if(A.some(a=>g(a.id)===c.id))return;
+ if(A.length>=admLimit()){info("Admin limiti dolu","Şu an "+A.length+"/"+admLimit()+" admin var.");return}
+ A.push({id:c.id,n:g(c.n).slice(0,14),av:g(c.av||"👤").slice(0,12),at:Date.now()});save();
+ try{renderAdm()}catch(e){}try{toast(c.n+" admin yapıldı")}catch(e){}}
+$("radadd").onclick=()=>{if(!RM||!RM.owner)return;const n=curCfg().admins.length;
+ if(n>=admLimit()){info("Admin limiti dolu","Şu an "+n+"/"+admLimit()+" admin var. "+(roomLvl()<10?"Oda seviyesi "+(roomLvl()+1)+" olunca "+RMGR[roomLvl()]+" admin ekleyebilirsin.":"Daha fazla admin ekleyemezsin."));return}
+ pickAdmin()};
+
+/* --- oyuncu kartı: sahibe "Admin yap", adminlere sahip/admin üzerinde işlem yok --- */
+const _vc=vCard;
+vCard=function(u){_vc.apply(this,arguments);
+ try{const b=$("pcb"),tid=g(u&&(u.gid||u.i));
+  if(RM&&RM.__adm&&(isOwnerId(tid)||isAdm(tid))){const mo=b.querySelector(".pcd-more");if(mo)mo.remove()}
+  if(RM&&RM.owner&&u&&u.real&&ID.test(tid)&&tid!==g(S.id)){
+   const has=isAdm(tid),x=document.createElement("button");x.textContent=has?"Adminlikten çıkar":"👑 Admin yap";
+   x.style.cssText="display:block;width:calc(100% - 24px);margin:10px 12px 12px;padding:11px;border:0;border-radius:12px;font-weight:700;font-size:14px;cursor:pointer;background:"+(has?"#eceef5":"#f2c45a")+";color:"+(has?"#444":"#3a2600");
+   x.onclick=()=>{const A=curCfg().admins;
+    if(has){const k=A.findIndex(a=>g(a.id)===tid);if(k>=0)A.splice(k,1);save();try{toast(u.n+" adminlikten çıkarıldı")}catch(e){}}
+    else addAdmin({id:tid,n:u.n,av:u.av});
+    $("pcard").hidden=true;try{renderAdm()}catch(e){}};
+   (b.querySelector(".pcd-bt")||b).appendChild(x)}
+ }catch(e){}};
+})();
+</script>
 <style id="v16">
 /* oda sahibi odada yokken profil kararır ve "YOK" yazar (çerçeveli profillerde de görünür) */
 #room #rav{position:relative}
