@@ -1,4 +1,5 @@
-<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="t81-build" content="2026-12-08-a"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Türkiye 81 İl</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#f4f1ff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#15131f" media="(prefers-color-scheme: dark)"><meta name="mobile-web-app-capable" content="yes">
+<!DOCTYPE html><html lang="tr"><head>
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'"><meta charset="utf-8"><meta name="t81-build" content="2026-12-08-a"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Türkiye 81 İl</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#f4f1ff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#15131f" media="(prefers-color-scheme: dark)"><meta name="mobile-web-app-capable" content="yes">
 <script>/* Yenilemeden sonra alt menünün kaymasını önler: yüksekliği gerçek görünür alana göre sabitler */
 (function(){var de=document.documentElement,last=0;try{if(history.scrollRestoration)history.scrollRestoration="manual"}catch(e){}
 function fit(){try{var a=document.activeElement;if(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"||a.isContentEditable))return;
@@ -798,18 +799,21 @@ window.fbMP=function(){
   try{if(typeof S!=="undefined"&&S&&String(S.id)===gid)return true}catch(e){}
   try{const cu=firebase.auth().currentUser;if(cu){const m=(await firebase.database().ref("uid2gid/"+cu.uid).get()).val();if(m&&String(m)===gid)return true}}catch(e){}
   return false};
- /* ===== Silme şifresi: şifre hiçbir yerde saklanmaz; yalnızca tuzlu PBKDF2 özeti tutulur ===== */
- let _tk=0;
+ /* ===== Silme şifresi (v2): DOĞRULAMA SUNUCUDA. Şifre hiçbir yerde saklanmaz; özet (kurucu_sifre/h) kimse tarafından OKUNAMAZ.
+    İstemci özeti şifreden türetir, silme_izin'e yazar; Firebase kuralları eşleşmeyi ve 120 sn süreyi denetler.
+    Kurala geçmeyen yazma reddedilir; yani konsoldan ticket taklit etmek veya cihaz hafızasını değiştirmek işe yaramaz. ===== */
+ let _tk=0;try{localStorage.removeItem("t81pwl")}catch(e){}
  window.t81PwTicket=()=>{const ok=_tk&&Date.now()-_tk<90000;_tk=0;return !!ok};
  const _pwHash=async(pw,sh,it)=>{const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveBits"]);return _hx(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:_hb(sh),iterations:it},k,256))};
- const _pwMake=async pw=>{const sh=_hx(crypto.getRandomValues(new Uint8Array(16))),it=310000;return{s:sh,i:it,h:await _pwHash(pw,sh,it),t:Date.now()}};
- async function pwGet(){let a=null,b=null;
-  try{const v=(await tmo(firebase.database().ref("kurucu_sifre").get(),9000)).val();if(v&&v.h)a=v}catch(e){}
-  try{const l=JSON.parse(localStorage.getItem("t81pwl")||"null");if(l&&l.h)b=l}catch(e){}
-  if(a&&b)return (b.t||0)>(a.t||0)?b:a;return a||b}
- async function pwSet(rec){
-  try{await tmo(firebase.database().ref("kurucu_sifre").set(rec),9000);try{localStorage.removeItem("t81pwl")}catch(e){}return "bulut"}
-  catch(e){localStorage.setItem("t81pwl",JSON.stringify(rec));return "cihaz"}}
+ const _pwMake=async pw=>{const sh=_hx(crypto.getRandomValues(new Uint8Array(16))),it=600000;return{s:sh,i:it,h:await _pwHash(pw,sh,it),t:Date.now()}};
+ /* tuz + tekrar sayısı gizli değildir (kurucu_sifre_pub); özet ise yalnızca sunucuda durur */
+ async function pwPub(){const db=firebase.database();
+  try{const v=(await tmo(db.ref("kurucu_sifre_pub").get(),9000)).val();if(v&&v.s&&v.i)return v}catch(e){}
+  /* eski sürümden geçiş: eski kayıt hâlâ okunabiliyorsa tuz/tekrar sayısını bir kez kopyala */
+  try{const o=(await tmo(db.ref("kurucu_sifre").get(),9000)).val();
+   if(o&&o.s&&o.i&&o.h){const p={s:o.s,i:o.i};await tmo(db.ref("kurucu_sifre_pub").set(p),9000);return p}}catch(e){}
+  return null}
+ async function pwProof(h){await tmo(firebase.database().ref("silme_izin").set({h:h,t:firebase.database.ServerValue.TIMESTAMP}),9000)}
  function lockLeft(){try{const f=JSON.parse(localStorage.getItem("t81pwf")||"{}");return Math.max(0,(f.u||0)-Date.now())}catch(e){return 0}}
  function failAdd(){let f={};try{f=JSON.parse(localStorage.getItem("t81pwf")||"{}")}catch(e){}
   f.n=(f.n||0)+1;let m="Yanlış şifre";
@@ -817,9 +821,11 @@ window.fbMP=function(){
   else m+=" ("+(5-f.n)+" hak kaldı)";
   try{localStorage.setItem("t81pwf",JSON.stringify(f))}catch(e){}return m}
  function failReset(){try{localStorage.removeItem("t81pwf")}catch(e){}}
- async function pwCheck(rec,pw){const l=lockLeft();if(l>0)return "Kilitli. "+Math.ceil(l/60000)+" dk sonra dene";
-  if(!pw)return "Şifreyi gir";let h;try{h=await _pwHash(pw,rec.s,rec.i)}catch(e){return "Doğrulanamadı"}
-  if(h===rec.h){failReset();return null}return failAdd()}
+ /* yerel kilit yalnızca kullanım kolaylığıdır; asıl koruma sunucu kuralı + uzun şifredir */
+ async function pwCheck(pub,pw){const l=lockLeft();if(l>0)return "Kilitli. "+Math.ceil(l/60000)+" dk sonra dene";
+  if(!pw)return "Şifreyi gir";let h;try{h=await _pwHash(pw,pub.s,pub.i)}catch(e){return "Doğrulanamadı"}
+  try{await pwProof(h);failReset();return null}
+  catch(e){if(/permission/i.test(String((e&&(e.code||e.message))||"")))return failAdd();return "Bağlantı hatası, tekrar dene"}}
  function pwDlg(title,sub,phs,okT,onOk){return new Promise(res=>{
   const ov=mk("div","position:fixed;inset:0;z-index:2147483600;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px");
   const bx=mk("div","background:#fff;border-radius:20px;padding:20px;width:100%;max-width:340px;color:#1d1b2e;font-family:inherit");
@@ -833,21 +839,26 @@ window.fbMP=function(){
   ok.onclick=async()=>{ok.disabled=true;er.textContent="";let e;try{e=await onOk(ins.map(i=>i.value))}catch(x){e="İşlem yapılamadı"}
    if(!e)done(true);else{er.textContent=e;ok.disabled=false}};
   bar.append(cn,ok);bx.appendChild(bar);ov.appendChild(bx);document.body.appendChild(ov);if(ins[0])setTimeout(()=>ins[0].focus(),50)})}
- async function pwGate(what){const rec=await pwGet();
-  if(!rec){atoast("Önce Güvenlik Merkezi'nden silme şifresi belirle");return false}
-  const ok=await pwDlg("Silme şifresi",what,["Şifre"],"Onayla ve sil",v=>pwCheck(rec,v[0]));
+ async function pwGate(what){const pub=await pwPub();
+  if(!pub){atoast("Önce Güvenlik Merkezi'nden silme şifresi belirle");return false}
+  const ok=await pwDlg("Silme şifresi",what,["Şifre"],"Onayla ve sil",v=>pwCheck(pub,v[0]));
   if(ok)_tk=Date.now();return ok}
  window.t81PwGate=pwGate;
- window.t81PwRefresh=async()=>{try{const c=document.getElementById("secpw");if(c){const r=await pwGet();c.textContent=r?"Ayarlı":"Belirlenmedi"}}catch(e){}};
+ window.t81PwRefresh=async()=>{try{const c=document.getElementById("secpw");if(c){const r=await pwPub();c.textContent=r?"Ayarlı":"Belirlenmedi"}}catch(e){}};
  window.t81PwSettings=async function(){
   if(!window.AP_ADMIN)return;
   if(!crypto||!crypto.subtle){atoast("Bu tarayıcı güvenli şifrelemeyi desteklemiyor");return}
-  const rec=await pwGet();
-  const chk=v=>v[0].length<8?"En az 8 karakter olmalı":(v[0]!==v[1]?"Şifreler aynı değil":null);
-  const save=async v=>{const e=chk(v);if(e)return e;try{const w=await pwSet(await _pwMake(v[0]));atoast(w==="bulut"?"✅ Silme şifresi kaydedildi":"✅ Şifre kaydedildi\nUyarı: Firebase yazmaya izin vermedi, yalnızca bu cihazda geçerli")}catch(x){return "Kaydedilemedi"}return null};
-  if(!rec){await pwDlg("Silme şifresi belirle","Hesap silerken bu şifre sorulacak. Şifreyi unutursan geri getirilemez.",["Yeni şifre (en az 8 karakter)","Yeni şifre (tekrar)"],"Kaydet",save)}
-  else{const ok=await pwDlg("Şifreyi değiştir","Önce mevcut silme şifreni gir.",["Mevcut şifre"],"Devam",v=>pwCheck(rec,v[0]));
-   if(ok)await pwDlg("Yeni silme şifresi","Yeni şifreni belirle.",["Yeni şifre (en az 8 karakter)","Yeni şifre (tekrar)"],"Kaydet",save)}
+  const pub=await pwPub();
+  const chk=v=>v[0].length<12?"En az 12 karakter olmalı":(v[0]!==v[1]?"Şifreler aynı değil":null);
+  const save=async v=>{const e=chk(v);if(e)return e;
+   try{const rec=await _pwMake(v[0]),x={};x["kurucu_sifre"]=rec;x["kurucu_sifre_pub"]={s:rec.s,i:rec.i};
+    await tmo(firebase.database().ref().update(x),9000);
+    try{await firebase.database().ref("silme_izin").remove()}catch(e2){}
+    atoast("✅ Silme şifresi sunucuya kaydedildi")}
+   catch(x){return "Kaydedilemedi. Eski şifre kaydı kilitliyse Firebase konsolunda kurucu_sifre ve kurucu_sifre_pub düğümlerini silip tekrar dene"}return null};
+  if(!pub){await pwDlg("Silme şifresi belirle","Hesap silerken bu şifre sorulacak. En az 12 karakter. Unutursan yalnızca Firebase konsolundan sıfırlanır.",["Yeni şifre (en az 12 karakter)","Yeni şifre (tekrar)"],"Kaydet",save)}
+  else{const ok=await pwDlg("Şifreyi değiştir","Önce mevcut silme şifreni gir.",["Mevcut şifre"],"Devam",v=>pwCheck(pub,v[0]));
+   if(ok)await pwDlg("Yeni silme şifresi","Yeni şifreni belirle (en az 12 karakter).",["Yeni şifre (en az 12 karakter)","Yeni şifre (tekrar)"],"Kaydet",save)}
   window.t81PwRefresh()};
  async function apRender(){
   const o=document.getElementById("appnl");if(!o)return;const db=firebase.database();
@@ -1494,11 +1505,14 @@ async function hp(pw,salt){const t=salt+":"+pw;
  if(window.crypto&&crypto.subtle){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
  let h1=0xdeadbeef,h2=0x41c6ce57,h3=0x9e3779b9,h4=0x7f4a7c15;for(let r=0;r<2000;r++)for(let k=0;k<t.length;k++){const c=t.charCodeAt(k);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677);h3=Math.imul(h3^h1,2246822507);h4=Math.imul(h4^h2,3266489909)}
  return[h1,h2,h3,h4].map(x=>(x>>>0).toString(16).padStart(8,"0")).join("")}
+async function hp2(pw,salt){try{const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(String(pw)),"PBKDF2",false,["deriveBits"]);
+ const b=await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:new TextEncoder().encode("t81-acc:"+salt),iterations:210000},k,256);
+ return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}catch(e){return null}}
 function newSalt(){const a=new Uint8Array(8);if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(a);else for(let i=0;i<8;i++)a[i]=rnd(256);return[...a].map(x=>x.toString(16).padStart(2,"0")).join("")}
 function shReset(){pend=null;$("pw1").hidden=$("pw2").hidden=true;$("pw1").value=$("pw2").value="";$("mail").readOnly=false;$("mok").textContent="Devam";$("err").textContent=""}
 function askPw(v,p){pend={v,p};$("mail").value=v;$("mail").readOnly=true;$("err").textContent="";$("pw1").value=$("pw2").value="";$("pw1").hidden=false;
  if(p&&p.pw){$("pw2").hidden=true;$("pw1").placeholder="Şifre";$("mok").textContent="Giriş yap"}
- else{$("pw2").hidden=false;$("pw1").placeholder="Şifre belirle (en az 4 karakter)";$("mok").textContent="Şifreyi kaydet ve gir"}
+ else{$("pw2").hidden=false;$("pw1").placeholder="Şifre belirle (en az 8 karakter)";$("mok").textContent="Şifreyi kaydet ve gir"}
  setTimeout(()=>$("pw1").focus(),50)}
 /* Google ile giriş: Google Cloud'da OAuth istemci kimliği (Web) oluşturup aşağıya yapıştır. Boş bırakılırsa demo giriş kullanılır. */
 const GCID="977173752226-paicca1ojtm2f15lstqsj35i8mjnkqfg.apps.googleusercontent.com";
@@ -1556,9 +1570,12 @@ $("mok").onclick=async()=>{if(pbusy)return;pbusy=true;try{
   askPw(v,p);return}
  const v=pend.v,p=pend.p,a=$("pw1").value;let np="";
  if(p&&p.pw){if(Date.now()<lockT){$("err").textContent="Çok fazla yanlış deneme. "+Math.ceil((lockT-Date.now())/1000)+" sn bekle.";return}
-  const q=p.pw.split("$");if(await hp(a,q[0])!==q[1]){if(++fails>=3){fails=0;lockT=Date.now()+15000}$("err").textContent="Şifre yanlış.";return}fails=0}
- else{if(a.length<4){$("err").textContent="Şifre en az 4 karakter olmalı.";return}if(a.length>64){$("err").textContent="Şifre en fazla 64 karakter olabilir.";return}
-  if(a!==$("pw2").value){$("err").textContent="Şifreler uyuşmuyor.";return}const sl=newSalt();np=sl+"$"+await hp(a,sl)}
+  const q=p.pw.split("$");let okp=false,up="";
+  if(q[0]==="v2"){const h2=await hp2(a,q[1]);okp=!!h2&&h2===q[2]}
+  else{okp=(await hp(a,q[0]))===q[1];if(okp){const sl=newSalt()+newSalt(),h2=await hp2(a,sl);if(h2)up="v2$"+sl+"$"+h2}}
+  if(!okp){if(++fails>=3){fails=0;lockT=Date.now()+15000}$("err").textContent="Şifre yanlış.";return}fails=0;if(up)np=up}
+ else{if(a.length<8){$("err").textContent="Şifre en az 8 karakter olmalı.";return}if(a.length>64){$("err").textContent="Şifre en fazla 64 karakter olabilir.";return}
+  if(a!==$("pw2").value){$("err").textContent="Şifreler uyuşmuyor.";return}const sl=newSalt()+newSalt(),h2=await hp2(a,sl);np=h2?("v2$"+sl+"$"+h2):(()=>{const s8=newSalt();return s8})();if(!h2){const s8=np;np=s8+"$"+await hp(a,s8)}}
  if(p){S=p;if(!S.id)S.id=String(100000000+rnd(900000000))}if(np)S.pw=np;S.acc=v;save();$("sheet").hidden=true;shReset();markG();renderAv();$("nick").value=S.nick;show(S.nick&&S.g?"main":"login");if(!p)setTimeout(offerSnap,400)
 }finally{pbusy=false}};
 const AVF=["👩","👩‍🦰","👱‍♀️","👩‍🦱","👩‍🦳","🧕","👩‍🎤","🦄","🐰","🦊"],AVM=["👨","👨‍🦰","👱‍♂️","👨‍🦱","👨‍🦳","🧔","👨‍🎤","🦁","🐯","🐼"];
@@ -3865,7 +3882,13 @@ const rdSet=(g,at)=>{try{const o=rdGet();o[g]=at;localStorage.setItem("t81dmr",J
 async function h256(s){
  try{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
  catch(e){let a=0x811c9dc5,o="";for(let r=0;r<8;r++){for(let i=0;i<s.length;i++){a^=s.charCodeAt(i)+r;a=Math.imul(a,16777619)>>>0}o+=a.toString(16).padStart(8,"0")}return o}}
-const pwHash=(rid,pw)=>h256("t81:"+rid+":"+pw);
+const pwHashOld=(rid,pw)=>h256("t81:"+rid+":"+pw);
+async function pwHash(rid,pw){
+ try{const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(String(pw)),"PBKDF2",false,["deriveBits"]);
+  const b=await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:new TextEncoder().encode("t81-room:v2:"+rid),iterations:210000},k,256);
+  return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+ catch(e){return pwHashOld(rid,pw)}}
+window.t81RoomPw=pwHash;
 
 /* ---------- küçük pencereler ---------- */
 function avEl(q,cls){const d=mk("div",cls||"mrav");const pic=q&&q.pic;
@@ -3957,7 +3980,9 @@ async function joinRoom(rid,opt){opt=opt||{};rid=String(rid||"");
  askText("🔒 Oda şifreli","Bu odaya girmek için şifreyi yaz.",{type:"password",max:8,min:1,ph:"Şifre"},async(v,er)=>{
   const h=await pwHash(d.id,v);
   try{await dbr("roomaccess/"+d.id+"/"+myUid()).set(h)}
-  catch(e){er.textContent=/permission/i.test(String((e&&(e.code||e.message))||""))?"Şifre yanlış":"Bağlantı hatası, tekrar dene";return false}
+  catch(e){let okk=false;const perm=/permission/i.test(String((e&&(e.code||e.message))||""));
+   if(perm){try{await dbr("roomaccess/"+d.id+"/"+myUid()).set(await pwHashOld(d.id,v));okk=true}catch(e2){}}
+   if(!okk){er.textContent=perm?"Şifre yanlış":"Bağlantı hatası, tekrar dene";return false}}
   go();return true})}
 window.t81Join=joinRoom;
 
@@ -4170,7 +4195,7 @@ function createTemp(name,tag,pw){
   const cfg=cleanRoom({tag:tag,name:name});
   const r={id:id,name:name,owner:1,temp:1,cfg:cfg,av:S.av,ownerNick:S.nick,tag:tag};
   openRoom(r);if(RM!==r)return;TMP=r;
-  if(pw)sha("t81:"+id+":"+pw).then(h=>{r.cfg.pw=h;r.cfg.lk=1})};
+  if(pw)(window.t81RoomPw?window.t81RoomPw(id,pw):sha("t81:"+id+":"+pw)).then(h=>{r.cfg.pw=h;r.cfg.lk=1})};
  go()}
 async function sha(t){
  try{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
@@ -5173,6 +5198,7 @@ async function wipe(r){
  if(lead){try{await d.ref("fams/"+fid+"/leader").set(lead);ok++}catch(e){bad.push("fams/"+fid+"/leader")}}
  /* kişinin açık kalmış cihazı son bir kez yazmış olabilir: tekrar temizle */
  setTimeout(()=>{["players/"+uid,"data_users_"+uid+"/profile","pres/"+gid].forEach(p=>d.ref(p).remove().catch(()=>{}))},3000);
+ setTimeout(()=>{d.ref("silme_izin").remove().catch(()=>{})},8000);
  return{ok:ok,bad:bad,rooms:rids.size}}
 
 window.t81Wipe=async function(gid,uid){const rr=await resolve(g(gid),g(uid));rr.name=(rr.q&&rr.q.n)||"";return wipe(rr)};
@@ -5353,27 +5379,42 @@ setInterval(watch,500);
 </script>
 
 <script id="v18js">
-/* ===== v18: oda profilinde (herkes için) fotoğraflar büyütülebilir: oda kapağı, oda sahibi ve adminlerin profil resmi ===== */
+/* ===== v18: oda profilinde (herkes için): üstteki oda resmi tam ekran (siyah zemin), alttaki profil (sahip/admin) tıklanınca profil kartı ===== */
 (function(){"use strict";
 const str=x=>String(x==null?"":x),OK=/^(data:image\/|https:)/;
-function view(src){if(!src)return;const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:2147483200;background:rgba(0,0,0,.94);display:flex;align-items:center;justify-content:center;touch-action:manipulation";
- const i=document.createElement("img");i.alt="";i.src=src;i.style.cssText="max-width:96vw;max-height:92vh;object-fit:contain;border-radius:12px";o.appendChild(i);o.onclick=()=>o.remove();document.body.appendChild(o)}
+function view(src){if(!src)return;document.querySelectorAll(".t81fs").forEach(x=>x.remove());
+ const o=document.createElement("div");o.className="t81fs";o.style.cssText="position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;z-index:2147483200;background:#000;display:flex;align-items:center;justify-content:center;touch-action:manipulation";
+ const i=document.createElement("img");i.alt="";i.src=src;i.style.cssText="width:100%;height:100%;object-fit:contain;background:#000;border:0;border-radius:0";o.appendChild(i);
+ const x=document.createElement("button");x.textContent="✕";x.setAttribute("aria-label","Kapat");x.style.cssText="position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:20px;line-height:40px;padding:0;cursor:pointer";
+ o.appendChild(x);o.onclick=()=>o.remove();document.body.appendChild(o)}
 const plOf=id=>{try{return id&&window.t81Pl?window.t81Pl(id):null}catch(e){return null}};
 function picOf(q){return(q&&typeof q.pic==="string"&&OK.test(q.pic))?q.pic:""}
-function setAv(a,pic){if(!a||!pic)return;if(!a.querySelector("img")){a.textContent="";const im=document.createElement("img");im.alt="";im.src=pic;im.style.cssText="width:100%;height:100%;object-fit:cover;border-radius:50%";a.appendChild(im)}
- a.style.cursor="zoom-in";a.onclick=e=>{e.stopPropagation();e.preventDefault();view(pic)}}
+function setAv(a,pic){if(!a||!pic)return;if(!a.querySelector("img")){a.textContent="";const im=document.createElement("img");im.alt="";im.src=pic;im.style.cssText="width:100%;height:100%;object-fit:cover;border-radius:50%";a.appendChild(im)}}
+/* kişi profil kartı: ben isem kendi kartım, başkasıysa onun kartı */
+function card(id,fb,role){try{id=str(id);
+ if(id&&id===str(S.id)){closeInfo();openPCard();return}
+ const q=plOf(id);closeInfo();
+ const u={vid:"o"+id,real:1,gid:id,i:id,id:id,n:str((q&&q.n)||(fb&&fb.n)||"Oyuncu"),av:str((q&&q.av)||(fb&&fb.av)||"👤"),g:(q&&q.g)||"e",lv:(q&&q.lv)||1,pop:Number(q&&q.pop)||0};
+ if(role==="o")u.own=1;
+ vCard(u);
+ try{const b=$("pcb"),st=b.querySelector(".pcd-st");if(st)st.textContent=role==="o"?"Oda sahibi":"Admin";const mo=b.querySelector(".pcd-more");if(mo)mo.remove();
+  if(role==="o"){const rl=b.querySelector(".pcd-rl");if(rl&&typeof OWNSVG!=="undefined"){rl.className="pcd-rl own";rl.innerHTML=OWNSVG}}}catch(e){}
+}catch(e){try{toast("Profil yükleniyor, tekrar dene")}catch(_){}}}
 function decorate(){try{if(!RM)return;const b=$("rinb");if(!b)return;
- /* oda kapağı (sahibin kendi ekranında da) */
+ /* oda kapağı: tam ekran, siyah zemin */
  const cv=b.querySelector(".ri-top .ri-av");
- if(cv&&!cv.onclick){const c=RM.own?(S.room&&S.room.cover):RM.cover;if(c&&OK.test(c)){cv.style.cursor="zoom-in";cv.onclick=()=>view(c)}}
+ if(cv){const c=RM.own?(S.room&&S.room.cover):RM.cover;if(c&&OK.test(c)){cv.style.cursor="zoom-in";cv.onclick=e=>{e.stopPropagation();view(c)}}}
  const rows=b.querySelectorAll(".ri-mb .ri-m");
  rows.forEach((r,i)=>{const a=r.querySelector(".a");if(!a)return;
+  r.style.cursor="pointer";
   if(i===0){/* oda sahibi */
-   if(RM.own){if(S.pic)setAv(a,S.pic)}
-   else{const q=plOf(str(RM.gid));const pic=picOf(q);if(pic)setAv(a,pic)}}
+   const oid=RM.own?str(S.id):str(RM.gid);
+   if(RM.own){if(S.pic)setAv(a,S.pic)}else{const pic=picOf(plOf(oid));if(pic)setAv(a,pic)}
+   r.onclick=e=>{e.stopPropagation();card(oid,{n:RM.own?S.nick:RM.ownerNick,av:RM.own?S.av:RM.av},"o")}}
   else{const L=(RM.owner||RM.own)?((typeof curCfg==="function"&&curCfg().admins)||[]):(Array.isArray(RM.admins)?RM.admins:[]);
    const ad=L[i-1];if(!ad)return;const id=str(ad.i||ad.gid||ad.id||"");
-   const pic=id===str(S.id)?(S.pic||""):picOf(plOf(id));if(pic)setAv(a,pic)}})
+   const pic=id===str(S.id)?(S.pic||""):picOf(plOf(id));if(pic)setAv(a,pic);
+   r.onclick=e=>{e.stopPropagation();card(id,ad,"a")}}})
 }catch(e){}}
 function boot(){const b=document.getElementById("rinb");if(!b){setTimeout(boot,500);return}
  let t=0;new MutationObserver(()=>{clearTimeout(t);t=setTimeout(decorate,0)}).observe(b,{childList:true});decorate()}
