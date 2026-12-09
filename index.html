@@ -3701,7 +3701,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 <script>
 function fLast(f){var c=0;try{c=+localStorage.getItem("t81fclr")||0}catch(e){}var x=f.log[f.log.length-1];return x&&x.at>c?x:undefined}
 function msgHead(b){const h=el("div","mhd"),t=el("h1","","Mesaj"),br=el("button","mbr","🧹"),pl=el("button","mpl","+");
- br.onclick=()=>ask("Mesajlardaki tüm sohbetler ve uyarılar silinsin mi?",()=>{S.dm=[];try{localStorage.setItem("t81fclr",String(Date.now()));localStorage.setItem("t81sclr","1")}catch(e){}save();try{window.t81Wipe&&window.t81Wipe(true)}catch(e){}msg();toast("Mesajlar temizlendi")},"Sil");
+ br.onclick=()=>ask("Mesajlardaki tüm sohbetler ve uyarılar silinsin mi?",()=>{S.dm=[];try{localStorage.setItem("t81fclr",String(Date.now()));localStorage.setItem("t81sclr","1")}catch(e){}save();try{window.t81WipeChats&&window.t81WipeChats(true)}catch(e){}msg();toast("Mesajlar temizlendi")},"Sil");
  pl.onclick=e=>{e.stopPropagation();const o=h.querySelector(".mpop");if(o){o.remove();return}
   const pp=el("div","mpop"),it=el("button","","➕ Arkadaş Ekle");it.onclick=()=>{pp.remove();$("afid").textContent=S.id||"-";$("afin").value="";openScreen("af")};const it2=el("button","","💬 Kendine mesaj");it2.onclick=()=>{pp.remove();try{localStorage.removeItem("t81sclr")}catch(e){}openScreen("dm")};pp.append(it,it2);h.appendChild(pp);
   setTimeout(()=>document.addEventListener("click",()=>pp.remove(),{once:true}),0)};
@@ -3991,7 +3991,7 @@ function allInb(){const o=Object.assign({},lcGet());Object.keys(INB).forEach(g=>
 async function wipeChat(g){g=String(g);const me=myId(),c=cutGet();c[g]=Date.now();try{localStorage.setItem(CUTK,JSON.stringify(c))}catch(e){}
  const lc=lcGet();delete lc[g];lcSave(lc);delete INB[g];
  try{refresh()}catch(e){}}
-window.t81Wipe=async function(all,g){if(all){for(const k of Object.keys(allInb())){await wipeChat(k)}}else await wipeChat(g)};
+window.t81WipeChats=async function(all,g){if(all){const ks=new Set(Object.keys(allInb()));Object.keys(INB||{}).forEach(k=>ks.add(k));Object.keys(lcGet()).forEach(k=>ks.add(k));for(const k of ks){await wipeChat(k)}}else await wipeChat(g)};
 function confirmBox(title,msg,okTxt,cb){const o=mk("div","t81o t81c"),b=mk("div","t81d");b.append(mk("b","t81dt",title),mk("p","t81dm",msg));
  const row=mk("div","t81rw"),no=mk("button","t81b2","Vazgeç"),ok=mk("button","t81b1",okTxt||"Sil");no.onclick=()=>o.remove();
  ok.onclick=async()=>{ok.disabled=true;try{await cb()}finally{o.remove()}};row.append(no,ok);b.appendChild(row);o.appendChild(b);document.body.appendChild(o)}
@@ -4096,8 +4096,8 @@ window.t81Invite=async function(){
 /* ---------- Arkadaş listesinde de sohbete geçiş: profil ekranına dokunmadan sohbet açılsın ---------- */
 window.t81Dm=openDm;
 {const _mh5=msgHead;msgHead=function(b){_mh5(b);const br=b.querySelector(".mhd .mbr");if(!br)return;
- br.onclick=()=>confirmBox("Tüm sohbetler silinsin mi?","Bütün sohbetlerdeki mesajlar, senin yazdıkların dahil, silinir. Arkadaşlarınla olan sohbetler sadece sende silinir, karşı taraf kendi telefonunda görmeye devam eder.","Sil",async()=>{
-  S.dm=[];try{localStorage.setItem("t81fclr",String(Date.now()))}catch(e){}save();await window.t81Wipe(true);try{msg()}catch(e){}say("Mesajlar temizlendi")})}}
+ br.onclick=()=>confirmBox("Tüm sohbetler silinsin mi?","Tüm sohbetlerdeki mesajlar silinecek.","Sil",async()=>{
+  S.dm=[];try{localStorage.setItem("t81fclr",String(Date.now()))}catch(e){}save();try{await window.t81WipeChats(true)}catch(e){}try{localStorage.setItem("t81sclr","1")}catch(e){}try{msg()}catch(e){}say("Mesajlar temizlendi")})}}
 })();
 </script>
 <style>.mhc{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;line-height:1.2}.mhc b{font-size:14px;white-space:nowrap}.mhc span{font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}</style>
@@ -4449,9 +4449,9 @@ setInterval(()=>{listen();if(IN&&RM)sync()},2500);
 (function(){
 "use strict";
 const gid=x=>String(x==null?"":x);
-const ICE=window.T81_ICE||[{urls:["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302"]},
+const ICE=window.T81_ICE||[{urls:["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302","stun:stun.cloudflare.com:3478"]},
  /* mobil ağlarda (5G/CGNAT) doğrudan bağlantı kurulamazsa ses bu aktarıcı üzerinden gider. Kendi TURN sunucun olursa window.T81_ICE ile değiştir. */
- {urls:["turn:openrelay.metered.ca:80","turn:openrelay.metered.ca:443","turn:openrelay.metered.ca:443?transport=tcp"],username:"openrelayproject",credential:"openrelayproject"}];
+ {urls:["turn:openrelay.metered.ca:80","turn:openrelay.metered.ca:443","turn:openrelay.metered.ca:443?transport=tcp","turns:openrelay.metered.ca:443?transport=tcp"],username:"openrelayproject",credential:"openrelayproject"}];
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const say=t=>{try{toast(t)}catch(e){}};
 let AC8=null;window.__t81ac=()=>AC8;
@@ -4565,7 +4565,7 @@ function bind(rid){
  /* eski kod girişte tüm sinyalleri siliyordu: arkadaşın biz girerken gönderdiği teklif kayboluyor, ses 15 sn geç bağlanıyordu.
     Artık silmiyoruz; sadece 15 sn'den eski (bayat) sinyaller yok sayılır. */
  refs.push(sg);
- sg.on("child_added",s=>{const m=s.val();s.ref.remove().catch(()=>{});if(m&&(+m.at||0)>=nowS()-15000)SQ=SQ.then(()=>onSig(m)).catch(()=>{})},()=>{say("Ses bağlantısı için Firebase kuralları gerekiyor")});
+ sg.on("child_added",s=>{const m=s.val();s.ref.remove().catch(()=>{});if(m&&(+m.at||0)>=nowS()-30000)SQ=SQ.then(()=>onSig(m)).catch(()=>{})},()=>{say("Ses bağlantısı için Firebase kuralları gerekiyor")});
  const ch=dbr("rv/"+rid+"/ch").limitToLast(30);refs.push(ch);
  ch.on("child_added",s=>{const m=s.val();if(!m||m.f===me()||!RM||gid(RM.id)!==rid)return;if(String(m.t||"").indexOf("\u00a7")===0)return;if((m.at||0)<nowS()-20000&&(m.at||0)<joinAt+OFF-1000)return;
   msgs.push({n:String(m.n||"?").slice(0,20),t:String(m.t||"").slice(0,200)});if(scr==="room")chat(true)},()=>{})}
@@ -4639,9 +4639,10 @@ function manage(){
   if(!on){if(BR)unbind();return}
   const rid=gid(RM.id);if(BR!==rid)bind(rid);
   const here=window.t81Here(),m=me();
-  Object.keys(PEERS).forEach(g=>{if(!here.includes(g)||!needed(g))dropPeer(g,1);else{const q=PEERS[g];if(q&&q.pc.connectionState!=="connected"&&Date.now()-q.t0>8000)dropPeer(g,1)}});
+  Object.keys(PEERS).forEach(g=>{if(!here.includes(g)||!needed(g))dropPeer(g,1);else{const q=PEERS[g];if(q&&q.pc.connectionState!=="connected"&&Date.now()-q.t0>18000)dropPeer(g,1)}});
   here.forEach(g=>{if(PEERS[g]||(COOL[g]||0)>Date.now()||!needed(g))return;
    if(Number(m)<Number(g)){const p=mkPeer(g,Math.random().toString(36).slice(2,10),true);doOffer(g,p).catch(()=>dropPeer(g))}});
+  try{if(mic&&IN&&!PEND8&&(!micTrack||micTrack.readyState!=="live")){if(MS8){try{MS8.getTracks().forEach(t=>t.stop())}catch(e){}MS8=null;micTrack=null;delete SRC.me}startMic()}}catch(e){}
   pubState();adaptBr();
   Object.keys(PEERS).forEach(g=>{const a=PEERS[g].audio;if(a){a.muted=!vol;if(a.paused&&a.srcObject)a.play().catch(()=>{})}});
   /* kendi yazdığım mesajları odaya yolla */
