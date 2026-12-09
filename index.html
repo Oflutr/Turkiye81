@@ -833,9 +833,9 @@ window.fbMP=function(){
   ok.onclick=async()=>{ok.disabled=true;er.textContent="";let e;try{e=await onOk(ins.map(i=>i.value))}catch(x){e="İşlem yapılamadı"}
    if(!e)done(true);else{er.textContent=e;ok.disabled=false}};
   bar.append(cn,ok);bx.appendChild(bar);ov.appendChild(bx);document.body.appendChild(ov);if(ins[0])setTimeout(()=>ins[0].focus(),50)})}
- async function pwGate(what){const rec=await pwGet();
+ async function pwGate(what,okT){const rec=await pwGet();
   if(!rec){atoast("Önce Güvenlik Merkezi'nden silme şifresi belirle");return false}
-  const ok=await pwDlg("Silme şifresi",what,["Şifre"],"Onayla ve sil",v=>pwCheck(rec,v[0]));
+  const ok=await pwDlg("Silme şifresi",what,["Şifre"],okT||"Onayla ve sil",v=>pwCheck(rec,v[0]));
   if(ok)_tk=Date.now();return ok}
  window.t81PwGate=pwGate;
  window.t81PwRefresh=async()=>{try{const c=document.getElementById("secpw");if(c){const r=await pwGet();c.textContent=r?"Ayarlı":"Belirlenmedi"}}catch(e){}};
@@ -1973,7 +1973,7 @@ const MENU=[[["💞","Benim Anlarım"],["🏆","Başarılarım"],["👁️","Ben
 (function(){const L=$("mlist");MENU.forEach(g=>{const box=document.createElement("div");box.className="ml";
  g.forEach(([e,t,u])=>{const r=document.createElement("div");const a=document.createElement("em");a.textContent=e;const b=document.createElement("b");b.textContent=t;r.append(a,b);
   if(u){const x=document.createElement("u");x.textContent=u;r.appendChild(x)}
-  if(t==="Ayarlar")r.onclick=()=>openScreen("aset");else if(t==="Beni kim ziyaret etti")r.onclick=()=>openScreen("vis");else if(t==="Güvenlik Merkezi"){r.style.display="none";r.onclick=()=>{if(window.AP_ADMIN)openScreen("sec")};window.__secRow=r}else{r.style.pointerEvents="none";r.style.cursor="default"}box.appendChild(r)});L.appendChild(box)});
+  if(t==="Ayarlar")r.onclick=()=>openScreen("aset");else if(t==="Beni kim ziyaret etti")r.onclick=()=>openScreen("vis");else if(t==="Güvenlik Merkezi"){r.style.display="none";r.onclick=()=>{if(window.AP_ADMIN)openScreen("sec")};window.__secRow=r}else if(t==="Özel ID"){r.onclick=()=>{try{if(isFnd()&&window.AP_ADMIN&&window.t81IdChange)window.t81IdChange()}catch(e){}}}else{r.style.pointerEvents="none";r.style.cursor="default"}box.appendChild(r)});L.appendChild(box)});
  document.querySelectorAll(".m4 button").forEach(b=>{b.style.pointerEvents="none";b.style.cursor="default"});
  {const sc=document.createElement("div");sc.className="s";sc.id="sec";sc.hidden=true;
   const tp=document.createElement("div");tp.className="top";const bk=document.createElement("button");bk.textContent="‹";bk.setAttribute("aria-label","Geri");bk.onclick=goBack;
@@ -5173,6 +5173,96 @@ async function wipe(r){
  return{ok:ok,bad:bad,rooms:rids.size}}
 
 window.t81Wipe=async function(gid,uid){const rr=await resolve(g(gid),g(uid));rr.name=(rr.q&&rr.q.n)||"";return wipe(rr)};
+/* ===== Kurucu ID değiştirme: yetki/aile/oda/mesaj/arkadaşlık yeni ID'ye taşınır, eski ID'de kalan kayıt normal üye olur ===== */
+window.t81ChangeId=async function(newId){
+ newId=g(newId).trim();
+ if(!window.AP_ADMIN||!isF())throw new Error("Kurucu yetkisi doğrulanamadı.");
+ if(!/^[1-9]\d{8}$/.test(newId))throw new Error("ID 9 haneli olmalı ve 0 ile başlamamalı.");
+ let me=null;try{me=firebase.auth().currentUser}catch(e){}
+ if(!me)throw new Error("Oturum bulunamadı.");
+ const d=D(),uid=me.uid;
+ let old=g(await val("uid2gid/"+uid));if(!/^\d{9}$/.test(old))old=g(S.id);
+ if(newId===old||newId===g(S.id))throw new Error("Yeni ID mevcut ID ile aynı.");
+ if(!(window.t81PwTicket&&window.t81PwTicket()))throw new Error("Şifre doğrulanmadı.");
+ const all=(await val("players"))||{};
+ if(Object.keys(all).some(k=>k!==uid&&g((all[k]||{}).gid)===newId))throw new Error("Bu ID başka bir oyuncuda kullanılıyor.");
+ /* 1) yeni ID'yi atomik olarak ayır */
+ let claimed=false;
+ try{const r=await d.ref("gid2uid/"+newId).transaction(c=>c||uid);if(!r||!r.snapshot||r.snapshot.val()!==uid)throw new Error("used");claimed=true}
+ catch(e){throw new Error(e&&e.message==="used"?"Bu ID başka bir oyuncuda kullanılıyor.":"ID ayrılamadı (Firebase kuralları). Hiçbir şey değişmedi.")}
+ /* 2) ID'ye bağlı her şeyi tek seferde (hepsi ya da hiçbiri) yeni ID'ye taşı */
+ try{
+  const up={};
+  up["uid2gid/"+uid]=newId;up["gid2uid/"+old]=null;
+  if(all[uid])up["players/"+uid+"/gid"]=newId;
+  const pres=await val("pres/"+old);if(pres!=null){up["pres/"+newId]=pres;up["pres/"+old]=null}
+  const dmi=(await val("dmi/"+old))||{},peers=Object.keys(dmi);
+  if(peers.length){up["dmi/"+newId]=dmi;up["dmi/"+old]=null}
+  for(const p of peers){
+   const x=await val("dmi/"+p+"/"+old);if(x!=null){up["dmi/"+p+"/"+newId]=x;up["dmi/"+p+"/"+old]=null}
+   const m=await val("dms/"+pair(old,p));if(m!=null){up["dms/"+pair(newId,p)]=m;up["dms/"+pair(old,p)]=null}}
+  const rooms=(await val("rooms"))||{};
+  Object.keys(rooms).forEach(k=>{if(g((rooms[k]||{}).g)===old)up["rooms/"+k+"/g"]=newId});
+  const fr=(await val("friendreqs"))||{};
+  Object.keys(fr).forEach(k=>{const v=fr[k]||{};if(g(v.from)===old)up["friendreqs/"+k+"/from"]=newId;if(g(v.to)===old)up["friendreqs/"+k+"/to"]=newId});
+  await d.ref().update(up);
+ }catch(e){
+  try{await d.ref("gid2uid/"+newId).remove()}catch(_){}
+  throw new Error("Değiştirilemedi (Firebase kuralları yazmaya izin vermedi). Hiçbir şey değişmedi.")}
+ /* 3) eski ID'de kalan başka kayıt (kopya) artık normal üye: kurucu rozeti, aile ve rol yetkisi alınır */
+ const bad=[];let demoted=0;
+ try{
+  const clones=Object.keys(all).filter(k=>k!==uid&&g((all[k]||{}).gid)===old);
+  for(const k of clones){
+   const q=all[k]||{},fid=g(q.fid),x={};
+   x["players/"+k+"/fd"]=0;x["players/"+k+"/fid"]="";x["players/"+k+"/role"]="";
+   if(fid){
+    const fam=await val("fams/"+fid);
+    const others=Object.keys(all).filter(z=>z!==k&&g((all[z]||{}).fid)===fid).map(z=>Object.assign({uid:z},all[z]));
+    if(!others.length){x["fams/"+fid]=null;x["fams_"+fid+"_chat"]=null}
+    else if(fam&&(fam.leader===k||!fam.leader)){
+     const RK={yardimci:2,admin:1};
+     x["fams/"+fid+"/leader"]=others.sort((a,b)=>((RK[b.role]||0)-(RK[a.role]||0))||((a.at||0)-(b.at||0)))[0].uid}}
+   try{await d.ref().update(x);demoted++}catch(e){bad.push(k)}}
+ }catch(e){}
+ /* 4) bu cihazdaki kayıt */
+ S.id=newId;
+ try{if(S.fam&&Array.isArray(S.fam.mem))S.fam.mem.forEach(m=>{if(m&&g(m.id)===old)m.id=newId})}catch(e){}
+ try{save()}catch(e){}
+ try{window.MP&&MP.push&&MP.push()}catch(e){}
+ setTimeout(()=>{d.ref("players/"+uid+"/gid").set(newId).catch(()=>{});d.ref("uid2gid/"+uid).set(newId).catch(()=>{})},3000);
+ return{old:old,nw:newId,demoted:demoted,bad:bad}};
+
+window.t81IdChange=function(){
+ if(!isF()||!window.AP_ADMIN||document.getElementById("idchg"))return;
+ const h=(t,c,x)=>{const e=document.createElement(t);if(c)e.style.cssText=c;if(x!=null)e.textContent=x;return e};
+ const ov=h("div","position:fixed;inset:0;z-index:2147483300;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:20px");ov.id="idchg";
+ const bx=h("div","background:#fff;border-radius:20px;padding:20px;width:100%;max-width:340px;color:#1d1b2e;font-family:inherit;max-height:90vh;overflow:auto");
+ bx.appendChild(h("div","font-size:18px;font-weight:800;margin-bottom:6px","🆔 Kurucu ID'sini değiştir"));
+ bx.appendChild(h("div","font-size:13px;color:#5b5873;line-height:1.5;margin-bottom:10px;white-space:pre-line","Şu anki ID: "+g(S.id)+"\nKurucu yetkin, ailen, odaların, mesajların ve arkadaşların yeni ID'ye taşınır. Eski ID boşa çıkar; o ID'de kalmış kopya/eski kayıt kurucu rozetini, aile ve rol yetkisini kaybedip normal üye olur."));
+ const inp=h("input","width:100%;box-sizing:border-box;border:1px solid #d6d0f0;border-radius:12px;padding:11px 12px;font-size:16px;margin-bottom:8px;background:#fff;color:#1d1b2e");
+ inp.placeholder="Yeni ID (9 hane)";inp.inputMode="numeric";inp.maxLength=9;inp.autocomplete="off";
+ inp.oninput=()=>{inp.value=inp.value.replace(/\D/g,"").slice(0,9)};
+ const rnd=h("button","border:0;background:none;color:#7c4dff;font-size:13px;font-weight:700;padding:0 0 8px;cursor:pointer","🎲 Rastgele üret");
+ rnd.onclick=()=>{const a=new Uint32Array(1);crypto.getRandomValues(a);inp.value=String(100000000+a[0]%900000000)};
+ const er=h("div","font-size:13px;color:#e5484d;min-height:18px;margin-bottom:8px;white-space:pre-line");
+ const bar=h("div","display:flex;gap:8px"),cn=h("button","flex:1;border:0;border-radius:12px;padding:11px;font-size:15px;font-weight:700;background:#e6e1fa;color:#1d1b2e;cursor:pointer","Vazgeç"),ok=h("button","flex:1;border:0;border-radius:12px;padding:11px;font-size:15px;font-weight:700;background:#7c4dff;color:#fff;cursor:pointer","Değiştir");
+ cn.onclick=()=>ov.remove();
+ ok.onclick=async()=>{
+  const nid=inp.value.trim();er.textContent="";
+  if(!/^[1-9]\d{8}$/.test(nid)){er.textContent="ID 9 haneli olmalı ve 0 ile başlamamalı.";return}
+  if(nid===g(S.id)){er.textContent="Yeni ID mevcut ID ile aynı.";return}
+  ok.disabled=true;
+  try{
+   if(!(window.t81PwGate&&await window.t81PwGate("Kurucu ID'si "+g(S.id)+" → "+nid+" olarak değiştirilecek.","Onayla"))){ok.disabled=false;return}
+   ok.textContent="Taşınıyor…";
+   const r=await window.t81ChangeId(nid);
+   ov.remove();
+   info("✅ ID değiştirildi","Yeni ID: "+r.nw+"\nEski ID "+r.old+" boşa çıktı."+(r.demoted?"\n"+r.demoted+" eski/kopya kayıt normal üye yapıldı.":"")+(r.bad.length?"\n⚠️ "+r.bad.length+" kayıt güncellenemedi (Firebase kuralları). Güvenlik Merkezi > Kopya hesaplar'dan silebilirsin.":"")+"\nOyun yenileniyor…");
+   setTimeout(()=>location.reload(),2500)
+  }catch(e){er.textContent=(e&&e.message)||"İşlem yapılamadı";ok.disabled=false;ok.textContent="Değiştir"}};
+ bar.append(cn,ok);bx.append(inp,rnd,er,bar);ov.appendChild(bx);document.body.appendChild(ov);setTimeout(()=>inp.focus(),50)};
+
 function closeProfile(){try{const v=document.getElementById("vpf");if(v)v.remove()}catch(e){}
  try{const p=document.getElementById("pf");if(p&&!p.hidden)document.getElementById("pback").click()}catch(e){}}
 
