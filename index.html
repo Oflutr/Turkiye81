@@ -2996,7 +2996,7 @@ const _rp=renderPf;renderPf=function(){_rp();const m=PFV;try{pfKor(m)}catch(e){}
  $("plv").textContent="Lv."+(m.lv||1);popStFill($("pst"),m.pop||"0");$("pfound").hidden=!m.fd;$("pgc").textContent="0";$("pgs").textContent="0";$("pbio").textContent=m.bio||"Bu kişi hiçbir şey söylemiyor!";$("pbio").hidden=$("pbios").hidden=false;
  $("pset").hidden=true;$("pswap").hidden=true;
  $("pgift").onclick=()=>openGifts({n:m.n,fam:1,i:m.id});$("pmsg").onclick=()=>openScreen("fm");
- {const fr_=isFriend(m.id),fam_=sameFam(m);$("pgift").hidden=!(fr_||fam_);$("pmsg").hidden=!fr_;$("pfadd").hidden=fr_;$("pfrd").hidden=!fr_;$("pfadd").onclick=()=>toggleFriend(pfTarget(m),()=>renderPf())}};
+ {const fr_=isFriend(m.id),fam_=sameFam(m);$("pgift").hidden=!(fr_||fam_||/^\d{9}$/.test(String(m.id||"")));$("pmsg").hidden=!fr_;$("pfadd").hidden=fr_;$("pfrd").hidden=!fr_;$("pfadd").onclick=()=>toggleFriend(pfTarget(m),()=>renderPf())}};
 /* ===== v5: profil — koruma küçük resimleri, odalar, aile, ID kopyalama, canlı yenileme ===== */
 const plOf=m=>m?(PL.find(q=>(m.uid&&q.uid===m.uid)||(m.id&&String(q.gid)===String(m.id)))||null):null;
 const rmAll=()=>(window.t81Rooms&&window.t81Rooms())||{};
@@ -5260,13 +5260,16 @@ giveGift=function(gd,n,cb){let self=false;
 const pairK=(a,b)=>a<b?a+"_"+b:b+"_"+a;
 const _g3=giveGift;
 giveGift=function(gd,n,cb){const T=GTO;
- try{if(T&&T.fam&&T.i&&!(IN&&RM&&T.vid&&vFind(T.vid))&&!(S.fam&&S.fam.mem&&S.fam.mem.some(x=>x.id&&g(x.id)===g(T.i)))){
+ try{const tid=T?g(T.i||T.gid||T.id):"",inRoomT=!!(IN&&RM&&T&&T.vid&&vFind(T.vid));
+  /* hedef seçiliyse asla sessizce kendine gitmesin */
+  if(T&&T.n&&!T.fam&&!inRoomT&&!/^\d{9}$/.test(tid)){info(T.n,"Bu kişi odadan ayrıldı, hediye gönderilemedi.");return false}
+  if(T&&(T.fam||T.real)&&/^\d{9}$/.test(tid)&&tid!==me()&&!inRoomT&&!(S.fam&&S.fam.mem&&S.fam.mem.some(x=>x.id&&g(x.id)===tid))){
   const cost=gd.p*n;if(S.coins<cost){info("Altının yetmiyor 😅","Gereken: 🪙 "+fmt(cost)+"\nSende: 🪙 "+fmt(S.coins));return false}
-  const to=g(T.i),m0=me(),back=refundOf(gd,n),gi=m0+"-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),at=Date.now();
+  const to=tid,m0=me(),back=refundOf(gd,n),gi=m0+"-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),at=Date.now();
   const m={k:"m",t:"🎁 "+gd.n+" ×"+n+" hediye gönderdi",f:m0,at,gf:{gi,g:gd.id,n,r:back,fn:S.nick,av:S.av}};
   const k=firebase.database().ref("dms/"+pairK(m0,to)).push().key,u={};
   u["dms/"+pairK(m0,to)+"/"+k]=m;u["dmi/"+to+"/"+m0]={o:m0,f:m0,t:m.t,k:"m",at};u["dmi/"+m0+"/"+to]={o:to,f:m0,t:m.t,k:"m",at};
-  S.coins=add(S.coins,-cost);save();try{refresh()}catch(e){}
+  S.coins=add(S.coins,-cost);try{window.protGift&&protGift(to,cost)}catch(e){}save();try{refresh()}catch(e){}
   firebase.database().ref().update(u).catch(()=>{S.coins=add(S.coins,cost);save();try{refresh()}catch(e){}try{toast("Hediye gönderilemedi, altının iade edildi")}catch(e){}});
   try{playGift(gd,n,S.nick,T.n)}catch(e){}try{toast(T.n+" kişisine "+gd.n+" ×"+n+" gönderildi")}catch(e){}return true}}catch(e){console.error(e)}
  return _g3.apply(this,arguments)};
