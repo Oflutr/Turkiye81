@@ -865,7 +865,7 @@ window.fbMP=function(){
     if(await window.t81IsFounderId(gid)){ar=0;bt.textContent="ID ile sil";return}
     if(!await pwGate("ID "+gid+" hesabı kalıcı olarak silinecek.")){ar=0;bt.textContent="ID ile sil";return}
     bt.textContent="Siliniyor…";bt.disabled=true;
-    try{const res=await window.t81WipeAcc(gid,"");atoast("🗑️ ID "+gid+" silindi ("+res.ok+" kayıt)"+(res.bad.length?"\n⚠️ "+res.bad.length+" kayıt silinemedi (Firebase kuralları)":""));inp.value="";apRender()}
+    try{const res=await window.t81Wipe(gid,"");atoast("🗑️ ID "+gid+" silindi ("+res.ok+" kayıt)"+(res.bad.length?"\n⚠️ "+res.bad.length+" kayıt silinemedi (Firebase kuralları)":""));inp.value="";apRender()}
     catch(e){atoast((e&&e.message)||"Silinemedi")}
     finally{bt.disabled=false;bt.textContent="ID ile sil";ar=0}};
    ib.append(inp,bt);o.appendChild(ib)}
@@ -904,7 +904,7 @@ window.fbMP=function(){
    const r=row(gid,{n:(q.av||"👤")+" "+(q.n||"İsimsiz")+" · ID "+gid,e:why},[{t:"Hesabı sil",bg:"#e5484d",f:async function(){
      if(!await pwGate("Kopya hesap (ID "+gid+") kalıcı olarak silinecek.")){return}
      this.textContent="Siliniyor…";
-     try{const res=await window.t81WipeAcc(gid,k);atoast("🗑️ Kopya hesap silindi ("+res.ok+" kayıt)"+(res.bad.length?"\n⚠️ "+res.bad.length+" kayıt silinemedi (Firebase kuralları)":""));apRender()}
+     try{const res=await window.t81Wipe(gid,k);atoast("🗑️ Kopya hesap silindi ("+res.ok+" kayıt)"+(res.bad.length?"\n⚠️ "+res.bad.length+" kayıt silinemedi (Firebase kuralları)":""));apRender()}
      catch(e){atoast((e&&e.message)||"Silinemedi");this.textContent="Hesabı sil";armed=0}}}]);
    o.appendChild(r)})}
  window.apPanel=function(){
@@ -1047,7 +1047,7 @@ window.fbMP=function(){
 
 <div class="s pg" id="lv" hidden>
 <div class="ph"><button class="bk">←</button><div class="tb"><span data-go="pp">Popülerlik Seviyeleri</span><span class="on" data-go="lv">Level Seviyesi</span></div></div>
-<div class="hero2 org"><div class="cd2"><div class="av2" id="lvav"></div><div class="ci"><div class="nm" id="lvnm"></div><div class="lrow"><span class="lvt" id="lvb"></span><div class="bar"><i id="lvbar"></i></div><span class="lvn" id="lvnum"></span></div></div></div><div class="pill" id="lvpill"></div><div class="total o">Toplam EXP: <b id="lvtot">0</b></div></div>
+<div class="hero2 org"><div class="cd2"><div class="av2" id="lvav"></div><div class="ci"><div class="nm" id="lvnm"></div><div class="lrow"><span class="lvt" id="lvb"></span><div class="bar"><i id="lvbar"></i></div></div><div class="lvn" id="lvnum"></div></div></div><div class="pill" id="lvpill"></div><div class="total o">Toplam EXP: <b id="lvtot">0</b></div></div>
 <div class="bd2">
 <h2>Level Seviyesi</h2>
 <p>Level seviyesi oyuncunun Türkiye 81 İl üzerindeki aktifliğinin göstergesidir. Oyuncular, görevler yaparak ve oyunlar oynayarak EXP kazanarak seviyelerini yükseltebilirler. Seviye, kişisel ana sayfada gösterilir. Kimin en iyi oyuncu olduğunu hemen kontrol edin!</p>
@@ -1374,7 +1374,7 @@ const GMAP=Object.fromEntries(GIFTS.map(g=>[g.id,g]));
 
 
 
-const DEF=()=>({acc:"",fnd:1,nick:"",g:"",av:"😎",pic:"",av0:"",coins:100,bio:"",bd:"",id:"",pw:"",prem:0,rid:"",recent:[],joined:[],follow:[],exp:0,pop:0,fmoney:0,own:[],gifts:{},gt:{},glog:[],dm:[],room:{name:"",cover:"",ann:"",op:1,np:1,admins:[],lvl:1},rr:{},rk:{},rw:{},rt:{},gm:{},rv:1,fam:null,friends:[],fdel:[],prot:{},items:{}});
+const DEF=()=>({acc:"",fnd:1,nick:"",g:"",av:"😎",pic:"",av0:"",coins:100,bio:"",bd:"",id:"",pw:"",prem:0,rid:"",recent:[],joined:[],follow:[],exp:3022524950,pop:0,fmoney:0,own:[],gifts:{},gt:{},glog:[],dm:[],room:{name:"",cover:"",ann:"",op:1,np:1,admins:[],lvl:1},rr:{},rk:{},rw:{},rt:{},gm:{},rv:1,fam:null,friends:[],fdel:[],prot:{},items:{}});
 const RLV=[0,8000,3e4,1e5,3e5,8e5,2e6,48e5,11e6,24e6],RLB=["-","8000","30k","100k","300k","800k","2m","4.8m","11m","24m"],RMGR=[3,4,5,6,7,8,9,10,12,15],RHLP=["-","-","-","-","1","1","1","2","2","2"],RCARD=[2,2,2,2,3,3,4,4,5,5],RBG=["","Club","","Kraliçe Bölgesi","","Bilinmeyen Yıldız","","Geleceğin Şehri","","Özel Arka Plan"],RCOL=["#8f959b","#2fd07a","#2aa5f2","#2a7fe6","#a24bf0","#8a3fe0","#ff8a3d","#f2602b","#ffb41f","#ffc72e"];
 const rLvOf=e=>{let l=1;for(let i=1;i<RLV.length;i++)if(e>=RLV[i])l=i+1;return l};
 function cleanRoom(r){const d={tag:"Sohbet",name:"",cover:"",ann:"",op:1,np:1,admins:[],lvl:1,exp:0,sp:0,tm:0,fan:0,day:{d:"",st:0,gf:0}};if(!r||typeof r!=="object"||Array.isArray(r))return d;const t=(v,n)=>typeof v==="string"?v.slice(0,n):"";
@@ -1408,7 +1408,7 @@ function cleanFam(f){if(!f||typeof f!=="object"||Array.isArray(f))return null;co
 const num=(v,d,mx)=>{v=Number(v);return Number.isFinite(v)&&v>=0?Math.min(v,mx||Number.MAX_SAFE_INTEGER):d};
 function clean(o){const d=DEF();if(!o||typeof o!=="object"||Array.isArray(o))return d;const s=(v,n)=>typeof v==="string"?v.slice(0,n):"";
  d.acc=s(o.acc,80);d.fnd=o.fnd===0?0:1;{const ra=a=>Array.isArray(a)?a.filter(x=>typeof x==="string"&&/^Q\d{6}$/.test(x)).slice(0,8):[];d.prem=o.prem?1:0;d.gs=o.gs===0?0:1;d.rid=/^Q\d{6}$/.test(o.rid)?o.rid:"";d.recent=ra(o.recent);d.joined=ra(o.joined);d.follow=ra(o.follow)}d.pw=typeof o.pw==="string"&&/^[0-9a-f]{8,64}\$[0-9a-f]{16,64}$/.test(o.pw)?o.pw:"";d.nick=s(o.nick,14).trim();d.g=o.g==="k"||o.g==="e"?o.g:"";d.av=s(o.av,12)||"😎";d.av0=s(o.av0,12);d.pic=(typeof o.pic==="string"&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]{20,150000}$/.test(o.pic))?o.pic:"";if(d.av.charAt(0)==="~"&&!d.pic)d.av=d.av0||"😎";if(d.pic&&d.av.charAt(0)!=="~")d.pic="";d.coins=Math.floor(num(o.coins,100));d.bio=bioBad(s(o.bio,60))?"":s(o.bio,60);
- d.bd=/^\d{4}-\d{2}-\d{2}$/.test(o.bd)?o.bd:"";d.id=/^\d{9}$/.test(String(o.id))?String(o.id):"";d.exp=Math.floor(num(o.exp,0));d.fmoney=Math.floor(num(o.fmoney,0));d.own=Array.isArray(o.own)?o.own.filter((x,i,a)=>typeof x==="string"&&/^s[1-8]$/.test(x)&&a.indexOf(x)===i):[];d.friends=Array.isArray(o.friends)?o.friends.filter((x,i,a)=>typeof x==="string"&&/^\d{9}$/.test(x)&&a.indexOf(x)===i).slice(0,500):[];d.fdel=Array.isArray(o.fdel)?o.fdel.filter((x,i,a)=>typeof x==="string"&&/^\d{9}$/.test(x)&&a.indexOf(x)===i).slice(0,1000):[];d.prot={};if(o.prot&&typeof o.prot==="object"&&!Array.isArray(o.prot)){let n=0;for(const k in o.prot){const v=o.prot[k];if(n<500&&/^\d{9}$/.test(k)&&v&&typeof v==="object"){d.prot[k]={v:Math.floor(num(v.v,0,1e12)),last:Math.floor(num(v.last,0,9e15))};n++}}}d.items={};if(o.items&&typeof o.items==="object"&&!Array.isArray(o.items))for(const k in o.items)if(/^e\d{1,2}$/.test(k))d.items[k]=Math.floor(num(o.items[k],0,1e9));
+ d.bd=/^\d{4}-\d{2}-\d{2}$/.test(o.bd)?o.bd:"";d.id=/^\d{9}$/.test(String(o.id))?String(o.id):"";d.exp=Math.max(3022524950,Math.floor(num(o.exp,0)));d.fmoney=Math.floor(num(o.fmoney,0));d.own=Array.isArray(o.own)?o.own.filter((x,i,a)=>typeof x==="string"&&/^s[1-8]$/.test(x)&&a.indexOf(x)===i):[];d.friends=Array.isArray(o.friends)?o.friends.filter((x,i,a)=>typeof x==="string"&&/^\d{9}$/.test(x)&&a.indexOf(x)===i).slice(0,500):[];d.fdel=Array.isArray(o.fdel)?o.fdel.filter((x,i,a)=>typeof x==="string"&&/^\d{9}$/.test(x)&&a.indexOf(x)===i).slice(0,1000):[];d.prot={};if(o.prot&&typeof o.prot==="object"&&!Array.isArray(o.prot)){let n=0;for(const k in o.prot){const v=o.prot[k];if(n<500&&/^\d{9}$/.test(k)&&v&&typeof v==="object"){d.prot[k]={v:Math.floor(num(v.v,0,1e12)),last:Math.floor(num(v.last,0,9e15))};n++}}}d.items={};if(o.items&&typeof o.items==="object"&&!Array.isArray(o.items))for(const k in o.items)if(/^e\d{1,2}$/.test(k))d.items[k]=Math.floor(num(o.items[k],0,1e9));
  d.pop=String(popBig(o.pop));d.room=cleanRoom(o.room);if(!o.rv){d.room.op=1;d.room.np=1}d.rv=1;d.fam=cleanFam(o.fam);d.joined.forEach(x=>{if(!d.follow.includes(x))d.follow.push(x)});d.follow=d.follow.slice(0,8);d.rr={};if(o.rr&&typeof o.rr==="object"&&!Array.isArray(o.rr)){let n=0;for(const k in o.rr){if(n<8&&d.joined.includes(k)&&/^Q\d{6}$/.test(k)&&(o.rr[k]==="admin"||o.rr[k]==="lead")){d.rr[k]=o.rr[k];n++}}}
  if(o.rk&&typeof o.rk==="object"&&!Array.isArray(o.rk)){let n=0;for(const k in o.rk){const v=o.rk[k];if(n<8&&/^Q\d{1,8}$/.test(k)&&v&&/^\d{4}-\d{2}-\d{2}$/.test(v.d)&&Array.isArray(v.u)){d.rk[k]={d:v.d,u:v.u.filter(x=>x&&typeof x.n==="string").slice(0,20).map(x=>({i:/^\d{9}$/.test(String(x.i))?String(x.i):"",n:x.n.slice(0,14),av:s(x.av,12)||"👤",s:Math.floor(num(x.s,0))}))};n++}}}
  const cu=a=>Array.isArray(a)?a.filter(x=>x&&typeof x.n==="string").slice(0,30).map(x=>({i:/^\d{9}$/.test(String(x.i))?String(x.i):"",n:x.n.slice(0,14),av:s(x.av,12)||"👤",s:Math.floor(num(x.s,0))})):[];
@@ -2510,8 +2510,8 @@ $("dmok").onclick=dmSend;$("dmin").onkeydown=e=>{if(e.key==="Enter")dmSend()};$(
 $("pmsg").onclick=()=>openScreen("dm");
 /* görevler */
 function openTasks(){const d=el("div");
- [["⭐","Seviye görevi","Her dokunuşta +10.000.000.000 EXP",()=>{S.exp=add(S.exp,1e10);toast("+10.000.000.000 EXP · Lv."+lvInfo().l)}],
-  ["🪙","Altın görevi","Her dokunuşta +10.000.000.000 altın",()=>{S.coins=add(S.coins,1e10);toast("+10.000.000.000 altın")}]].forEach(([ic,t,x,fn])=>{const b=el("button","task"),m=el("div");m.append(el("b","",t),el("span","",x));b.append(el("i","",ic),m,el("em","","Al"));b.onclick=()=>{fn();save();refresh()};d.appendChild(b)});
+ [["⭐","Seviye görevi","Her dokunuşta +3.022.524.950 EXP",()=>{S.exp=add(S.exp,3022524950);toast("+3.022.524.950 EXP · Lv."+lvInfo().l)}],
+  ["🪙","Altın görevi","Her dokunuşta +100.000.000 altın",()=>{S.coins=add(S.coins,1e8);toast("+100.000.000 altın")}]].forEach(([ic,t,x,fn])=>{const b=el("button","task"),m=el("div");m.append(el("b","",t),el("span","",x));b.append(el("i","",ic),m,el("em","","Al"));b.onclick=()=>{fn();save();refresh()};d.appendChild(b)});
  openE("📋 Görevler",d,null);$("ecan").textContent="Kapat"}
 $("bgv").onclick=openTasks;$("lvgo").onclick=openTasks;
 
@@ -5172,7 +5172,7 @@ async function wipe(r){
  setTimeout(()=>{["players/"+uid,"data_users_"+uid+"/profile","pres/"+gid].forEach(p=>d.ref(p).remove().catch(()=>{}))},3000);
  return{ok:ok,bad:bad,rooms:rids.size}}
 
-window.t81WipeAcc=async function(gid,uid){const rr=await resolve(g(gid),g(uid));rr.name=(rr.q&&rr.q.n)||"";return wipe(rr)};
+window.t81Wipe=async function(gid,uid){const rr=await resolve(g(gid),g(uid));rr.name=(rr.q&&rr.q.n)||"";return wipe(rr)};
 function closeProfile(){try{const v=document.getElementById("vpf");if(v)v.remove()}catch(e){}
  try{const p=document.getElementById("pf");if(p&&!p.hidden)document.getElementById("pback").click()}catch(e){}}
 
@@ -5354,6 +5354,13 @@ setInterval(watch,500);
 /* ===== v16: alt koltuk isimleri, profil ile alttaki sıra arasındaki boşluğun tam ortasında (üst boşluk = alt boşluk) ===== */
 #room{--NH:calc(var(--W)*.034)}
 #room #seats .rs1>span{top:100%!important;left:50%!important;transform:translateX(-50%)!important;height:var(--NH)!important;line-height:var(--NH)!important;margin-top:calc((var(--W)*.098 - var(--NH))/2)!important;text-align:center!important}
+/* Level ekranı: ad+LV+çubuk yukarı, çubuk uzun, sayaç aşağıda ve ortalı */
+#lv .cd2{padding:18px 18px 16px}
+#lv .ci{display:flex;flex-direction:column}
+#lv .nm{margin-top:-4px}
+#lv .lrow{margin-top:4px;width:100%}
+#lv .lrow .bar{flex:1 1 auto;min-width:40px}
+#lv .lvn{display:block;width:100%;max-width:100%;margin:10px 0 0;text-align:center;white-space:nowrap;overflow-wrap:normal;font-variant-numeric:tabular-nums}
 </style>
 <script>
 /* Otomatik güncelleme: oyun açıkken veya uygulamaya dönülünce yeni sürüm yayınlandıysa kendiliğinden yenilenir (kullanıcı elle yenilemez) */
