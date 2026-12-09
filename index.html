@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="t81-build" content="2026-12-10-a"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Türkiye 81 İl</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#f4f1ff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#15131f" media="(prefers-color-scheme: dark)"><meta name="mobile-web-app-capable" content="yes">
+<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="t81-build" content="2026-12-10-b"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Türkiye 81 İl</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#f4f1ff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#15131f" media="(prefers-color-scheme: dark)"><meta name="mobile-web-app-capable" content="yes">
 <script>/* Yenilemeden sonra alt menünün kaymasını önler: yüksekliği gerçek görünür alana göre sabitler */
 (function(){var de=document.documentElement,last=0;try{if(history.scrollRestoration)history.scrollRestoration="manual"}catch(e){}
 function fit(){try{var a=document.activeElement;if(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"||a.isContentEditable))return;
@@ -2475,7 +2475,7 @@ function giveGift(g,n,cb){if(GTO&&GTO.fam&&window.famGiveGift){const ok=famGiveG
  let rx=(scr==="room"&&RM)?rExpOf(cost):0;if(rx)rx=addRoomExp("gf",rx);
  if(!to){S.glog=S.glog.concat({e:g.id,n,f:S.nick}).slice(-50);S.dm=S.dm.concat({g:g.id,n,at:Date.now(),r:gRef,p:gPop}).slice(-50)}
  if(scr==="room"&&RM){rkAdd(RM.id,cost);drawTop();msgs.push({k:"gift",g:g.id,n,to:to?to.n:S.nick,r:gRef,p:gPop,f:S.nick,av:S.av});chat(true)}
- save();refresh();try{playGift(g,n,S.nick,to?to.n:S.nick)}catch(e){console.error(e)}comboAfter(g,n,first,cb);toast([art?(to?to.n+" ":"")+"+"+fmt(String(art))+" popülerlik":"",back?"İade +"+fmt(back)+" altın":"",rx?"+"+fmt(rx)+" oda EXP":""].filter(Boolean).join(" · ")+(now>=POPMAX?"\nSınıra ulaşıldı":"").slice(art||back||rx?0:1));return true}
+ save();refresh();try{playGift(g,n,S.nick,to?to.n:S.nick)}catch(e){console.error(e)}comboAfter(g,n,first,cb,to?to.n:undefined);toast([art?(to?to.n+" ":"")+"+"+fmt(String(art))+" popülerlik":"",back?"İade +"+fmt(back)+" altın":"",rx?"+"+fmt(rx)+" oda EXP":""].filter(Boolean).join(" · ")+(now>=POPMAX?"\nSınıra ulaşıldı":"").slice(art||back||rx?0:1));return true}
 const GT_=["Paket","Güncel","Hediye","Büyülü","Special","Celebrity"];
 let gsel=null,gnum=1,gptab=2;
 function openGifts(to){GTO=to||null;gptab=2;gsel=null;qClose();$("gsheet").hidden=false;drawGifts();$("gpgrid").scrollTop=0}
@@ -4801,7 +4801,10 @@ function bindGf(){const r=(IN&&RM&&fbOk())?g(RM.id):"";if(r===gfRid)return;
 const _gg=giveGift;giveGift=function(){const before=new Set(msgs),_t=(GTO&&GTO.real&&!GTO.fam)?GTO:null,ok=_gg.apply(this,arguments);
  try{if(ok&&IN&&RM&&fbOk()&&scr==="room")msgs.forEach(m=>{if(m&&m.k==="gift"&&!before.has(m)&&!m._b){m._b=1;
   const o={g:m.g,n:m.n,to:m.to,r:m.r,p:m.p,fn:m.f,av:m.av,tg:_t?g(_t.i||_t.gid):"",fg:g(S.id),gi:g(S.id)+"-"+Date.now()+"-"+Math.random().toString(36).slice(2,7)};
-  firebase.database().ref("rv/"+g(RM.id)+"/ch").push({f:g(S.id),n:g(S.nick).slice(0,20),t:GTAG+JSON.stringify(o),at:Date.now()}).catch(()=>{})}})}catch(e){}
+  firebase.database().ref("rv/"+g(RM.id)+"/ch").push({f:g(S.id),n:g(S.nick).slice(0,20),t:GTAG+JSON.stringify(o),at:Date.now()}).catch(()=>{});
+  try{const a=g(S.id),b=o.tg;if(/^\d{9}$/.test(b)&&b!==a&&GMAP[m.g]){const pk=a<b?a+"_"+b:b+"_"+a,at=Date.now(),tx="🎁 "+GMAP[m.g].n+" ×"+m.n+" hediye gönderdi",dm={k:"m",t:tx,f:a,at:at,gf:{gi:o.gi,g:m.g,n:m.n,r:m.r,fn:g(S.nick).slice(0,14),av:g(S.av).slice(0,40)}},db=firebase.database(),k=db.ref("dms/"+pk).push().key,u={};
+   u["dms/"+pk+"/"+k]=dm;u["dmi/"+b+"/"+a]={o:a,f:a,t:tx,k:"m",at:at};u["dmi/"+a+"/"+b]={o:b,f:a,t:tx,k:"m",at:at};db.ref().update(u).catch(()=>{})}}catch(e){}
+}})}catch(e){}
  return ok};
 function syncLvl(){try{if(!IN||!RM||RMOWN()||RM.temp||!fbOk()||Date.now()-lvT<4000)return;lvT=Date.now();const rid=g(RM.id);
  firebase.database().ref("rooms/"+rid).once("value",s=>{const d=s.val();if(!d||!RM||g(RM.id)!==rid||RMOWN())return;const ex=Math.max(0,Math.floor(Number(d.exp)||0));
@@ -5276,7 +5279,7 @@ giveGift=function(gd,n,cb){const T=GTO;
   u["dms/"+pairK(m0,to)+"/"+k]=m;u["dmi/"+to+"/"+m0]={o:m0,f:m0,t:m.t,k:"m",at};u["dmi/"+m0+"/"+to]={o:to,f:m0,t:m.t,k:"m",at};
   S.coins=add(S.coins,-cost);try{window.protGift&&protGift(to,cost)}catch(e){}save();try{refresh()}catch(e){}
   firebase.database().ref().update(u).catch(()=>{S.coins=add(S.coins,cost);save();try{refresh()}catch(e){}try{toast("Hediye gönderilemedi, altının iade edildi")}catch(e){}});
-  try{playGift(gd,n,S.nick,T.n)}catch(e){}try{toast(T.n+" kişisine "+gd.n+" ×"+n+" gönderildi")}catch(e){}return true}}catch(e){console.error(e)}
+  try{playGift(gd,n,S.nick,T.n)}catch(e){}try{comboAfter(gd,n,false,!!cb,T.n)}catch(e){}try{toast(T.n+" kişisine "+gd.n+" ×"+n+" gönderildi")}catch(e){}return true}}catch(e){console.error(e)}
  return _g3.apply(this,arguments)};
 const SC=(()=>{try{return JSON.parse(localStorage.getItem("t81gfscan")||"{}")}catch(e){return{}}})();let scanOn=0;
 function scanDm(){try{if(scanOn||!window.firebase||!firebase.auth||!firebase.auth().currentUser||!S.id||!S.nick)return;scanOn=1;
