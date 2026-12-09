@@ -865,7 +865,7 @@ window.fbMP=function(){
     if(await window.t81IsFounderId(gid)){ar=0;bt.textContent="ID ile sil";return}
     if(!await pwGate("ID "+gid+" hesabı kalıcı olarak silinecek.")){ar=0;bt.textContent="ID ile sil";return}
     bt.textContent="Siliniyor…";bt.disabled=true;
-    try{const res=await window.t81Wipe(gid,"");atoast("🗑️ ID "+gid+" silindi ("+res.ok+" kayıt)"+(res.bad.length?"\n⚠️ "+res.bad.length+" kayıt silinemedi (Firebase kuralları)":""));inp.value="";apRender()}
+    try{const res=await window.t81WipeAcc(gid,"");atoast("🗑️ ID "+gid+" silindi ("+res.ok+" kayıt)"+(res.bad.length?"\n⚠️ "+res.bad.length+" kayıt silinemedi (Firebase kuralları)":""));inp.value="";apRender()}
     catch(e){atoast((e&&e.message)||"Silinemedi")}
     finally{bt.disabled=false;bt.textContent="ID ile sil";ar=0}};
    ib.append(inp,bt);o.appendChild(ib)}
@@ -904,7 +904,7 @@ window.fbMP=function(){
    const r=row(gid,{n:(q.av||"👤")+" "+(q.n||"İsimsiz")+" · ID "+gid,e:why},[{t:"Hesabı sil",bg:"#e5484d",f:async function(){
      if(!await pwGate("Kopya hesap (ID "+gid+") kalıcı olarak silinecek.")){return}
      this.textContent="Siliniyor…";
-     try{const res=await window.t81Wipe(gid,k);atoast("🗑️ Kopya hesap silindi ("+res.ok+" kayıt)"+(res.bad.length?"\n⚠️ "+res.bad.length+" kayıt silinemedi (Firebase kuralları)":""));apRender()}
+     try{const res=await window.t81WipeAcc(gid,k);atoast("🗑️ Kopya hesap silindi ("+res.ok+" kayıt)"+(res.bad.length?"\n⚠️ "+res.bad.length+" kayıt silinemedi (Firebase kuralları)":""));apRender()}
      catch(e){atoast((e&&e.message)||"Silinemedi");this.textContent="Hesabı sil";armed=0}}}]);
    o.appendChild(r)})}
  window.apPanel=function(){
@@ -5172,7 +5172,7 @@ async function wipe(r){
  setTimeout(()=>{["players/"+uid,"data_users_"+uid+"/profile","pres/"+gid].forEach(p=>d.ref(p).remove().catch(()=>{}))},3000);
  return{ok:ok,bad:bad,rooms:rids.size}}
 
-window.t81Wipe=async function(gid,uid){const rr=await resolve(g(gid),g(uid));rr.name=(rr.q&&rr.q.n)||"";return wipe(rr)};
+window.t81WipeAcc=async function(gid,uid){const rr=await resolve(g(gid),g(uid));rr.name=(rr.q&&rr.q.n)||"";return wipe(rr)};
 function closeProfile(){try{const v=document.getElementById("vpf");if(v)v.remove()}catch(e){}
  try{const p=document.getElementById("pf");if(p&&!p.hidden)document.getElementById("pback").click()}catch(e){}}
 
