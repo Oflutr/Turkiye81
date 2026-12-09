@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="t81-build" content="2026-12-10-d"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Türkiye 81 İl</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#f4f1ff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#15131f" media="(prefers-color-scheme: dark)"><meta name="mobile-web-app-capable" content="yes">
+<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="t81-build" content="2026-12-10-e"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Türkiye 81 İl</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#f4f1ff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#15131f" media="(prefers-color-scheme: dark)"><meta name="mobile-web-app-capable" content="yes">
 <script>/* Yenilemeden sonra alt menünün kaymasını önler: yüksekliği gerçek görünür alana göre sabitler */
 (function(){var de=document.documentElement,last=0;try{if(history.scrollRestoration)history.scrollRestoration="manual"}catch(e){}
 function fit(){try{var a=document.activeElement;if(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"||a.isContentEditable))return;
@@ -984,7 +984,7 @@ window.fbMP=function(){
 .wr .hav,#hav{width:42px!important;height:42px!important}
 </style>
 <style id="v4q">.q3 button{text-align:center}.q3 .ql{display:block;font-style:normal;text-align:center;line-height:1.15;white-space:nowrap}#p-home .q3 button,#p-home .hbtn,#p-home .ohd h1{color:#fff;font-weight:800;-webkit-text-stroke:3px #2b2233;paint-order:stroke fill;text-shadow:0 1px 3px rgba(0,0,0,.45)}</style>
-<style id="t81dmgcss">body.t81dmg #gsheet{z-index:2147482600}body.t81dmg .sheet.dlg,body.t81dmg .sheet.gdm{z-index:2147482700}body.t81dmg .fgb,body.t81dmg .cmb{z-index:2147482800}</style></head><body>
+<style id="t81dmgcss">body.t81dmg #gsheet{z-index:2147482600}body.t81dmg .sheet.dlg,body.t81dmg .sheet.gdm{z-index:2147482700}body.t81dmg .fgb,body.t81dmg .cmb{z-index:2147482800}.t81m.t81gc{max-width:92%;background:none;border:0;padding:0;color:inherit}.t81m.t81gc.me{background:none}</style></head><body>
 
 <div class="s" id="add" hidden><div class="c"><div style="font-size:51px">🇹🇷</div><h1>Türkiye 81 İl</h1><p class="mut">Eğlenceli oyun ve sohbet</p>
 <button class="btn" id="gbtn" style="position:relative;padding-left:44px;padding-right:44px"><svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true" style="position:absolute;left:16px;top:50%;transform:translateY(-50%)"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Google ile giriş yap</button></div>
@@ -2945,8 +2945,8 @@ function openMem(m){const b=$("pcb");b.textContent="";const top=el("div","pcd-to
 $("pcard").addEventListener("click",e=>{if(e.target===$("pcard"))$("pcard").hidden=true});
 window.famGiveGift=(g,n)=>{syncIn();const f=S.fam,to=GTO;if(!f||!to)return false;const cost=g.p*n;
  if(S.coins<cost){info("Altının yetmiyor 😅","Gereken: 🪙 "+fmtn(cost)+"\nSende: 🪙 "+fmt(S.coins));return false}
- S.coins-=cost;const p=Math.floor(cost/20);addPop(p);
- f.log=famTrim(f.log.concat({t:"🎁 "+S.nick+" → "+to.n+": "+g.n+" ×"+n+(p?" (+"+fmtn(p)+" popülerlik)":""),at:Date.now(),n:S.nick,k:"g",g:g.id,c:n,to:to.n,r:refundOf(g,n),p:Math.floor(cost/5)}));
+ S.coins-=cost;const p=Math.floor(cost/20);addPop(p);const rf=refundOf(g,n),mkr=/^\d{9}$/.test(String(to.i||""))?"\u2063"+String(S.id)+"-"+Date.now()+"-"+Math.random().toString(36).slice(2,7)+"|"+S.id+"|"+to.i:"";
+ f.log=famTrim(f.log.concat({t:"🎁 "+S.nick+" → "+to.n+": "+g.n+" ×"+n+(p?" (+"+fmtn(p)+" popülerlik)":"")+mkr,at:Date.now(),n:S.nick,k:"g",g:g.id,c:n,to:to.n,r:rf,p:Math.floor(cost/5)}));
  sv();upd();try{if(to.i&&window.protGift)protGift(to.i,cost)}catch(e){}T(p?"+"+fmtn(p)+" aile popülerliği":"Hediye gönderildi");return true};
 // ---- bağış ----
 let dsel=0;const DP=[100,500,5000];
@@ -3054,13 +3054,14 @@ function shim(){const K="ptrDB",ld=()=>{try{return JSON.parse(localStorage.getIt
  const doc=q=>({id:q.split("/").pop(),set:async d=>{const o=ld();o[q]=JSON.parse(JSON.stringify(d));const p=q.slice(0,q.lastIndexOf("/")+1);if(/^fams\/[^/]+\/chat\/$/.test(p)){const a=Object.keys(o).filter(k=>k.startsWith(p)).sort((x,y)=>o[x].at-o[y].at),keep=new Set(famTrim(a.map(k=>Object.assign({_k:k},o[k]))).map(x=>x._k));a.forEach(k=>{if(!keep.has(k))delete o[k]})}sd(o);fire()},delete:async()=>{const o=ld();delete o[q];sd(o);fire()}});
  return{_f:fire,doc,collection:c=>Object.assign(qry(c),{add:async d=>{await doc(c+"/d"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)).set(d)}})}}
 const lk=x=>x.at+"|"+x.n+"|"+x.t;
+function famGiftScan(){try{if(!window.t81GiftIn||!S.id)return;const me=String(S.id),lim=Date.now()-6048e5;(CH||[]).forEach(m=>{if(!m||m.k!=="g"||!m.t||!GMAP[m.g]||!(m.at>lim))return;const i=String(m.t).indexOf("\u2063");if(i<0)return;const a=String(m.t).slice(i+1).split("|");if(a.length<3||a[2]!==me||a[1]===me||!/^\d{9}$/.test(a[1]))return;window.t81GiftIn({gi:a[0],g:m.g,n:m.c||1,r:m.r||0,fn:m.n||"",fg:a[1],av:"",pav:""})})}catch(e){}}
 function rebuild(quiet){const by={};FM.forEach(f=>by[f.id]={id:f.id,name:f.name||"",intro:f.intro||"",ann:f.ann||"",logo:f.logo||"",at:f.at||0,leader:f.leader||"",mem:[],log:[],pop:0,coins:0});
  PL.forEach(q=>{const f=by[q.fid];if(!f)return;f.mem.push({fd:q.fd?1:0,uid:q.uid,n:q.n||"?",id:q.gid||"",av:q.av||"👤",g:q.g||"",lv:q.lv||1,pop:String(q.pop||"0"),bio:q.bio||"",role:q.uid===f.leader?"lider":(q.role==="yardimci"||q.role==="admin"?q.role:""),wk:q.wk||0,wkk:q.wkk||"",tot:q.don||0,gp:q.gp||0,at:q.at||0});f.pop+=q.gp||0;f.coins+=q.don||0});
  Object.values(by).forEach(f=>famOrder(f));FAMC=by;
  const mine=PL.find(q=>q.uid===U());
  if(S.fam){const g=by[S.fam.id];if(g&&g.mem.some(m=>m.uid===U())){const ks=new Set(CH.map(lk));g.log=famTrim(CH.concat((S.fam.log||[]).filter(x=>!x._id&&!ks.has(lk(x)))).sort((a,b)=>a.at-b.at));S.fam=g}else if(mine&&!pending&&mine.fid!==S.fam.id){S.fam=null;T("Aileden çıkarıldın")}}
  else if(mine&&mine.fid&&by[mine.fid]&&!pending){S.fam=by[mine.fid];S.fam.log=famTrim(CH);T("Aileye katıldın 🎉")}
- const want=S.fam?S.fam.id:"";if(want!==chFid&&DBX){chFid=want;if(chU){chU();chU=null}CH=[];if(want)chU=DBX.collection("fams/"+want+"/chat").orderBy("at","desc").limit(500).onSnapshot(s=>{CH=s.docs.map(d=>Object.assign({_id:d.id},d.data())).sort((a,b)=>a.at-b.at);rebuild()},()=>{})}
+ const want=S.fam?S.fam.id:"";if(want!==chFid&&DBX){chFid=want;if(chU){chU();chU=null}CH=[];if(want)chU=DBX.collection("fams/"+want+"/chat").orderBy("at","desc").limit(500).onSnapshot(s=>{CH=s.docs.map(d=>Object.assign({_id:d.id},d.data())).sort((a,b)=>a.at-b.at);try{famGiftScan()}catch(e){}rebuild()},()=>{})}
  if(!quiet)ui()}
 function ui(){try{window.kpgRefresh&&kpgRefresh();if(scr==="fl")flRender();else if(scr==="ff"&&ft!==4)ffRender();else if(scr==="ff")fillReqs();else if(scr==="fm")fmRender();else if(scr==="main"&&cur==="msg")msg();else if(scr==="pf")pfLive()}catch(e){}}
 function pdoc(m,fid){const mine=PL.find(q=>q.uid===U())||{};return{fd:fndOn()?1:0,gid:String(S.id),n:S.nick||"",av:S.av||"",pic:S.pic||"",g:S.g||"",lv:lvInfo().l,pop:String(popBig(S.pop)),bio:bioBad(S.bio)?"":(S.bio||""),fid:fid||"",
@@ -4031,6 +4032,7 @@ function openDm(g){
    if(m.k==="inv"){b.classList.add("inv");
     b.append(mk("div","t81it","🎙 "+(mine?"Oda daveti gönderdin":nameOf(m.f)+" seni odasına davet etti")),mk("div","t81ir",(m.lk?"🔒 ":"")+(m.rn||m.rid)));
     if(!mine){const j=mk("button","t81jn","Katıl");j.onclick=()=>{close();joinRoom(m.rid,{pv:m.pv,from:m.f})};b.appendChild(j)}}
+   else if(m.gf&&GMAP[m.gf.g]&&typeof giftCard==="function"){b.classList.add("t81gc");const gd=GMAP[m.gf.g],nn=Math.max(1,m.gf.n|0);b.appendChild(giftCard({g:gd,n:nn,to:mine?nameOf(g):S.nick,from:m.gf.fn||(mine?S.nick:nameOf(g)),av:m.gf.av||"👤",r:m.gf.r,p:Math.floor(gd.p*nn/5)}))}
    else b.appendChild(mk("span","",m.t||""));
    b.appendChild(mk("small","",(m._err?"⚠ gönderilemedi · ":"")+(typeof hm==="function"?hm(m.at):"")));if(m._err)b.style.opacity=".7";lg.appendChild(b)});
   lg.scrollTop=lg.scrollHeight;
