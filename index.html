@@ -5531,4 +5531,140 @@ setInterval(watch,500);
   last=n;msg("Çıkmak için tekrar geri bas");return true};
 })();
 </script>
+<script id="delmgrjs">
+/* ===== Kurucu: oda ve aile kalıcı silme (Güvenlik Merkezi > Oda ve aile silme) ===== */
+(function(){
+"use strict";
+const g=x=>String(x==null?"":x);
+const D=()=>firebase.database();
+const key=x=>g(x).replace(/[.$#\[\]\/]/g,"_");
+const h=(t,c,x)=>{const e=document.createElement(t);if(c)e.style.cssText=c;if(x!=null)e.textContent=x;return e};
+const val=async p=>{try{return(await D().ref(p).get()).val()}catch(e){return null}};
+function toast(t){const d=h("div","",t);d.className="toast";d.style.whiteSpace="pre-line";d.style.zIndex="2147483647";document.body.appendChild(d);setTimeout(()=>d.remove(),4000)}
+
+let TAB=0,Q="",ROOMS=[],FAMS=[],PL=[],OV=null,LST=null,BUSY=false;
+
+async function players(){
+ let L=[];try{L=(typeof MP!=="undefined"&&MP&&MP.PL)||[]}catch(e){}
+ if(L.length)return L;
+ const o=(await val("players"))||{};
+ return Object.keys(o).filter(k=>o[k]&&typeof o[k]==="object").map(k=>Object.assign({uid:k},o[k]))}
+
+function confirmBox(text,label){return new Promise(res=>{
+ const ov=h("div","position:fixed;inset:0;z-index:2147483400;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:20px");
+ const bx=h("div","background:#fff;border-radius:20px;padding:20px;width:100%;max-width:340px;color:#1d1b2e;font-family:inherit;max-height:90vh;overflow:auto");
+ bx.appendChild(h("div","font-size:17px;font-weight:800;margin-bottom:8px","🗑 Kalıcı silme"));
+ bx.appendChild(h("div","font-size:14px;line-height:1.5;color:#3b3852;white-space:pre-line;margin-bottom:14px",text));
+ const bar=h("div","display:flex;gap:8px");
+ const cn=h("button","flex:1;border:0;border-radius:12px;padding:11px;font-size:15px;font-weight:700;background:#e6e1fa;color:#1d1b2e;cursor:pointer","Vazgeç");
+ const ok=h("button","flex:1;border:0;border-radius:12px;padding:11px;font-size:15px;font-weight:700;background:#e5484d;color:#fff;cursor:pointer",label||"Sil");
+ cn.onclick=()=>{ov.remove();res(false)};ok.onclick=()=>{ov.remove();res(true)};
+ bar.append(cn,ok);bx.appendChild(bar);ov.appendChild(bx);document.body.appendChild(ov)})}
+
+/* önce tek seferde (hepsi ya da hiçbiri); olmazsa tek tek dene, silinemeyenleri bildir */
+async function run(up){
+ const bad=[];
+ try{await D().ref().update(up);return bad}catch(e){}
+ for(const p of Object.keys(up)){try{await D().ref(p).set(up[p])}catch(e){bad.push(p)}}
+ return bad}
+
+const isOwnRoom=r=>{try{return g(r.g)===g(S.id)||g(r.id)===g(S.rid)}catch(e){return false}};
+
+async function delRoom(r){
+ const rid=g(r.id),own=isOwnRoom(r),nm=g(r.name||("Oda "+rid)).slice(0,30);
+ const warn=own?"\n\n⚠️ Bu senin kendi odan. Silince Premium oda hakkın da kapanır; odanı yeniden açmak için Premium'u tekrar almak gerekir.":"";
+ if(!await confirmBox("“"+nm+"” ("+rid+") sohbet odası kalıcı olarak silinsin?\nOda kaydı, erişim, ses ve sohbet verileri silinir. Bu işlem geri alınamaz."+warn,"Sil"))return false;
+ if(!(window.t81PwGate&&await window.t81PwGate("“"+nm+"” ("+rid+") odası kalıcı olarak silinecek.","Kalıcı sil")))return false;
+ try{if(typeof IN!=="undefined"&&IN&&typeof RM!=="undefined"&&RM&&g(RM.id)===rid&&typeof exitRoom==="function")exitRoom()}catch(e){}
+ const up={};["rooms","roomsecret","roomaccess","rv","roomcv"].forEach(p=>{up[p+"/"+rid]=null});
+ const bad=await run(up);
+ if(bad.indexOf("rooms/"+rid)>=0){toast("⚠️ Oda silinemedi (Firebase kuralları izin vermedi).");return false}
+ if(own){try{S.prem=0;["rk","rw","rt"].forEach(k=>{if(S[k])delete S[k][rid]});save()}catch(e){}}
+ try{const m=typeof window.t81Rooms==="function"?window.t81Rooms():null;if(m)delete m[rid]}catch(e){}
+ toast("✅ Oda silindi"+(bad.length?"\n⚠️ "+bad.length+" yardımcı kayıt silinemedi: "+bad.slice(0,3).join(", "):""));
+ return true}
+
+async function delFam(f,mem){
+ const fid=g(f.id),nm=g(f.name||"Aile").slice(0,30);
+ if(!await confirmBox("“"+nm+"” ailesi ("+mem.length+" üye) kalıcı olarak silinsin?\nÜyelerin aile ve rol bağı kaldırılır; aile sohbeti ve bekleyen katılma istekleri silinir. Üyelerin kendi odalarına dokunulmaz. Bu işlem geri alınamaz.","Sil"))return false;
+ if(!(window.t81PwGate&&await window.t81PwGate("“"+nm+"” ailesi kalıcı olarak silinecek.","Kalıcı sil")))return false;
+ const up={};
+ mem.forEach(q=>{const k=key(q.uid);
+  up["players/"+k+"/fid"]="";up["players/"+k+"/role"]="";up["players/"+k+"/don"]=0;up["players/"+k+"/gp"]=0;up["players/"+k+"/wk"]=0;up["players/"+k+"/wkk"]="";up["players/"+k+"/at"]=0});
+ const jr=(await val("joinreqs"))||{};
+ Object.keys(jr).forEach(k=>{if(jr[k]&&g(jr[k].fid)===fid)up["joinreqs/"+k]=null});
+ up["fams/"+key(fid)]=null;up["fams_"+key(fid)+"_chat"]=null;
+ const bad=await run(up);
+ if(bad.indexOf("fams/"+key(fid))>=0){toast("⚠️ Aile silinemedi (Firebase kuralları izin vermedi).");return false}
+ try{if(S.fam&&g(S.fam.id)===fid){S.fam=null;if(S.room&&S.room.tag==="Aile Odası")S.room.tag="Sohbet";save()}}catch(e){}
+ toast("✅ Aile silindi"+(bad.length?"\n⚠️ "+bad.length+" kayıt güncellenemedi: "+bad.slice(0,3).join(", "):""));
+ return true}
+
+async function load(){
+ if(LST)LST.replaceChildren(h("div","padding:30px;text-align:center;color:#7a7794;font-size:14px","Yükleniyor…"));
+ const [rr,ff]=await Promise.all([val("rooms"),val("fams")]);
+ PL=await players();
+ ROOMS=Object.keys(rr||{}).map(k=>rr[k]).filter(d=>d&&typeof d==="object"&&/^Q\d{6}$/.test(g(d.id))).sort((a,b)=>(b.at||0)-(a.at||0));
+ FAMS=Object.keys(ff||{}).map(k=>Object.assign({},ff[k],{id:g((ff[k]&&ff[k].id)||k)})).filter(d=>d&&typeof d==="object"&&d.id);
+ draw()}
+
+function btn(label,cb){const b=h("button","flex:none;border:0;border-radius:10px;padding:9px 12px;font-size:13px;font-weight:700;background:#e5484d;color:#fff;cursor:pointer",label);
+ b.onclick=async()=>{if(BUSY)return;BUSY=true;b.disabled=true;try{const ok=await cb();if(ok)await load()}catch(e){toast("İşlem yapılamadı: "+((e&&e.message)||""))}finally{BUSY=false;b.disabled=false}};return b}
+
+function card(av,title,sub,b){
+ const c=h("div","display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:10px 12px;margin-bottom:8px;box-shadow:0 1px 4px rgba(0,0,0,.06)");
+ const a=h("div","flex:none;width:40px;height:40px;border-radius:50%;background:#efeafd;display:flex;align-items:center;justify-content:center;font-size:20px;overflow:hidden",g(av).slice(0,4));
+ const t=h("div","flex:1;min-width:0");
+ t.append(h("div","font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis",title),h("div","font-size:12px;color:#7a7794;margin-top:2px;overflow-wrap:anywhere",sub));
+ c.append(a,t,b);return c}
+
+function draw(){
+ if(!LST)return;
+ const q=Q.trim().toLowerCase(),out=document.createDocumentFragment();
+ const tabs=OV.querySelector("[data-tabs]");
+ if(tabs){tabs.children[0].textContent="Odalar ("+ROOMS.length+")";tabs.children[1].textContent="Aileler ("+FAMS.length+")";
+  [0,1].forEach(i=>{const on=TAB===i;tabs.children[i].style.background=on?"#7c4dff":"#e6e1fa";tabs.children[i].style.color=on?"#fff":"#1d1b2e"})}
+ if(TAB===0){
+  const L=ROOMS.filter(r=>!q||(g(r.name)+" "+r.id+" "+g(r.n)+" "+g(r.tag)).toLowerCase().indexOf(q)>=0);
+  if(!L.length)out.appendChild(h("div","padding:30px;text-align:center;color:#7a7794;font-size:14px","Oda yok"));
+  L.forEach(r=>{const own=isOwnRoom(r),pq=PL.find(x=>g(x.gid)===g(r.g)),on=g(r.n||(pq&&pq.n)||"?");
+   out.appendChild(card(r.av||"👤",(r.lk?"🔒 ":"")+g(r.name||("Oda "+r.id)).slice(0,24)+(own?" (senin odan)":""),
+    g(r.tag||"Sohbet")+" · "+r.id+" · "+on+(r.tmp?" · geçici":""),btn("🗑 Sil",()=>delRoom(r))))})
+ }else{
+  const L=FAMS.map(f=>({f:f,mem:PL.filter(x=>g(x.fid)===g(f.id))})).filter(x=>!q||(g(x.f.name)+" "+x.f.id).toLowerCase().indexOf(q)>=0).sort((a,b)=>b.mem.length-a.mem.length);
+  if(!L.length)out.appendChild(h("div","padding:30px;text-align:center;color:#7a7794;font-size:14px","Aile yok"));
+  L.forEach(({f,mem})=>{const ld=PL.find(x=>g(x.uid)===g(f.leader)||g(x.gid)===g(f.leader));
+   out.appendChild(card("👪",g(f.name||"Aile").slice(0,24),"ID "+f.id+" · 👑 "+g((ld&&ld.n)||"?")+" · "+mem.length+" üye",btn("🗑 Sil",()=>delFam(f,mem))))})
+ }
+ LST.replaceChildren(out)}
+
+function closeMgr(){if(OV){OV.remove();OV=null;LST=null}}
+
+function openMgr(){
+ if(!window.AP_ADMIN){toast("Kurucu yetkisi doğrulanamadı");return}
+ if(OV)return;
+ OV=h("div","position:fixed;inset:0;z-index:2147483200;background:#f6f4fd;color:#1d1b2e;font-family:inherit;display:flex;flex-direction:column");OV.id="t81dm";
+ const top=h("div","display:flex;align-items:center;gap:8px;padding:14px 14px 8px");
+ const x=h("button","border:0;background:none;font-size:26px;line-height:1;padding:0 6px;cursor:pointer;color:#1d1b2e","‹");x.onclick=closeMgr;
+ const ti=h("div","flex:1;font-size:18px;font-weight:800","🗑 Oda ve aile silme");
+ const rf=h("button","border:0;border-radius:10px;padding:8px 12px;font-size:13px;font-weight:700;background:#e6e1fa;color:#1d1b2e;cursor:pointer","Yenile");rf.onclick=()=>load();
+ top.append(x,ti,rf);
+ const tabs=h("div","display:flex;gap:8px;padding:4px 14px 8px");tabs.setAttribute("data-tabs","1");
+ ["Odalar","Aileler"].forEach((t,i)=>{const b=h("button","flex:1;border:0;border-radius:12px;padding:10px;font-size:14px;font-weight:700;cursor:pointer",t);b.onclick=()=>{TAB=i;draw()};tabs.appendChild(b)});
+ const inp=h("input","margin:0 14px 8px;box-sizing:border-box;border:1px solid #d6d0f0;border-radius:12px;padding:11px 12px;font-size:15px;background:#fff;color:#1d1b2e");
+ inp.placeholder="Ara: ad, ID, sahip…";inp.value=Q;inp.oninput=()=>{Q=inp.value;draw()};
+ LST=h("div","flex:1;overflow:auto;padding:4px 14px 24px");
+ OV.append(top,tabs,inp,LST);document.body.appendChild(OV);load()}
+
+/* Güvenlik Merkezi ekranına satır ekle (yalnızca kurucu o ekrana girebilir) */
+setInterval(()=>{try{
+ const bx=document.querySelector("#sec .ml");
+ if(!bx||document.getElementById("t81dm-row"))return;
+ const r=document.createElement("div"),e=document.createElement("em"),b=document.createElement("b"),u=document.createElement("u");
+ r.id="t81dm-row";e.textContent="🗑";b.textContent="Oda ve aile silme";r.append(e,b,u);r.onclick=openMgr;bx.appendChild(r)}catch(e){}},1000);
+
+/* donanım geri tuşu */
+{const _tb=window.trBack;window.trBack=function(){if(OV){closeMgr();return true}return _tb?_tb.apply(this,arguments):false}}
+})();
+</script>
 </body></html>
