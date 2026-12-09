@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="t81-build" content="2026-12-09-d"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Türkiye 81 İl</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#f4f1ff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#15131f" media="(prefers-color-scheme: dark)"><meta name="mobile-web-app-capable" content="yes">
+<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="t81-build" content="2026-12-10-a"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Türkiye 81 İl</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#f4f1ff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#15131f" media="(prefers-color-scheme: dark)"><meta name="mobile-web-app-capable" content="yes">
 <script>/* Yenilemeden sonra alt menünün kaymasını önler: yüksekliği gerçek görünür alana göre sabitler */
 (function(){var de=document.documentElement,last=0;try{if(history.scrollRestoration)history.scrollRestoration="manual"}catch(e){}
 function fit(){try{var a=document.activeElement;if(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"||a.isContentEditable))return;
@@ -710,9 +710,8 @@ html,body{overscroll-behavior:none;overflow:hidden;background:var(--bg)}
 <script>
 /* Firebase Realtime Database köprüsü: oyunun çok oyunculu katmanının beklediği doc/collection arayüzünü sağlar */
 try{if(window.firebase&&!firebase.apps.length)firebase.initializeApp({apiKey:"AIzaSyDEcHu_awJ4E0749qGi7vXzLHM4gwiNTQg",authDomain:"turkiye81-bf858.firebaseapp.com",databaseURL:"https://turkiye81-bf858-default-rtdb.europe-west1.firebasedatabase.app",projectId:"turkiye81-bf858",storageBucket:"turkiye81-bf858.firebasestorage.app",messagingSenderId:"977173752226",appId:"1:977173752226:web:9bf45d9d4f982d09906afb"})}catch(e){}
-/* App Check: sessiz etkinleştirme */
-(function(){const go=function(){try{if(window.firebase&&firebase.appCheck&&firebase.apps.length){firebase.appCheck().activate(new firebase.appCheck.ReCaptchaEnterpriseProvider("6LfVhkMuAAAAACdNcTZsXXZiTdcVnzuEkivctLqk"),true)}}catch(e){console.warn("AppCheck:",e&&e.message)}};
-if(document.body)go();else document.addEventListener("DOMContentLoaded",go)})();
+/* App Check: Dolandırıcılık Savunması (reCAPTCHA Enterprise) site anahtarı, herkese açık anahtardır */
+try{if(window.firebase&&firebase.appCheck&&firebase.apps.length)firebase.appCheck().activate(new firebase.appCheck.ReCaptchaEnterpriseProvider("6LfVhkMuAAAAACdNcTZsXXZiTdcVnzuEkivctLqk"),true)}catch(e){}
 window.fbMP=function(){
  if(!window.firebase||!firebase.database)return null;
  const cfg={apiKey:"AIzaSyDEcHu_awJ4E0749qGi7vXzLHM4gwiNTQg",authDomain:"turkiye81-bf858.firebaseapp.com",databaseURL:"https://turkiye81-bf858-default-rtdb.europe-west1.firebasedatabase.app",projectId:"turkiye81-bf858",storageBucket:"turkiye81-bf858.firebasestorage.app",messagingSenderId:"977173752226",appId:"1:977173752226:web:9bf45d9d4f982d09906afb"};
@@ -5506,7 +5505,7 @@ vCard=function(u){_vc.apply(this,arguments);
 <script>
 /* Otomatik güncelleme: oyun açıkken veya uygulamaya dönülünce yeni sürüm yayınlandıysa kendiliğinden yenilenir (kullanıcı elle yenilemez) */
 (function(){
- const BUILD="2026-12-08-a";let busy=0,pend=0;
+ const BUILD=((document.querySelector('meta[name="t81-build"]')||{}).content)||"";let busy=0,pend=0;
  async function remote(){
   const r=await fetch(location.pathname+"?_="+Date.now(),{cache:"no-store",headers:{Range:"bytes=0-65535"}});
   if(!r.ok&&r.status!==206)return null;
