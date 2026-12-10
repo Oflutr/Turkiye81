@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="tr"><head>
-<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'"><meta charset="utf-8"><meta name="t81-build" content="2026-12-10-z1"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Türkiye 81 İl</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#f4f1ff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#15131f" media="(prefers-color-scheme: dark)"><meta name="mobile-web-app-capable" content="yes">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'"><meta charset="utf-8"><meta name="t81-build" content="2026-12-10-z2"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Türkiye 81 İl</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#f4f1ff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#15131f" media="(prefers-color-scheme: dark)"><meta name="mobile-web-app-capable" content="yes">
 <script>/* Yenilemeden sonra alt menünün kaymasını önler: yüksekliği gerçek görünür alana göre sabitler */
 (function(){var de=document.documentElement,last=0;try{if(history.scrollRestoration)history.scrollRestoration="manual"}catch(e){}
 function fit(){try{var a=document.activeElement;if(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"||a.isContentEditable))return;
@@ -1454,7 +1454,7 @@ function cloudNow(){try{if(!DB||!UID)return;const fb=!!DB._fb;if(fb&&!hsCan())re
 function cloud(){if(!DB||!UID)return;const n=Date.now();if(dbT){if(n-dbF>=6000)return;clearTimeout(dbT)}else dbF=n;dbT=setTimeout(()=>{dbT=0;cloudNow()},700)}
 const K="ptr1";let S=DEF();
 try{const r=localStorage.getItem(K);if(r)S=clean(JSON.parse(r))}catch(e){}
-let once=0;window.addEventListener("error",()=>{if(once++)return;try{info("⚠️ Hata","Bir şeyler ters gitti. Sayfayı yenilersen düzelir.")}catch(e){}});
+let once=0,leaving=0;window.addEventListener("pagehide",()=>{leaving=1});window.addEventListener("beforeunload",()=>{leaving=1});window.addEventListener("error",ev=>{try{console.warn("t81 hata:",ev&&ev.message,ev&&ev.filename,ev&&ev.lineno)}catch(x){}if(leaving||!ev||!ev.error)return;if(once++)return;try{info("⚠️ Hata","Bir şeyler ters gitti. Sayfayı yenilersen düzelir.")}catch(e){}});
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S));if(S.acc)localStorage.setItem(K+"ts:"+S.acc,String(Date.now()))}catch(e){}cloud();try{window.t81Pd&&window.t81Pd()}catch(e){}},$=id=>document.getElementById(id),rnd=n=>Math.floor(Math.random()*n);
 /* ===== Hesap yedeği (Firebase): ilerleme Google hesabına bağlı sunucuda tutulur.
    Telefon verisi silinse bile aynı Google hesabıyla girince geri yüklenir. Yol: hesap/<uid>/p (hesap), hesap/<uid>/s (Kaydet/Yükle).
@@ -5528,7 +5528,7 @@ vCard=function(u){_vc.apply(this,arguments);
 <script>
 /* Otomatik güncelleme: oyun açıkken veya uygulamaya dönülünce yeni sürüm yayınlandıysa kendiliğinden yenilenir (kullanıcı elle yenilemez) */
 (function(){
- const BUILD="2026-12-08-a";let busy=0,pend=0;
+ const BUILD=(function(){try{return document.querySelector('meta[name="t81-build"]').content}catch(e){return""}})();let busy=0,pend=0;
  async function remote(){
   const r=await fetch(location.pathname+"?_="+Date.now(),{cache:"no-store",headers:{Range:"bytes=0-65535"}});
   if(!r.ok&&r.status!==206)return null;
@@ -5546,12 +5546,12 @@ vCard=function(u){_vc.apply(this,arguments);
   if(!pend||!safe())return;
   let last=0;try{last=+sessionStorage.getItem("t81rl")||0}catch(e){}
   if(Date.now()-last<120000)return;
-  pend=0;try{sessionStorage.setItem("t81rl",String(Date.now()))}catch(e){}
+  try{sessionStorage.setItem("t81rv",String(pend))}catch(e){}pend=0;try{sessionStorage.setItem("t81rl",String(Date.now()))}catch(e){}
   try{save()}catch(e){}
   setTimeout(()=>location.reload(),1600)}
  async function chk(){
   if(busy)return;busy=1;
-  try{const v=await remote();if(v&&v!==BUILD)pend=1}catch(e){}
+  try{const v=await remote();let tried="";try{tried=sessionStorage.getItem("t81rv")||""}catch(e){}if(BUILD&&v&&v!==BUILD&&v!==tried)pend=v}catch(e){}
   busy=0;go()}
  setTimeout(chk,4000);
  setInterval(chk,120000);
