@@ -1268,7 +1268,7 @@ const rLvOf=e=>{let l=1;for(let i=1;i<RLV.length;i++)if(e>=RLV[i])l=i+1;return l
 function cleanRoom(r){const d={tag:"Sohbet",name:"",cover:"",ann:"",op:1,np:1,admins:[],lvl:1,exp:0,sp:0,tm:0,fan:0,day:{d:"",st:0,gf:0}};if(!r||typeof r!=="object"||Array.isArray(r))return d;const t=(v,n)=>typeof v==="string"?v.slice(0,n):"";
  d.name=t(r.name,20).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e]/g,"").replace(/\s+/g," ").trim();
  d.ann=t(r.ann,300).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u200b-\u200f\u202a-\u202e]/g,"");
- d.cover=typeof r.cover==="string"&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]{20,40000}$/.test(r.cover)?r.cover:"";
+ d.cover=typeof r.cover==="string"&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]{20,92000}$/.test(r.cover)?r.cover:"";
  d.op=r.op?1:0;d.np=r.np?1:0;d.pw=(typeof r.pw==="string"&&/^[0-9a-f]{64}$/.test(r.pw))?r.pw:"";d.lk=(r.lk&&d.pw)?1:0;d.tag=["Arkadaşlar","Müzik","Oyun","Sohbet","Aile Odası"].includes(r.tag)?r.tag:"Sohbet";d.exp=Math.floor(num(r.exp,0));d.sp=Math.floor(num(r.sp,0));d.fan=Math.floor(num(r.fan,0));d.lvl=rLvOf(d.exp);d.tm=Math.min(4,Math.floor(num(r.tm,0)));d.day=(r.day&&typeof r.day==="object"&&/^\d{4}-\d{2}-\d{2}$/.test(r.day.d))?{d:r.day.d,st:Math.floor(num(r.day.st,0)),gf:Math.floor(num(r.day.gf,0))}:{d:"",st:0,gf:0};if(Array.isArray(r.admins))d.admins=r.admins.filter(u=>u&&typeof u.n==="string").slice(0,10).map(u=>({n:u.n.slice(0,14),av:typeof u.av==="string"?u.av.slice(0,12):"👤",id:/^\d{9}$/.test(String(u.id))?String(u.id):"",at:num(u.at,0)}));return d}
 const POPMAX=BigInt("999999999999999999");
 function popBig(v){let b=BigInt(0);if(typeof v==="string"&&/^\d{1,30}$/.test(v))b=BigInt(v);else if(Number.isFinite(v)&&v>0)b=BigInt(Math.floor(v));return b>POPMAX?POPMAX:b}
@@ -1625,9 +1625,9 @@ function openCover(){const d=el("div"),a=el("button","btn pri","📷 Galeriden s
  if(S.room.cover){const r=el("button","btn","Kaldır");r.onclick=()=>{S.room.cover="";save();$("esheet").hidden=true;if(scr==="rset")renderRSet();sysm(actor()+" oda kapak fotoğrafını kaldırdı")};d.appendChild(r)}openE("Oda Kapak Fotoğrafı",d,null)}
 $("rcvf").onchange=function(){const f=this.files&&this.files[0];if(!f)return;if(!/^image\//.test(f.type)||f.size>20e6){info("Fotoğraf","Lütfen en fazla 20 MB'lık bir fotoğraf seç.");return}
  const u=URL.createObjectURL(f),im=new Image();
- im.onload=()=>{try{const c=document.createElement("canvas"),n=160;c.width=c.height=n;const x=c.getContext("2d"),m=Math.min(im.width,im.height),sx=(im.width-m)/2,sy=(im.height-m)/2;x.fillStyle="#111";x.fillRect(0,0,n,n);x.drawImage(im,sx,sy,m,m,0,0,n,n);
-  let q=.72,d=c.toDataURL("image/jpeg",q);while(d.length>38000&&q>.3){q-=.1;d=c.toDataURL("image/jpeg",q)}URL.revokeObjectURL(u);
-  if(!/^data:image\/jpeg;base64,/.test(d)||d.length>38000)throw 0;S.room.cover=d;save();if(scr==="rset")renderRSet();sysm(actor()+" oda kapak fotoğrafını değiştirdi")}catch(e){info("Fotoğraf","Bu fotoğraf kullanılamadı.")}};
+ im.onload=()=>{try{const c=document.createElement("canvas"),n=Math.max(160,Math.min(560,im.width,im.height));c.width=c.height=n;const x=c.getContext("2d");x.imageSmoothingEnabled=true;x.imageSmoothingQuality="high",m=Math.min(im.width,im.height),sx=(im.width-m)/2,sy=(im.height-m)/2;x.fillStyle="#111";x.fillRect(0,0,n,n);x.drawImage(im,sx,sy,m,m,0,0,n,n);
+  let q=.9,d=c.toDataURL("image/jpeg",q);while(d.length>90000&&q>.3){q-=.08;d=c.toDataURL("image/jpeg",q)}URL.revokeObjectURL(u);
+  if(!/^data:image\/jpeg;base64,/.test(d)||d.length>90000)throw 0;S.room.cover=d;save();if(scr==="rset")renderRSet();sysm(actor()+" oda kapak fotoğrafını değiştirdi")}catch(e){info("Fotoğraf","Bu fotoğraf kullanılamadı.")}};
  im.onerror=()=>{URL.revokeObjectURL(u);info("Fotoğraf","Bu fotoğraf açılamadı.")};im.src=u};
 function renderRSet(){const b=$("rsb2");b.textContent="";const own=!!RM.owner,rc=curCfg();let x;const rn=()=>own&&!RM.temp?rname():RM.name;const g=()=>{const d=el("div","eg gp");b.appendChild(d);return d};
  x=g();x.classList.remove("gp");
@@ -1799,9 +1799,7 @@ const tg=k=>{const a=S[k],x=a.indexOf(RM.id);
 
 $("rmore").onclick=openRoomMenu;
 $("rgrid").onclick=openTools;$("rcnt").onclick=openOnline;$("rtop").onclick=openRank;
-const STK=[["Piyango","slot"],["Taş-Kağıt-Makas","rps"],["Zar","dice"],["Tezahürat yap","cheerm"],["Bozuk para at","coin"],["El Salla","wave"],
-["Teşekkürler","thanks"],["Sevinç Gözyaşları","laugh"],["Tezahürat","cheer"],["Öp","kiss"],["Seni seviyorum aşkım","love"],["DJ","dj"],
-["Eğil","calm"],["Karışık","conf"],["Dil çıkar","tongue"],["Şaşkın","shock"],["Ağla","cry"],["Sinirli","angry"]];
+const STK=[["Piyango","slot"],["Taş-Kağıt-Makas","rps"],["Zar","dice"],["Tezahürat yap","cheerm"],["Bozuk para at","coin"]];
 function stkTarget(){const m=document.querySelector("#room .rs1.me i");if(m)return m;return RM&&RM.owner?$("rav"):null}
 /* kendi maskotumuz: tamamen kodla (SVG) */
 function mskSvg(k,still){
@@ -1837,7 +1835,7 @@ angry:[EO+P("M220 380L390 450M790 410L620 480",0,N,30),MF,H(30,124,"shk")+H(130,
 const m=M[k]||M.calm,K=(n,f,t,o)=>`.${n.split(" ")[0]}{animation:${n} ${t}s ease-in-out infinite;${o||""}}@keyframes ${n}{${f}}`,
 C=K("sway","50%{transform:rotate(5deg)}0%,100%{transform:rotate(-5deg)}",1,"transform-origin:80px 145px")+K("bob","50%{transform:translateY(-6px)}",.6)+K("hop","40%{transform:translateY(-12px)}",.6)+K("breath","50%{transform:scale(1.03,.96)}",1.5,"transform-origin:80px 145px")+K("shk","25%{transform:translateX(-3px)}75%{transform:translateX(3px)}",.22)+K("idle","50%{transform:translateY(-4px)}",1)+K("wav","0%,100%{transform:translate(-4px,2px) rotate(-25deg)}50%{transform:translate(6px,-5px) rotate(25deg)}",.5)+K("tap","50%{transform:translateY(-9px)}",.4)+K("blow","0%,30%{transform:translate(-18px,-4px)}60%,100%{transform:translate(32px,-22px)}",1)+K("pop","0%,100%{opacity:.3;transform:translateY(3px)}50%{opacity:1;transform:translateY(-3px)}",.8)+K("rise","0%{opacity:0;transform:translateY(14px)}35%{opacity:1}100%{opacity:0;transform:translateY(-24px)}",1.4)+K("fall","0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(36px)}",.7)+".d{animation-delay:-.3s}.e{animation-delay:-.8s}";
 return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160"><style>${still?"":C}</style><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5adcff"/><stop offset=".4" stop-color="#30baf1"/><stop offset="1" stop-color="#148fdb"/></linearGradient><radialGradient id="l"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><g class="${m[3]}"><g transform="translate(10.9 36) scale(.135)">${P("M512 169C245 169 38 440 38 725C38 805 80 855 150 855H874C944 855 986 805 986 725C986 440 779 169 512 169Z","url(#g)")}<ellipse cx="320" cy="320" rx="210" ry="150" fill="url(#l)"/>${m[0]+m[1]}</g></g>${m[2]}${m[4]||""}</svg>`}
-let EMD=null;function emd(){if(!EMD){try{EMD=JSON.parse(document.getElementById("emdata").textContent);"wave thanks laugh cheer kiss love dj calm conf tongue shock cry angry".split(" ").forEach(k=>{if(EMD[k]){const u=s=>"data:image/svg+xml;charset=utf-8,"+encodeURIComponent(mskSvg(k,s));EMD[k].c=u();EMD[k].i=u(1)}})}catch(e){EMD={}}}return EMD}
+let EMD=null;function emd(){if(!EMD){try{EMD=JSON.parse(document.getElementById("emdata").textContent);"wave thanks laugh cheer kiss love dj calm conf tongue shock cry angry".split(" ").forEach(k=>{delete EMD[k]})}catch(e){EMD={}}}return EMD}
 /* her emote videodaki gerçek süresi kadar oynar, sonra kaybolur */
 /* her oynatmada yeni blob adresi: aynı emote'a tekrar basınca animasyon baştan başlar */
 function emUrl(d){if(!d.b){if(d.c.indexOf("data:image/svg")===0)d.b=new Blob([decodeURIComponent(d.c.slice(d.c.indexOf(",")+1))],{type:"image/svg+xml"});else if(d.c.indexOf("data:")===0){const bin=atob(d.c.split(",")[1]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);d.b=new Blob([u],{type:"image/webp"})}else{if(!d.l){d.l=1;fetch(d.c).then(r=>r.blob()).then(x=>{d.b=x}).catch(()=>{d.l=0})}return d.c+"?"+Date.now()}}return URL.createObjectURL(d.b)}
