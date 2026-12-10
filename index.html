@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="tr"><head>
-<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'"><meta charset="utf-8"><meta name="t81-build" content="2026-12-08-a"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Türkiye 81 İl</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#f4f1ff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#15131f" media="(prefers-color-scheme: dark)"><meta name="mobile-web-app-capable" content="yes">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'"><meta charset="utf-8"><meta name="t81-build" content="2026-12-10-z1"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Türkiye 81 İl</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#f4f1ff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#15131f" media="(prefers-color-scheme: dark)"><meta name="mobile-web-app-capable" content="yes">
 <script>/* Yenilemeden sonra alt menünün kaymasını önler: yüksekliği gerçek görünür alana göre sabitler */
 (function(){var de=document.documentElement,last=0;try{if(history.scrollRestoration)history.scrollRestoration="manual"}catch(e){}
 function fit(){try{var a=document.activeElement;if(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"||a.isContentEditable))return;
@@ -1686,7 +1686,7 @@ function openRoomInfo(){if(!RM)return;const st=roomStats(),b=$("rinb"),own=!!RM.
   b.appendChild(ac)}
  if(PREV)b.appendChild(el("div","ri-note","Bu odaya girmek için en az Level 5 ve 1000 popülerlik değeri (1 ⭐) gerekir. Sende: Lv."+lvInfo().l+" · "+(S.pop||0)+" popülerlik."));
  $("rinfo").hidden=false}
-function previewRoom(r){const keep=RM;RM=r;PREV={keep};openRoomInfo()}
+function previewRoom(){const old=$("lvwarn");if(old)old.remove();const t=el("div","","Bu odaya girmek için en az Level 5 ve 1000 popülerlik değeri (1 ⭐) gerekir. Sende: Lv."+lvInfo().l+" · "+(S.pop||0)+" popülerlik.");t.id="lvwarn";t.style.cssText="position:fixed;left:10%;right:10%;bottom:90px;background:#fff;color:#000;font-size:13px;line-height:1.45;text-align:center;padding:10px 14px;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.3);z-index:2147483647";document.body.appendChild(t);setTimeout(()=>t.remove(),4000)}
 function closeInfo(){$("rinfo").hidden=true;if(PREV){RM=PREV.keep||null;PREV=null}}
 $("rpill").onclick=openRoomInfo;{let _ri="";setInterval(()=>{try{if($("rinfo").hidden||!RM){_ri="";return}const k=JSON.stringify(roomStats());if(_ri&&k!==_ri)openRoomInfo();_ri=k}catch(e){}},2500)}{const bd=document.querySelector("#room .rbdg");if(bd)bd.onclick=e=>{e.stopPropagation();openRoomInfo()}}$("rinfo").onclick=e=>{if(e.target===$("rinfo"))closeInfo()};
 function swipeClose(b,close){let y0=null,dy=0,on=false,sc=null;
@@ -3543,8 +3543,8 @@ async function zrEndRemote(e){
    if((cur.left||0)<=0)w="done";
    else if(n>=(cur.start||0)&&n-(cur.lt||cur.start||n)>=ZR_IDLE)w=has?"idle":"bag";
    if(!w)return;
-   cur.st=2;cur.why=w;cur.bk=Math.max(0,cur.left||0);cur.left=0;cur.ea=n;return cur},undefined,true);
-  if(res&&res.committed){const v=res.snapshot.val();zrMerge(e.rid,e.k,v);zrFinish(e)}
+   cur.st=2;cur.why=w;cur.bk=Math.max(0,cur.left||0);cur.left=0;cur.ea=n;return cur},undefined,false);
+  if(res&&res.committed&&!e.fin&&ENV.includes(e)){const v=res.snapshot.val();zrMerge(e.rid,e.k,v);zrFinish(e)}
  }catch(x){}
  setTimeout(()=>{e.ending=0},2500)}
 function zrFinish(e){
@@ -3969,7 +3969,7 @@ async function joinRoom(rid,opt){opt=opt||{};rid=String(rid||"");
  if(!fbOk()){say("Bağlantı hazır değil, biraz sonra tekrar dene");return}
  let d=null;try{d=(await dbr("rooms/"+rid).get()).val()}catch(e){say("Oda bilgisi alınamadı");return}
  if(!d){say("Oda bulunamadı");return}
- const go=()=>{const r={id:d.id,name:d.name||("Oda "+d.id),owner:0,fid:d.fid||"",av:d.av||"👤",ownerNick:d.n||"",gid:d.g,inv:(opt.pub||opt.pv&&opt.from&&opt.from===d.g)?1:0,pub:opt.pub?1:0,tmp:d.tmp?1:0,exp:Math.max(0,Math.floor(Number(d.exp)||0)),lvl:rLvOf(Math.max(0,Math.floor(Number(d.exp)||0))),
+ const go=()=>{const r={id:d.id,name:d.name||("Oda "+d.id),owner:0,fid:d.fid||"",av:d.av||"👤",ownerNick:d.n||"",gid:d.g,inv:(opt.pv&&opt.from&&opt.from===d.g)?1:0,pub:opt.pub?1:0,tmp:d.tmp?1:0,exp:Math.max(0,Math.floor(Number(d.exp)||0)),lvl:rLvOf(Math.max(0,Math.floor(Number(d.exp)||0))),
    cfg:cleanRoom({tag:d.tag,name:d.name,ann:d.ann,op:d.op,np:d.np,exp:d.exp,sp:d.sp,fan:d.fan,tm:d.tm})};
   r.cfg.lk=d.lk?1:0;
   document.querySelectorAll(".t81o").forEach(x=>x.remove());
