@@ -904,9 +904,10 @@ window.fbMP=function(){
    if(ok)await pwDlg("Yeni silme şifresi","Yeni şifreni belirle (en az 12 karakter).",["Yeni şifre (en az 12 karakter)","Yeni şifre (tekrar)"],"Kaydet",save)}
   window.t81PwRefresh()};
  async function apRender(){
+  const my=apRender.tk=(apRender.tk||0)+1;
   const o=document.getElementById("appnl");if(!o)return;const db=firebase.database();
   let on={};try{on=(await db.ref("onayli").get()).val()||{}}catch(e){}
-  if(!document.getElementById("appnl"))return;
+  if(!document.getElementById("appnl")||my!==apRender.tk)return;
   o.textContent="";
   const top=mk("div","display:flex;align-items:center;gap:10px;margin-bottom:14px");
   const bk=mk("button","border:0;background:#fff;border-radius:50%;width:38px;height:38px;font-size:20px;box-shadow:0 1px 4px rgba(0,0,0,.15);cursor:pointer","←");bk.onclick=()=>o.remove();
@@ -947,7 +948,7 @@ window.fbMP=function(){
   try{pl=(await db.ref("players").get()).val()||{}}catch(e){perr=String(e&&(e.code||e.message)||"?")}
   if(!Object.keys(pl).length&&window.MP&&Array.isArray(MP.PL)){MP.PL.forEach(q=>{if(q&&q.uid){const c=Object.assign({},q);pl[q.uid]=c}})}
   try{g2u=(await db.ref("gid2uid").get()).val()||{}}catch(e){}
-  if(!document.getElementById("appnl"))return;
+  if(!document.getElementById("appnl")||my!==apRender.tk)return;
   const cu=firebase.auth().currentUser,myU=cu?cu.uid:"",myG=(typeof S!=="undefined"&&S&&S.id)?String(S.id):"",myN=(typeof S!=="undefined"&&S&&S.nick)?String(S.nick):"";
   const dups=Object.keys(pl).filter(k=>{const q=pl[k];if(!q||typeof q!=="object")return false;const gid=String(q.gid||k);return k!==myU&&gid!==myG&&((myU&&g2u[gid]===myU)||q.fd||(myN&&q.n===myN))});
   sec("Kopya hesaplar",dups.length);
