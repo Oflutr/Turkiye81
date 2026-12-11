@@ -1625,9 +1625,9 @@ function openCover(){const d=el("div"),a=el("button","btn pri","📷 Galeriden s
  if(S.room.cover){const r=el("button","btn","Kaldır");r.onclick=()=>{S.room.cover="";save();$("esheet").hidden=true;if(scr==="rset")renderRSet();sysm(actor()+" oda kapak fotoğrafını kaldırdı")};d.appendChild(r)}openE("Oda Kapak Fotoğrafı",d,null)}
 $("rcvf").onchange=function(){const f=this.files&&this.files[0];if(!f)return;if(!/^image\//.test(f.type)||f.size>20e6){info("Fotoğraf","Lütfen en fazla 20 MB'lık bir fotoğraf seç.");return}
  const u=URL.createObjectURL(f),im=new Image();
- im.onload=()=>{try{const c=document.createElement("canvas"),n=Math.max(160,Math.min(1080,im.width,im.height));c.width=c.height=n;const x=c.getContext("2d"),m=Math.min(im.width,im.height),sx=(im.width-m)/2,sy=(im.height-m)/2;x.imageSmoothingEnabled=true;x.imageSmoothingQuality="high";x.fillStyle="#111";x.fillRect(0,0,n,n);x.drawImage(im,sx,sy,m,m,0,0,n,n);
-  let q=.92,d=c.toDataURL("image/jpeg",q);while(d.length>380000&&q>.3){q-=.06;d=c.toDataURL("image/jpeg",q)}URL.revokeObjectURL(u);
-  if(!/^data:image\/jpeg;base64,/.test(d)||d.length>380000)throw 0;S.room.cover=d;save();if(scr==="rset")renderRSet();sysm(actor()+" oda kapak fotoğrafını değiştirdi")}catch(e){info("Fotoğraf","Bu fotoğraf kullanılamadı.")}};
+ im.onload=()=>{try{const c=document.createElement("canvas"),n=Math.max(160,Math.min(720,im.width,im.height));c.width=c.height=n;const x=c.getContext("2d"),m=Math.min(im.width,im.height),sx=(im.width-m)/2,sy=(im.height-m)/2;x.imageSmoothingEnabled=true;x.imageSmoothingQuality="high";x.fillStyle="#111";x.fillRect(0,0,n,n);x.drawImage(im,sx,sy,m,m,0,0,n,n);
+  let q=.92,d=c.toDataURL("image/jpeg",q);while(d.length>200000&&q>.3){q-=.06;d=c.toDataURL("image/jpeg",q)}URL.revokeObjectURL(u);
+  if(!/^data:image\/jpeg;base64,/.test(d)||d.length>200000)throw 0;S.room.cover=d;save();if(scr==="rset")renderRSet();sysm(actor()+" oda kapak fotoğrafını değiştirdi")}catch(e){info("Fotoğraf","Bu fotoğraf kullanılamadı.")}};
  im.onerror=()=>{URL.revokeObjectURL(u);info("Fotoğraf","Bu fotoğraf açılamadı.")};im.src=u};
 function renderRSet(){const b=$("rsb2");b.textContent="";const own=!!RM.owner,rc=curCfg();let x;const rn=()=>own&&!RM.temp?rname():RM.name;const g=()=>{const d=el("div","eg gp");b.appendChild(d);return d};
  x=g();x.classList.remove("gp");
