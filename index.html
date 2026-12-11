@@ -1242,7 +1242,7 @@ window.fbMP=function(){
 <div class="s" id="rprem" hidden><div class="top"><button id="rpb">‹</button><h2 style="flex:1;text-align:center;margin-right:30px">Premium Sohbet Odası Aç</h2></div>
 <p class="mut" style="font-size:13px;line-height:1.5;margin:4px 0">“Premium seviye sohbet odaları, normal sohbet odalarına göre oda sahibine odanın yönetimine yardımcı olan daha fazla özellik sunar. Aşağıda detayları bulabilirsiniz:</p>
 <div class="ptabs" id="ptabs"></div><div class="pbox" id="pbox"></div><div class="ptitle" id="ptt"></div><p class="mut pdesc" id="pdd"></p>
-<div style="flex:1"></div><button class="btn pri" id="pbuy">Hemen altın para 🪙 ile açın</button><div class="mut" style="text-align:center;font-size:12px">Gereksinim: en az Level 5 ve 1 ⭐ seviyesi (1000 popülerlik değeri)</div></div>
+<div style="flex:1"></div><button class="btn pri" id="pbuy" style="position:relative;top:-1.5cm">Hemen altın para 🪙 ile açın</button><div class="mut" id="pnote" style="text-align:center;font-size:14px;line-height:1.5;position:relative;top:-1cm">Gereksinim: en az Level 5 ve 1 ⭐ seviyesi (1000 popülerlik değeri)</div></div>
 
 <div class="s" id="rset" hidden><div class="top"><button id="rsback">‹</button><h2 style="flex:1;text-align:center;margin-right:30px">Oda ayarları</h2></div><div id="rsb2"></div></div>
 <div class="s" id="radm" hidden><div class="top"><button id="radback">‹</button><h2 id="radt" style="flex:1;text-align:center">Adminler (0/3)</h2><button id="radadd" style="font-size:16px;color:var(--mut)">Ekle</button></div><div id="radl"></div></div>
@@ -1587,7 +1587,7 @@ $("rsok").onclick=()=>{const v=$("rsin").value.trim().toUpperCase().replace(/^Q/
  if("Q"+v===myRid()){$("rsheet").hidden=true;openRoom()}else $("rserr").textContent="Böyle bir oda yok."};
 function openRoom(r){if(r&&!r.owner&&((r.tag||(r.cfg&&r.cfg.tag))==="Aile Odası")&&!(S.fam&&r.fid===S.fam.id)){info("Aile Odası","Bu oda sadece aile üyelerine açık.");return}if(IN&&RM&&RM.id===(r?r.id:myRid())){show("room");return}PREV=null;
  if(!r&&!S.prem){openPrem();return}
- if(r&&!r.owner){if(!canEnter()&&!r.inv){previewRoom(r);return}}else if(!canCreate()){info("Level yetersiz","Oda açmak için en az Level 3 olmalısın. Şu an: Lv."+lvInfo().l);return}
+ if(r&&!r.owner){if(!canEnter()&&!r.inv){previewRoom(r);return}}else if(!canCreate()){info("Level yetersiz","Oda açmak için en az Level 5 olmalısın. Şu an: Lv."+lvInfo().l);return}
  RM=r||{id:myRid(),name:rname(),own:1,owner:1};$("rinfo").hidden=true;$("rmenu").hidden=true;
  if(!RM.owner){S.recent=[RM.id].concat(S.recent.filter(x=>x!==RM.id)).slice(0,8);save()}
  RS=Array.from({length:9},()=>({lock:false,mute:false,me:false}));mic=false;vol=true;musicStop();
@@ -1660,7 +1660,7 @@ swipeClose($("rinb"),closeInfo);
 const roomLvl=()=>RM&&RM.owner&&!RM.temp?rLvOf(S.room.exp||0):((RM&&RM.lvl)||1);
 const admLimit=()=>RMGR[Math.min(10,Math.max(1,roomLvl()))-1];
 const PREM_PRICE=2500;
-const canCreate=()=>lvInfo().l>=3,canEnter=()=>lvInfo().l>=5&&(S.pop||0)>=1000;
+const canCreate=()=>lvInfo().l>=5,canEnter=()=>lvInfo().l>=5&&(S.pop||0)>=1000;
 let PREV=null;
 function roleOf(){return!RM?"":RM.owner?"owner":(S.joined.includes(RM.id)&&S.rr[RM.id])||""}
 function curAdmins(){return RM.owner?curCfg().admins:(Array.isArray(RM.admins)?RM.admins:[])}
@@ -2232,9 +2232,10 @@ function dmSend(){const v=$("dmin").value.trim();if(!v)return;S.dm=S.dm.concat({
 $("dmok").onclick=dmSend;$("dmin").onkeydown=e=>{if(e.key==="Enter")dmSend()};$("dmback").onclick=goBack;
 $("pmsg").onclick=()=>openScreen("dm");
 /* görevler */
-function openTasks(){const d=el("div");
- [["⭐","Seviye görevi","Her dokunuşta +100.000 EXP",()=>{S.exp=add(S.exp,1e5);toast("+100.000 EXP · Lv."+lvInfo().l)}],
-  ["🪙","Altın görevi","Her dokunuşta +100.000.000 altın",()=>{S.coins=add(S.coins,1e8);toast("+100.000.000 altın")}]].forEach(([ic,t,x,fn])=>{const b=el("button","task"),m=el("div");m.append(el("b","",t),el("span","",x));b.append(el("i","",ic),m,el("em","","Al"));b.onclick=()=>{fn();save();refresh()};d.appendChild(b)});
+function openTasks(){const d=el("div");d.appendChild(el("p","mut","Şu an görev yok."));
+ /* GEÇİCİ TEST: yalnızca doğrulanmış kurucuya görünür. Oyun testi bitince bu bloğu sil. */
+ if(window.AP_ADMIN){[["⭐","Test: +1.000 EXP","Yalnızca kurucu · geçici",()=>{S.exp=add(S.exp,1000);toast("+1.000 EXP · Lv."+lvInfo().l)}],
+  ["🪙","Test: +100.000 altın","Yalnızca kurucu · geçici",()=>{S.coins=add(S.coins,1e5);toast("+100.000 altın")}]].forEach(([ic,t,x,fn])=>{const b=el("button","task"),m=el("div");m.append(el("b","",t),el("span","",x));b.append(el("i","",ic),m,el("em","","Al"));b.onclick=()=>{fn();save();refresh()};d.appendChild(b)})}
  openE("📋 Görevler",d,null);$("ecan").textContent="Kapat"}
 $("bgv").onclick=openTasks;$("lvgo").onclick=openTasks;
 
@@ -3902,7 +3903,7 @@ async function sha(t){
  catch(e){let a=0x811c9dc5,o="";for(let r=0;r<8;r++){for(let i=0;i<t.length;i++){a^=t.charCodeAt(i)+r;a=Math.imul(a,16777619)>>>0}o+=a.toString(16).padStart(8,"0")}return o}}
 
 function createScreen(){
- if(!canCreate()){info("Level yetersiz","Oda açmak için en az Level 3 olmalısın. Şu an: Lv."+lvInfo().l);return}
+ if(!canCreate()){info("Level yetersiz","Oda açmak için en az Level 5 olmalısın. Şu an: Lv."+lvInfo().l);return}
  let tag="Sohbet",lock=false;
  const o=el("div","v4c"),h=el("div","v4h"),x=el("button","","✕"),close=()=>o.remove();x.onclick=close;h.append(x,el("b","","Bir sohbet odası oluşturun"));
  const nm=el("input","v4in");nm.maxLength=20;nm.placeholder="Lütfen oda adını girin";nm.autocomplete="off";
@@ -3936,8 +3937,8 @@ window.t81PremCard=function(){
   let cn=0;{const now=Date.now(),mr=String(myRid());Object.keys(PRES).forEach(g=>{const q=PRES[g];if(q&&String(q.rid)===mr&&now-q.at<150000)cn++});if(on)cn=Math.max(cn,roomStats().on)}
   const sp=el("span","",(S.room.tag||"Sohbet")+" · "+((on||cn>0)?"Çevrimiçi":"Çevrimdışı"));
   {const n=el("em",on?"t81onc":"",String(cn));n.style.cssText="font-style:normal;font-weight:800;margin-left:8px";sp.appendChild(n)}
-  t.append(el("i","","👑 PREMIUM"),el("b","",rname()),sp);c.onclick=()=>openRoom()}
- else{av=el("div","v4av","👑");t.append(el("i","","👑 PREMIUM"),el("b","","Premium Sohbet Odanı aç"),el("span","","Kalıcı odan, seviyesi ve ayarları hep seninle"));c.onclick=openPrem}
+  t.append(el("i","","PREMIUM"),el("b","",rname()),sp);c.onclick=()=>openRoom()}
+ else{av=el("div","v4av");av.appendChild(el("span","vipg","VIP"));t.append(el("i","","PREMIUM"),el("b","","Premium Sohbet Odanı aç"),el("span","","Kalıcı odan, seviyesi ve ayarları hep seninle"));c.onclick=openPrem}
  c.append(av,t,el("div","v4go","›"));return c};
 
 /* ---------- Öneri / Popüler ---------- */
@@ -4062,6 +4063,8 @@ window.t81Refresh=go;
 #p-rooms .v4chips{gap:14px;margin:0 0 6px}#p-rooms .v4chips span{font-size:13px}#p-rooms .v4chips span.on{font-size:16px}
 .v4p{min-height:92px;padding:10px 12px;margin:0 0 8px;border-radius:16px;gap:10px}
 .v4p .v4av,.v4p .cv.v4av{width:60px;height:60px;border-radius:15px;font-size:32px}
+.v4p .v4av .vipg{font-size:26px;font-weight:900;letter-spacing:1px;line-height:1;color:transparent;background:linear-gradient(110deg,#a8761a 0%,#f7d774 22%,#fffbd0 38%,#f2c45a 54%,#b9852a 78%,#f7d774 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;animation:vipsh 2.2s linear infinite;filter:drop-shadow(0 0 4px rgba(255,214,90,.85))}
+@keyframes vipsh{0%{background-position:150% 0}100%{background-position:-100% 0}}
 .v4p::after{width:62px!important;height:46px!important}
 .v4t{gap:4px}.v4t b{font-size:16px}.v4t span{font-size:11.5px}.v4t i{font-size:10px;padding:1px 7px}.v4go{font-size:20px}
 .v4row{gap:10px;padding:6px 10px!important;margin-bottom:6px!important}
