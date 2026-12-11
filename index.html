@@ -1,5 +1,8 @@
 <!DOCTYPE html><html lang="tr"><head>
-<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'"><meta charset="utf-8"><meta name="t81-build" content="2026-12-10-z3"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Türkiye 81 İl</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#f4f1ff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#15131f" media="(prefers-color-scheme: dark)"><meta name="mobile-web-app-capable" content="yes">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'"><meta charset="utf-8"><meta name="t81-build" content="2026-12-11-s1"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Türkiye 81 İl</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#f4f1ff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#15131f" media="(prefers-color-scheme: dark)"><meta name="mobile-web-app-capable" content="yes">
+<script>/* Kurucu her şeyi sıfırladıysa bu cihazdaki eski veriyi de temizle (oyun okumadan önce) */
+try{var rt=localStorage.getItem("t81reset");if(rt){Object.keys(localStorage).forEach(function(k){if(/^(ptr|t81)/.test(k))localStorage.removeItem(k)});localStorage.setItem("t81epoch",rt);sessionStorage.clear()}}catch(e){}
+</script>
 <script>/* Yenilemeden sonra alt menünün kaymasını önler: yüksekliği gerçek görünür alana göre sabitler */
 (function(){var de=document.documentElement,last=0;try{if(history.scrollRestoration)history.scrollRestoration="manual"}catch(e){}
 function fit(){try{var a=document.activeElement;if(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"||a.isContentEditable))return;
@@ -710,6 +713,24 @@ html,body{overscroll-behavior:none;overflow:hidden;background:var(--bg)}
 <script>
 /* Firebase Realtime Database köprüsü: oyunun çok oyunculu katmanının beklediği doc/collection arayüzünü sağlar */
 try{if(window.firebase&&!firebase.apps.length)firebase.initializeApp({apiKey:"AIzaSyDEcHu_awJ4E0749qGi7vXzLHM4gwiNTQg",authDomain:"turkiye81-bf858.firebaseapp.com",databaseURL:"https://turkiye81-bf858-default-rtdb.europe-west1.firebasedatabase.app",projectId:"turkiye81-bf858",storageBucket:"turkiye81-bf858.firebasestorage.app",messagingSenderId:"977173752226",appId:"1:977173752226:web:9bf45d9d4f982d09906afb"})}catch(e){}
+/* ===== Sıfırlama takibi: sunucudaki sifirlama/t yenilenirse cihaz sıfırdan başlar ===== */
+(function(){
+ let done;window.t81Fresh=new Promise(r=>done=r);
+ try{
+  if(!(window.firebase&&firebase.database&&firebase.auth)){done();return}
+  setTimeout(done,8000);
+  firebase.database().ref("sifirlama/t").on("value",s=>{
+   const t=+s.val()||0;let l=0,had=false;
+   try{l=+localStorage.getItem("t81epoch")||0;had=!!JSON.parse(localStorage.getItem("ptr1")||"{}").acc||Object.keys(localStorage).some(k=>/^(ptr1u:|ptr1ts:|ptr1snap:|t81ap:)/.test(k))}catch(e){}
+   if(t<=l){done();return}
+   const A=firebase.auth();
+   const off=A.onAuthStateChanged(u=>{setTimeout(()=>off(),0);
+    if(!u&&!had){try{localStorage.setItem("t81epoch",String(t))}catch(e){}done();return}
+    try{localStorage.setItem("t81reset",String(t))}catch(e){done();return}
+    A.signOut().catch(()=>{}).then(()=>location.reload())})
+  },()=>done());
+ }catch(e){done()}
+})();
 window.fbMP=function(){
  if(!window.firebase||!firebase.database)return null;
  const cfg={apiKey:"AIzaSyDEcHu_awJ4E0749qGi7vXzLHM4gwiNTQg",authDomain:"turkiye81-bf858.firebaseapp.com",databaseURL:"https://turkiye81-bf858-default-rtdb.europe-west1.firebasedatabase.app",projectId:"turkiye81-bf858",storageBucket:"turkiye81-bf858.firebasestorage.app",messagingSenderId:"977173752226",appId:"1:977173752226:web:9bf45d9d4f982d09906afb"};
@@ -802,7 +823,7 @@ window.fbMP=function(){
  /* ===== Silme şifresi (v2): DOĞRULAMA SUNUCUDA. Şifre hiçbir yerde saklanmaz; özet (kurucu_sifre/h) kimse tarafından OKUNAMAZ.
     İstemci özeti şifreden türetir, silme_izin'e yazar; Firebase kuralları eşleşmeyi ve 120 sn süreyi denetler.
     Kurala geçmeyen yazma reddedilir; yani konsoldan ticket taklit etmek veya cihaz hafızasını değiştirmek işe yaramaz. ===== */
- let _tk=0;try{localStorage.removeItem("t81pwl")}catch(e){}
+ let _tk=0,_ph="";try{localStorage.removeItem("t81pwl")}catch(e){}
  window.t81PwTicket=()=>{const ok=_tk&&Date.now()-_tk<90000;_tk=0;return !!ok};
  const _pwHash=async(pw,sh,it)=>{const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveBits"]);return _hx(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:_hb(sh),iterations:it},k,256))};
  const _pwMake=async pw=>{const sh=_hx(crypto.getRandomValues(new Uint8Array(16))),it=600000;return{s:sh,i:it,h:await _pwHash(pw,sh,it),t:Date.now()}};
@@ -824,7 +845,7 @@ window.fbMP=function(){
  /* yerel kilit yalnızca kullanım kolaylığıdır; asıl koruma sunucu kuralı + uzun şifredir */
  async function pwCheck(pub,pw){const l=lockLeft();if(l>0)return "Kilitli. "+Math.ceil(l/60000)+" dk sonra dene";
   if(!pw)return "Şifreyi gir";let h;try{h=await _pwHash(pw,pub.s,pub.i)}catch(e){return "Doğrulanamadı"}
-  try{await pwProof(h);failReset();return null}
+  try{await pwProof(h);_ph=h;failReset();return null}
   catch(e){if(/permission/i.test(String((e&&(e.code||e.message))||"")))return failAdd();return "Bağlantı hatası, tekrar dene"}}
  function pwDlg(title,sub,phs,okT,onOk){return new Promise(res=>{
   const ov=mk("div","position:fixed;inset:0;z-index:2147483600;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px");
@@ -844,6 +865,28 @@ window.fbMP=function(){
   const ok=await pwDlg("Silme şifresi",what,["Şifre"],"Onayla ve sil",v=>pwCheck(pub,v[0]));
   if(ok)_tk=Date.now();return ok}
  window.t81PwGate=pwGate;
+ /* Her şeyi sıfırla: tüm veritabanı tek seferde silinir; yalnızca silme şifresi kalır.
+    Yazma REST ile yapılır: açık oyunun dinleyicileri silinen veriyi geri yazamasın diye önce bağlantı kesilir. */
+ window.t81ResetAll=async function(){
+  if(!window.AP_ADMIN)return;
+  const pub=await pwPub();
+  if(!pub){atoast("Önce silme şifresi belirle");return}
+  _ph="";
+  if(!await pwDlg("Her şeyi sıfırla","Devam etmek için silme şifreni gir.",["Silme şifresi"],"Devam",v=>pwCheck(pub,v[0])))return;
+  await pwDlg("Emin misin?","Bütün hesaplar (seninki dahil), aileler, ilerlemeler, odalar, mesajlar ve giriş onayları kalıcı olarak silinecek. GERİ ALINAMAZ.",[],"Evet, hepsini sil",async()=>{
+   const db=firebase.database();let off=false;
+   try{
+    const tok=await firebase.auth().currentUser.getIdToken(true);
+    await pwProof(_ph);
+    db.goOffline();off=true;await new Promise(r=>setTimeout(r,1500));
+    const body={kurucu_sifre:{s:pub.s,i:pub.i,h:_ph,t:Date.now()},kurucu_sifre_pub:{s:pub.s,i:pub.i},sifirlama:{t:{".sv":"timestamp"}}};
+    const r=await tmo(fetch(firebase.app().options.databaseURL+"/.json?auth="+encodeURIComponent(tok),{method:"PUT",body:JSON.stringify(body)}),30000);
+    if(!r.ok){db.goOnline();return r.status===401||r.status===403?"Sunucu izin vermedi: yeni kuralları Firebase'de yayınla":"Silinemedi, tekrar dene"}
+    const j=await r.json();
+    localStorage.setItem("t81reset",String((j&&j.sifirlama&&j.sifirlama.t)||Date.now()));
+    await firebase.auth().signOut().catch(()=>{});
+    location.reload();return null
+   }catch(e){if(off)db.goOnline();return "Bağlantı hatası, tekrar dene"}})};
  window.t81PwRefresh=async()=>{try{const c=document.getElementById("secpw");if(c){const r=await pwPub();c.textContent=r?"Ayarlı":"Belirlenmedi"}}catch(e){}};
  window.t81PwSettings=async function(){
   if(!window.AP_ADMIN)return;
@@ -1094,7 +1137,7 @@ window.fbMP=function(){
 
 <div class="s" id="aset" hidden><div class="eh"><button id="asback">‹</button><span>Ayarlar</span></div>
 <div class="eg" id="asg"></div><div style="height:46vh"></div>
-<div class="eg"><div class="sd" id="asinfo" style="white-space:pre-line;padding:12px 14px 6px;overflow-wrap:anywhere"></div><div class="er" id="asv" style="justify-content:center"><b>☁️ Kaydet</b></div><div class="er" id="asl" style="justify-content:center"><b>⬇️ Yükle</b></div></div>
+
 <div class="eg"><div class="er" id="asw" style="justify-content:center"><b>Hesap değiştir</b></div></div>
 <div class="eg"><div class="er" id="aso" style="justify-content:center"><b>Oturumu Kapat</b></div></div></div>
 
@@ -1341,21 +1384,48 @@ const hsRef=k=>firebase.database().ref("hesap/"+HS.uid+"/"+k);
 const hsKey=p=>/\/saves$/.test(p)?"s":"p";
 function hsAdapter(){return{_fb:1,doc:p=>({
  get:async()=>{const v=(await hsRef(hsKey(p)).get()).val(),ok=!!(v&&typeof v.b==="string");return{exists:ok,data:()=>({blob:ok?v.b:""})}},
- set:async d=>{await hsRef(hsKey(p)).set({b:String(d&&d.blob||""),at:firebase.database.ServerValue.TIMESTAMP})}})}}
+ set:async d=>{const r=(HS.rev||0)+1,m=HS.mail;HS.rev=r;
+  try{await hsRef("p").set({b:String(d&&d.blob||""),r:r,at:firebase.database.ServerValue.TIMESTAMP});localStorage.setItem("ptrrev:"+m,String(r))}
+  catch(e){let sr=null;try{sr=+(await hsRef("p/r").get()).val()||0}catch(x){}
+   /* sunucuda başka cihazdan daha yeni kayıt var: onu yükle */
+   if(sr!==null&&sr>=r){HS.ok=0;location.reload();return}
+   if(sr!==null)HS.rev=sr;throw e}}})}}
 function hsCan(){try{const u=firebase.auth().currentUser;return !!(HS.ok&&S.acc&&u&&u.uid===HS.uid&&S.acc===String(u.email||"").toLowerCase())}catch(e){return false}}
 function hsWarn(e){if(HS.warn)return;HS.warn=1;try{console.warn("hesap yedeği",e)}catch(x){}
  if(e&&(e.code==="PERMISSION_DENIED"||/permission/i.test(String(e.message||""))))try{toast("⚠️ Hesap yedeği için Firebase kuralı (hesap) eklenmeli")}catch(x){}}
 async function hsLoad(fu,force){if(!fu||!hsFb())return null;
  if(!force&&HS.ok&&HS.uid===fu.uid)return HS.data;
- HS.uid=fu.uid;HS.mail=String(fu.email||"").toLowerCase();HS.ok=0;HS.data=null;
- try{const v=(await tmoP(hsRef("p").get(),9000)).val();
-  if(v&&typeof v.b==="string"){try{HS.data=JSON.parse(v.b)}catch(e){HS.data=null}}
+ HS.uid=fu.uid;HS.mail=String(fu.email||"").toLowerCase();HS.ok=0;HS.data=null;HS.rev=0;
+ try{const x=+(await tmoP(hsRef("x").get(),9000)).val()||0,m=HS.mail;
+  if(x>(+localStorage.getItem("ptrdel:"+m)||0)){
+   [K+"u:",K+"ts:",K+"snap:","ptrrev:"].forEach(k=>localStorage.removeItem(k+m));localStorage.removeItem(K+"prev");delete ACCS[m];localStorage.setItem("ptrdel:"+m,String(x));
+   if(S.acc===m){S=DEF();localStorage.removeItem(K);location.reload();return new Promise(()=>{})}}
+  const v=(await tmoP(hsRef("p").get(),9000)).val();
+  if(v&&typeof v.b==="string"){HS.rev=+v.r||0;try{HS.data=JSON.parse(v.b)}catch(e){HS.data=null}}
   if(!DB||DB._fb){DB=hsAdapter();UID=fu.uid}
   HS.ok=1;HS.warn=0}catch(e){hsWarn(e)}
  return HS.data}
 function hsPick(v,haveLocal){const c=HS.data&&HS.data.accs&&HS.data.accs[v];if(!c)return null;
- let lt=0;try{lt=+localStorage.getItem(K+"ts:"+v)||0}catch(e){}
- return(!haveLocal||(+HS.data.ts||0)>lt+5000)?c:null}
+ let lr=0,lt=0;try{lr=+localStorage.getItem("ptrrev:"+v)||0;lt=+localStorage.getItem(K+"ts:"+v)||0}catch(e){}
+ const take=!haveLocal||(HS.rev?HS.rev!==lr:(+HS.data.ts||0)>lt+5000);
+ if(take)try{localStorage.setItem("ptrrev:"+v,String(HS.rev||0))}catch(e){}
+ return take?c:null}
+/* sunucudaki ilerleme gelene kadar dokunmalar görünmez katmanla engellenir; 15 sn'de gelmezse sayfa kendiliğinden yenilenir */
+setTimeout(()=>{let o=null,t0=0;const tick=()=>{try{
+ if(!S.acc||HS.ok){if(o){o.remove();o=null}return}
+ if(!o){t0=Date.now();o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:99990";document.body.appendChild(o)}
+ if(document.getElementById("apov"))t0=Date.now();else if(navigator.onLine&&Date.now()-t0>15000){t0=Date.now();location.reload()}}catch(e){}};
+ tick();setInterval(tick,200)},0);
+/* internet uyarısı: yoksa veya zayıfsa 3 sn görünür, sorun sürdükçe 30 sn'de bir tekrarlar, oyunu engellemez */
+setTimeout(()=>{let last=0,busy=false;
+ const show=t=>{if(Date.now()-last<30000)return;last=Date.now();const d=document.createElement("div");d.style.cssText="position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:2147483647;pointer-events:none;padding:12px;border-radius:12px;text-align:center;background:rgba(0,0,0,.85);color:#fff;font-size:15px";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3000)};
+ const chk=async()=>{if(document.hidden)return;if(!navigator.onLine){show("📡 İnternet bağlantısı yok");return}
+  const c=navigator.connection;if(c&&/2g|3g/.test(c.effectiveType||"")){show("📶 İnternet bağlantısı zayıf");return}
+  if(busy)return;busy=true;
+  try{await fetch("https://turkiye81-bf858-default-rtdb.europe-west1.firebasedatabase.app/sifirlama/t.json",{mode:"no-cors",cache:"no-store"})}
+  catch(e){show("📡 İnternet bağlantısı yok")}
+  busy=false};
+ chk();setInterval(chk,5000);window.addEventListener("offline",chk)},0);
 document.addEventListener("visibilitychange",()=>{if(document.hidden){clearTimeout(dbT);dbT=0;try{cloudNow()}catch(e){}}});
 window.addEventListener("pagehide",()=>{try{cloudNow()}catch(e){}});
 let FP=0,seats=[],talkT=null,mic=false,msgs=[],busy=false,back="main";
@@ -1364,7 +1434,7 @@ function show(id){document.querySelectorAll(".s").forEach(e=>e.hidden=e.id!==id)
  if(id==="main"){FP=0;nav=[];$("hi").textContent="Hoş geldin, "+S.nick;upd();tab(cur)}
  if(id==="pf"){upd();$("slides").scrollLeft=0;dotsUpd()}
  if(id==="edit")upd();if(id==="pprem")renderPprem();if(id==="rset"&&RM)renderRSet();if(id==="radm"&&RM)renderAdm();if(id==="room"&&RM){drawRoom();chat(true)}
- if(id==="aset")asRefresh();if(id==="dm")renderDm();if(id==="rlvl")renderRL();if(id==="lv")renderLv();if(id==="pp")renderPp();if(id==="gf"){gtab=0;renderGf()}
+ if(id==="dm")renderDm();if(id==="rlvl")renderRL();if(id==="lv")renderLv();if(id==="pp")renderPp();if(id==="gf"){gtab=0;renderGf()}
  {const e=$(id);if(e){e.scrollTop=0;const h=e.querySelector(".ph");if(h)h.classList.remove("sol")}}
  if(id!=='room'){clearInterval(talkT);if(!(IN&&mic)&&typeof stopMic==='function')stopMic()}
  if(id==="add"||id==="login")IN=0;
@@ -1399,13 +1469,21 @@ function gCb(r){try{const t=String(r&&r.credential||"").split(".")[1];if(!t)thro
  if(!["accounts.google.com","https://accounts.google.com"].includes(j.iss)||j.aud!==GCID||!(j.exp*1000>Date.now())||!j.email||j.email_verified!==true)throw 0;
  const em0=String(j.email).toLowerCase().slice(0,80),A=window.firebase&&firebase.auth?firebase.auth():null;
  if(!A){gLogin(em0);return}
- A.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(r.credential)).then(async cr=>{const em=String((cr&&cr.user&&cr.user.email)||em0).toLowerCase().slice(0,80);
-  try{const hd=await hsLoad(cr&&cr.user,1);let have=!!ACCS[em]||S.acc===em;if(!have){try{have=!!localStorage.getItem(K+"u:"+em)}catch(e){}}
+ Promise.resolve(window.t81Fresh).then(()=>A.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(r.credential))).then(async cr=>{const em=String((cr&&cr.user&&cr.user.email)||em0).toLowerCase().slice(0,80);
+  await afterAuth(cr&&cr.user,em)}).catch(e=>{$("sheet").hidden=false;$("err").textContent="Google girişi doğrulanamadı ("+String(e&&(e.code||e.message)||"?").slice(0,90)+")"})}catch(e){$("err").textContent="Google girişi doğrulanamadı ("+String(e&&(e.code||e.message)||"yerel")+")"}}
+/* Google hesabı seçilince ÖNCE kurucu onayı beklenir; yedek ve oyuncu kimliği ancak onaydan sonra okunur */
+async function afterAuth(fu,em){
+  if(window.apGate&&fu){$("sheet").hidden=true;await window.apGate(fu)}
+  try{const hd=await hsLoad(fu,1);let have=!!ACCS[em]||S.acc===em;if(!have){try{have=!!localStorage.getItem(K+"u:"+em)}catch(e){}}
    if(hd){const c=hsPick(em,have);if(c){ACCS[em]=c}}
-   else if(hsFb()&&!HS.ok&&!have){$("err").textContent="Hesap yedeği okunamadı. İnternetini kontrol edip tekrar dene.";return}}catch(e){}
-  const g=await resolveGid(cr&&cr.user);let pv=null;
+   else if(hsFb()&&!HS.ok&&!have){$("sheet").hidden=false;$("err").textContent="Hesap yedeği okunamadı. İnternetini kontrol edip tekrar dene.";return}}catch(e){}
+  const g=await resolveGid(fu);let pv=null;
   if(g){try{pv=(await tmoP(firebase.database().ref("players/"+g).get(),6000)).val()}catch(e){}}
-  gLogin(em,g,pv);try{initMP()}catch(_){}}).catch(e=>{$("err").textContent="Google girişi doğrulanamadı ("+String(e&&(e.code||e.message)||"?").slice(0,90)+")"})}catch(e){$("err").textContent="Google girişi doğrulanamadı ("+String(e&&(e.code||e.message)||"yerel")+")"}}
+  gLogin(em,g,pv);try{initMP()}catch(_){}
+}
+/* onay beklerken oyun kapatılıp açılırsa yine doğrudan bekleme ekranı gelsin */
+setTimeout(()=>{if(!(window.firebase&&firebase.auth))return;Promise.resolve(window.t81Fresh).then(()=>{const off=firebase.auth().onAuthStateChanged(u=>{setTimeout(()=>off(),0);
+ if(u&&u.email&&!S.acc)afterAuth(u,String(u.email).toLowerCase().slice(0,80)).catch(()=>{})})})},0);
 /* ===== Tek kimlik: aynı Google hesabı her cihazda / gizli sekmede AYNI oyuncu kimliğini alır; kimlikler benzersizdir ===== */
 const tmoP=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error("timeout")),ms))]);
 const okId=x=>/^\d{9}$/.test(String(x||""));
@@ -1435,7 +1513,7 @@ function gLogin(v,g,pv){let p=ACCS[v]?gp(ACCS[v]):null;if(!p){try{const r=localS
  if(p){S=p;if(!S.id)S.id=String(100000000+rnd(900000000))}
  if(!p&&pv&&typeof pv==="object"&&!S.nick){try{if(pv.n)S.nick=cn(String(pv.n));if(typeof pv.g==="string"&&pv.g.length<=2)S.g=pv.g;if(pv.av)S.av=String(pv.av).slice(0,12);if(pv.pic)S.pic=String(pv.pic);if(pv.bio)S.bio=String(pv.bio).slice(0,200)}catch(e){}}
  if(g&&okId(g))S.id=String(g);
- S.pw="";S.acc=v;save();$("sheet").hidden=true;shReset();markG();renderAv();$("nick").value=S.nick;show(S.nick&&S.g?"main":"login");if(!p)setTimeout(offerSnap,400)}
+ S.pw="";S.acc=v;save();$("sheet").hidden=true;shReset();markG();renderAv();$("nick").value=S.nick;show(S.nick&&S.g?"main":"login")}
 $("gbtn").onclick=()=>{shReset();$("sheet").hidden=false;
  if(GCID){$("mail").hidden=true;$("mok").hidden=true;$("gdemo").hidden=true;$("gbox").hidden=false;const ok=window.google&&google.accounts;$("err").textContent=ok?"":"Google yükleniyor…";gLoad();if(ok)gRender()}
  else setTimeout(()=>$("mail").focus(),50)};gLoad();$("mcancel").onclick=()=>{$("sheet").hidden=true;shReset()};
@@ -1453,7 +1531,7 @@ $("mok").onclick=async()=>{if(pbusy)return;pbusy=true;try{
   if(!okp){if(++fails>=3){fails=0;lockT=Date.now()+15000}$("err").textContent="Şifre yanlış.";return}fails=0;if(up)np=up}
  else{if(a.length<8){$("err").textContent="Şifre en az 8 karakter olmalı.";return}if(a.length>64){$("err").textContent="Şifre en fazla 64 karakter olabilir.";return}
   if(a!==$("pw2").value){$("err").textContent="Şifreler uyuşmuyor.";return}const sl=newSalt()+newSalt(),h2=await hp2(a,sl);np=h2?("v2$"+sl+"$"+h2):(()=>{const s8=newSalt();return s8})();if(!h2){const s8=np;np=s8+"$"+await hp(a,s8)}}
- if(p){S=p;if(!S.id)S.id=String(100000000+rnd(900000000))}if(np)S.pw=np;S.acc=v;save();$("sheet").hidden=true;shReset();markG();renderAv();$("nick").value=S.nick;show(S.nick&&S.g?"main":"login");if(!p)setTimeout(offerSnap,400)
+ if(p){S=p;if(!S.id)S.id=String(100000000+rnd(900000000))}if(np)S.pw=np;S.acc=v;save();$("sheet").hidden=true;shReset();markG();renderAv();$("nick").value=S.nick;show(S.nick&&S.g?"main":"login")
 }finally{pbusy=false}};
 const AVF=["👩","👩‍🦰","👱‍♀️","👩‍🦱","👩‍🦳","🧕","👩‍🎤","🦄","🐰","🦊"],AVM=["👨","👨‍🦰","👱‍♂️","👨‍🦱","👨‍🦳","🧔","👨‍🎤","🦁","🐯","🐼"];
 function renderAv(){const box=$("avs");box.textContent="";box.hidden=!S.g;if(!S.g)return;
@@ -1908,6 +1986,7 @@ const MENU=[[["💞","Benim Anlarım"],["🏆","Başarılarım"],["👁️","Ben
   const row=document.createElement("div"),em=document.createElement("em"),bb=document.createElement("b"),cn=document.createElement("u");em.textContent="🔐";bb.textContent="Giriş onayı";cn.id="secn";row.append(em,bb,cn);
   row.onclick=()=>{if(window.apPanel)window.apPanel()};bx.appendChild(row);
    {const r2=document.createElement("div"),e2=document.createElement("em"),b2=document.createElement("b"),c2=document.createElement("u");e2.textContent="🔑";b2.textContent="Silme şifresi";c2.id="secpw";r2.append(e2,b2,c2);r2.onclick=()=>{if(window.t81PwSettings)window.t81PwSettings()};bx.appendChild(r2)}
+   {const r3=document.createElement("div"),e3=document.createElement("em"),b3=document.createElement("b");e3.textContent="🧨";b3.textContent="Her şeyi sıfırla";b3.style.color="#e5484d";r3.append(e3,b3);r3.onclick=()=>{if(window.t81ResetAll)window.t81ResetAll()};bx.appendChild(r3)}
    sc.append(tp,bx);$("vis").parentNode.appendChild(sc);
   setInterval(()=>{try{if(window.__secRow)window.__secRow.style.display=window.AP_ADMIN?"":"none";if(scr==="sec"&&!window.AP_ADMIN)goBack();if(scr==="sec"){if(!window.__pwc){window.__pwc=1;window.t81PwRefresh&&window.t81PwRefresh()}}else window.__pwc=0;const n=window.AP_N||0,c=$("secn");if(c)c.textContent=n?n+" bekliyor":""}catch(e){}},1000)}
  $("mgo").onclick=()=>openScreen("edit");$("mav").onclick=()=>openScreen("pf")})();
@@ -1919,31 +1998,6 @@ function renderPprem(){const b=$("ppmy");b.textContent="";
   b.appendChild(r)}else b.appendChild(el("div","mut","Henüz yok"))}
 $("ppre").onclick=()=>openScreen("pprem");$("ppback").onclick=goBack;
 (function(){const g=$("asg"),d=document;g.style.pointerEvents="none";g.style.userSelect="none";g.style.webkitTapHighlightColor="transparent";["Yeni Mesaj Bildirimi","Gizlilik","Genel"].forEach(t=>{const r=d.createElement("div"),x=d.createElement("b"),c=d.createElement("span");r.style.cssText="display:flex;align-items:center;justify-content:space-between;padding:13px 14px;font-size:14px;cursor:default;pointer-events:none";x.style.fontWeight="400";x.textContent=t;c.textContent="›";c.style.cssText="color:var(--mut);font-size:18px";r.append(x,c);g.appendChild(r)})})();
-/* ===== Ayarlar: Kaydet / Yükle (giriş yapılan Google hesabına bağlı) ===== */
-const SK=K+"snap:",NOACC=()=>info("⚠️ Giriş gerekli","Önce Google hesabınla giriş yapmalısın.");
-const snapOf=()=>{const o=JSON.parse(JSON.stringify(S));o.pw="";return{app:"t81",v:2,ts:Date.now(),acc:S.acc,data:o}};
-const snapDoc=()=>DB.doc("data/users/"+UID+"/saves");
-const dval=x=>{const d=x&&x.exists?(typeof x.data==="function"?x.data():x.data):null;return d&&d.blob?JSON.parse(d.blob):null};
-async function snapCloudGet(){if(!DB||!UID||!S.acc)return null;try{const m=dval(await snapDoc().get());return m&&m[S.acc]?m[S.acc]:null}catch(e){return null}}
-async function snapCloudSet(sn){if(!DB||!UID)return false;try{let m={};try{m=dval(await snapDoc().get())||{}}catch(e){}m[S.acc]=sn;await snapDoc().set({blob:JSON.stringify(m)});return true}catch(e){return false}}
-function snapLocalGet(){try{const r=localStorage.getItem(SK+S.acc);return r?JSON.parse(r):null}catch(e){return null}}
-function snapLocalSet(sn){try{localStorage.setItem(SK+S.acc,JSON.stringify(sn));return true}catch(e){return false}}
-const tsTxt=t=>t?new Date(t).toLocaleString("tr-TR",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}):"";
-function asRefresh(){const e=$("asinfo");if(!e)return;if(!S.acc){e.textContent="Önce Google hesabınla giriş yapmalısın.";return}const l=snapLocalGet();e.textContent=l?"Son kayıt: "+tsTxt(l.ts):"Henüz kayıt yok"}
-async function bestSnap(){const c=await snapCloudGet(),l=snapLocalGet();if(c&&l)return c.ts>=l.ts?c:l;return c||l}
-async function bkSave(){if(!S.acc){NOACC();return}
- save();const sn=snapOf(),a=snapLocalSet(sn),b=await snapCloudSet(sn);asRefresh();
- if(!a&&!b){info("⚠️ Kaydedilemedi","Bu cihazda kayıt alanı kullanılamıyor.");return}
- info("✅ Kaydedildi",S.acc+" hesabına kaydedildi."+(b?"\nBulut kaydı da güncellendi.":"\nBu cihaza kaydedildi."))}
-function bkApply(p,src){try{localStorage.setItem(K+"prev",JSON.stringify(S))}catch(e){}S=p;save();info("✅ Yüklendi",src+" ile hesabın geri yüklendi. Uygulama yenileniyor…");setTimeout(()=>location.reload(),1200)}
-function applySnap(sn,src){try{const p=clean(sn.data);p.acc=S.acc;p.pw=S.pw;if(!p.id)p.id=S.id;bkApply(p,src)}catch(e){info("⚠️ Yüklenemedi","Kayıt okunamadı.")}}
-async function bkLoad(){if(!S.acc){NOACC();return}
- const sn=await bestSnap();
- if(!sn||!sn.data){info("⚠️ Kayıt yok","Bu hesapta kayıtlı veri bulunamadı.");return}
- ask(S.acc+" hesabının "+tsTxt(sn.ts)+" tarihli kaydı yüklenecek. Şu anki ilerlemenin üzerine yazılır. Devam edilsin mi?",()=>applySnap(sn,"Kayıt"),"Yükle")}
-async function offerSnap(){if(!S.acc)return;const sn=await bestSnap();if(!sn||!sn.data)return;
- ask("Bu Google hesabında "+tsTxt(sn.ts)+" tarihli kayıtlı veri var. Yüklensin mi?",()=>applySnap(sn,"Kayıt"),"Yükle")}
-$("asv").onclick=bkSave;$("asl").onclick=bkLoad;
 $("asback").onclick=goBack;$("aso").onclick=logout;
 $("asw").onclick=()=>{logout();$("gbtn").click()};
 
@@ -2753,9 +2807,9 @@ async function doLeave(){const f=S.fam;$("fgsheet").hidden=true;if(!f)return;con
    await DBX.collection("fams/"+f.id+"/chat").add({t:"🚪 "+S.nick+" aileden ayrıldı",at:Date.now(),n:"",k:"",g:"",c:0,to:""})}
   await DBX.doc("players/"+u).set(pdoc(null,""))}catch(e){}finally{pending--;rebuild()}}
 let mpOn=false;
-async function initMP(){if(mpOn)return;try{if(window.claude&&claude.use){const db=await claude.use("db"),us=await claude.use("user"),id=us&&await us.id();if(db&&id){DBX=db;REAL=true;RU=id}}}catch(e){}
+async function initMP(){if(mpOn)return;await window.t81Fresh;if(mpOn)return;try{if(window.claude&&claude.use){const db=await claude.use("db"),us=await claude.use("user"),id=us&&await us.id();if(db&&id){DBX=db;REAL=true;RU=id}}}catch(e){}
  if(!DBX&&window.fbMP&&window.firebase&&firebase.auth){try{const A=firebase.auth(),fu=A.currentUser||await new Promise(r=>{const o=A.onAuthStateChanged(x=>{o();r(x)});setTimeout(()=>r(A.currentUser),6000)});
-  if(fu){if(window.apGate){try{await window.apGate(fu)}catch(e){}}await adoptGid(fu);hsLoad(fu).then(()=>{try{const c=S.acc&&hsCan()?hsPick(S.acc,true):null;if(c){const p=gp(c);if(p){p.acc=S.acc;p.pw=S.pw;if(!p.id)p.id=S.id;S=p;save();location.reload();return}}cloud()}catch(e){}}).catch(()=>{});DBX=window.fbMP()}else{setTimeout(()=>{try{if(S&&S.acc&&scr!=="add"&&scr!=="login")logout()}catch(e){}},700);return}}catch(e){DBX=null}}
+  if(fu){if(window.apGate){try{await window.apGate(fu)}catch(e){}}await adoptGid(fu);hsLoad(fu).then(()=>{try{const c=S.acc&&hsCan()?hsPick(S.acc,true):null;if(c){const p=gp(c);if(p){p.acc=S.acc;p.pw=S.pw;if(!p.id)p.id=S.id;S=p;HS.ok=0;save();location.reload();return}}cloud()}catch(e){}}).catch(()=>{});DBX=window.fbMP()}else{setTimeout(()=>{try{if(S&&S.acc&&scr!=="add"&&scr!=="login")logout()}catch(e){}},700);return}}catch(e){DBX=null}}
  if(!DBX&&window.fbMP&&!(window.firebase&&firebase.auth)){try{DBX=window.fbMP()}catch(e){DBX=null}}
  if(!DBX){DBX=shim();window.addEventListener("storage",e=>{if(e.key==="ptrDB"&&DBX._f)DBX._f()})}
  mpOn=true;
@@ -4797,41 +4851,46 @@ async function wipe(r){
  if(!window.AP_ADMIN)throw new Error("Kurucu yetkisi doğrulanamadı.");
  if(!/^\d{9}$/.test(gid)||!uid)throw new Error("Hesap bulunamadı.");
  let me="";try{me=firebase.auth().currentUser.uid}catch(e){}
- if(uid===me||gid===g(S.id))throw new Error("Kendi hesabını silemezsin.");
+ /* au: Google oturum kimliği (hesap, onay); gid: oyuncu kimliği. Kurucunun kendi oturumuna asla dokunulmaz. */
+ let au=g(await val("gid2uid/"+gid));if(!au&&!/^\d{9}$/.test(uid))au=uid;if(au===me)au="";
+ if(gid===g(S.id))throw new Error("Kendi hesabını silemezsin.");
  if(window.t81IsFounderId&&await window.t81IsFounderId(gid))throw new Error("Bu hesap silinemez.");
  if(!(window.t81PwTicket&&window.t81PwTicket()))throw new Error("Silme şifresi doğrulanmadı.");
  /* Gerçek kurucu yalnızca benim oyuncu kimliğimdir; kurucu rozetli (fd) başka kimlikler kopyadır ve silinebilir */
  let realG="";try{realG=g(await val("uid2gid/"+me))}catch(e){}
  if(realG&&gid===realG)throw new Error("Gerçek kurucu hesabı (ID "+realG+") silinemez.");
  /* 1) önce girişi kapat: kişi canlıysa oyundan atılır, tekrar yazamaz */
- const old=(await val("onayli/"+uid))||{},pend=(window.AP_L&&window.AP_L[uid])||{};
- try{const x={};x["onayli/"+uid]={d:-1,e:old.e||pend.e||"",n:old.n||pend.n||q.n||"",at:Date.now()};x["bekleyen/"+uid]=null;await d.ref().update(x)}
- catch(e){throw new Error("Giriş kapatılamadı (Firebase kuralları). Hiçbir veri silinmedi.")}
+ if(au){const old=(await val("onayli/"+au))||{},pend=(window.AP_L&&window.AP_L[au])||{};
+  try{const x={};x["onayli/"+au]={d:-1,e:old.e||pend.e||"",n:old.n||pend.n||q.n||"",at:Date.now()};x["bekleyen/"+au]=null;await d.ref().update(x)}
+  catch(e){throw new Error("Giriş kapatılamadı (Firebase kuralları). Hiçbir veri silinmedi.")}
+  /* ilerleme silinir, yalnızca silinme zamanı kalır */
+  try{await d.ref("hesap/"+au).set({x:firebase.database.ServerValue.TIMESTAMP})}
+  catch(e){throw new Error("İlerleme silinemedi: yeni kuralları Firebase'de yayınla.")}}
  await sleep(1500);
  /* 2) silinecek her şeyi topla */
- const pl=(await val("players/"+uid))||{},blob=await val("data_users_"+uid+"/profile"),rids=new Set();
+ const pl=(await val("players/"+gid))||{},blob=au?await val("data_users_"+au+"/profile"):null,rids=new Set();
  const addRid=x=>{x=g(x);if(/^Q\d{6}$/.test(x))rids.add(x)};
  addRid(pl.rid);
  try{const b=JSON.parse((blob&&blob.blob)||"{}");Object.values(b.accs||{}).forEach(s=>{try{addRid(JSON.parse(s).rid)}catch(e){}})}catch(e){}
  const rooms=(await val("rooms"))||{};
- Object.keys(rooms).forEach(k=>{const v=rooms[k]||{};if(g(v.g)===gid||g(v.u)===uid)rids.add(k)});
+ Object.keys(rooms).forEach(k=>{const v=rooms[k]||{};if(g(v.g)===gid||(au&&g(v.u)===au))rids.add(k)});
  const add=p=>paths.add(p);
- add("players/"+uid);add("data_users_"+uid+"/profile");add("pres/"+gid);add("uid2gid/"+uid);add("gid2uid/"+gid);
- add("joinreqs/"+uid);add("visits_"+uid+"_in");add("dmi/"+gid);
+ add("players/"+gid);add("pres/"+gid);add("gid2uid/"+gid);if(au){add("data_users_"+au+"/profile");add("uid2gid/"+au)}
+ add("joinreqs/"+gid);add("visits_"+gid+"_in");add("dmi/"+gid);
  rids.forEach(x=>{add("rooms/"+x);add("roomsecret/"+x);add("roomaccess/"+x);add("rv/"+x)});
  const dmi=(await val("dmi/"+gid))||{};
  Object.keys(dmi).forEach(p=>{add("dmi/"+p+"/"+gid);add("dms/"+pair(gid,p))});
  const fr=(await val("friendreqs"))||{};
  Object.keys(fr).forEach(k=>{const v=fr[k]||{};if(g(v.from)===gid||g(v.to)===gid)add("friendreqs/"+k)});
  const pr=(await val("prot"))||{};
- Object.keys(pr).forEach(k=>{const v=pr[k]||{},pt=k.split("_");if(pt.includes(uid)||pt.includes(gid)||g(v.from)===uid||g(v.from)===gid)add("prot/"+k)});
+ Object.keys(pr).forEach(k=>{const v=pr[k]||{},pt=k.split("_");if(pt.includes(gid)||g(v.from)===gid)add("prot/"+k)});
  /* aile: tek üyeyse aile silinir, lider ise liderlik devredilir */
  const fid=g(pl.fid);let lead=null;
  if(fid){
   const fam=await val("fams/"+fid),all=(await val("players"))||{};
-  const others=Object.keys(all).filter(k=>k!==uid&&g((all[k]||{}).fid)===fid).map(k=>Object.assign({uid:k},all[k]));
+  const others=Object.keys(all).filter(k=>k!==gid&&g((all[k]||{}).fid)===fid).map(k=>Object.assign({uid:k},all[k]));
   if(!others.length){add("fams/"+fid);add("fams_"+fid+"_chat")}
-  else if(fam&&(fam.leader===uid||!fam.leader)){
+  else if(fam&&(fam.leader===gid||!fam.leader)){
    const RK={yardimci:2,admin:1};
    lead=others.sort((a,b)=>((RK[b.role]||0)-(RK[a.role]||0))||((a.at||0)-(b.at||0)))[0].uid}}
  /* 3) sil */
@@ -4839,7 +4898,7 @@ async function wipe(r){
  await Promise.all([...paths].map(async p=>{try{await d.ref(p).remove();ok++}catch(e){bad.push(p)}}));
  if(lead){try{await d.ref("fams/"+fid+"/leader").set(lead);ok++}catch(e){bad.push("fams/"+fid+"/leader")}}
  /* kişinin açık kalmış cihazı son bir kez yazmış olabilir: tekrar temizle */
- setTimeout(()=>{["players/"+uid,"data_users_"+uid+"/profile","pres/"+gid].forEach(p=>d.ref(p).remove().catch(()=>{}))},3000);
+ setTimeout(()=>{["players/"+gid,"pres/"+gid].forEach(p=>d.ref(p).remove().catch(()=>{}))},3000);
  setTimeout(()=>{d.ref("silme_izin").remove().catch(()=>{})},8000);
  return{ok:ok,bad:bad,rooms:rids.size}}
 
