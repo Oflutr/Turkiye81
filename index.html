@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="tr"><head>
-<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'"><meta charset="utf-8"><meta name="t81-build" content="2026-12-12-b"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>TR oyun</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#f4f1ff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#15131f" media="(prefers-color-scheme: dark)"><meta name="mobile-web-app-capable" content="yes">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'"><meta charset="utf-8"><meta name="t81-build" content="2026-12-12-c"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>TR oyun</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#f4f1ff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#15131f" media="(prefers-color-scheme: dark)"><meta name="mobile-web-app-capable" content="yes">
 <script>/* Kurucu her şeyi sıfırladıysa bu cihazdaki eski veriyi de temizle (oyun okumadan önce) */
 try{var rt=localStorage.getItem("t81reset");if(rt){Object.keys(localStorage).forEach(function(k){if(/^(ptr|t81)/.test(k))localStorage.removeItem(k)});localStorage.setItem("t81epoch",rt);sessionStorage.clear()}}catch(e){}
 </script>
@@ -705,6 +705,7 @@ html,body{overscroll-behavior:none;overflow:hidden;background:var(--bg)}
 
 /* ---- v2: profil alt butonları ---- */
 .pb .fadd,.vpbar .fadd{background:linear-gradient(90deg,#2fbf71,#3ddc97)!important}
+.pb,.vpbar{justify-content:center}.pb .fadd,.vpbar .fadd{max-width:64%}
 .pb button[hidden],.vpbar button[hidden]{display:none!important}
 .gcoin{display:inline-block;width:1.1em;height:1.1em;vertical-align:-.2em;background:url("data:image/svg+xml;utf8,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%3Ccircle%20cx=%2232%22%20cy=%2233%22%20r=%2230.5%22%20fill=%22%23d9980f%22/%3E%3Ccircle%20cx=%2232%22%20cy=%2232%22%20r=%2230.5%22%20fill=%22%23fbe666%22/%3E%3Ccircle%20cx=%2232%22%20cy=%2232%22%20r=%2227.2%22%20fill=%22%23f1b91a%22/%3E%3Cg%20fill=%22%23fde87c%22%3E%3Cpolygon%20points=%2232.0,53.4%2032.8,55.4%2034.9,55.5%2033.2,56.9%2033.8,59.0%2032.0,57.8%2030.2,59.0%2030.8,56.9%2029.1,55.5%2031.2,55.4%22/%3E%3Cpolygon%20points=%2217.6,48.7%2018.4,50.8%2020.5,50.9%2018.8,52.2%2019.4,54.3%2017.6,53.1%2015.8,54.3%2016.4,52.2%2014.7,50.9%2016.8,50.8%22/%3E%3Cpolygon%20points=%228.7,36.5%209.5,38.5%2011.6,38.6%209.9,40.0%2010.5,42.1%208.7,40.9%206.9,42.1%207.5,40.0%205.8,38.6%207.9,38.5%22/%3E%3Cpolygon%20points=%228.7,21.3%209.5,23.4%2011.6,23.5%209.9,24.8%2010.5,26.9%208.7,25.7%206.9,26.9%207.5,24.8%205.8,23.5%207.9,23.4%22/%3E%3Cpolygon%20points=%2217.6,9.1%2018.4,11.1%2020.5,11.2%2018.8,12.6%2019.4,14.7%2017.6,13.5%2015.8,14.7%2016.4,12.6%2014.7,11.2%2016.8,11.1%22/%3E%3Cpolygon%20points=%2232.0,4.4%2032.8,6.4%2034.9,6.5%2033.2,7.9%2033.8,10.0%2032.0,8.8%2030.2,10.0%2030.8,7.9%2029.1,6.5%2031.2,6.4%22/%3E%3Cpolygon%20points=%2246.4,9.1%2047.2,11.1%2049.3,11.2%2047.6,12.6%2048.2,14.7%2046.4,13.5%2044.6,14.7%2045.2,12.6%2043.5,11.2%2045.6,11.1%22/%3E%3Cpolygon%20points=%2255.3,21.3%2056.1,23.4%2058.2,23.5%2056.5,24.8%2057.1,26.9%2055.3,25.7%2053.5,26.9%2054.1,24.8%2052.4,23.5%2054.5,23.4%22/%3E%3Cpolygon%20points=%2255.3,36.5%2056.1,38.5%2058.2,38.6%2056.5,40.0%2057.1,42.1%2055.3,40.9%2053.5,42.1%2054.1,40.0%2052.4,38.6%2054.5,38.5%22/%3E%3Cpolygon%20points=%2246.4,48.7%2047.2,50.8%2049.3,50.9%2047.6,52.2%2048.2,54.3%2046.4,53.1%2044.6,54.3%2045.2,52.2%2043.5,50.9%2045.6,50.8%22/%3E%3Cpath%20d=%22M32%2016.5%2049%2026.5V28.4H15V26.5Z%22/%3E%3Cg%20fill=%22%23f1b91a%22%3E%3Cpath%20d=%22M32%2019.8%2042.8%2026H21.2Z%22/%3E%3C/g%3E%3Cg%20fill=%22%23fde87c%22%3E%3Crect%20x=%2219%22%20y=%2229.6%22%20width=%225.6%22%20height=%2214%22/%3E%3Crect%20x=%2226.4%22%20y=%2229.6%22%20width=%225.6%22%20height=%2214%22/%3E%3Crect%20x=%2233.8%22%20y=%2229.6%22%20width=%225.6%22%20height=%2214%22/%3E%3Crect%20x=%2241.2%22%20y=%2229.6%22%20width=%225.6%22%20height=%2214%22/%3E%3Crect%20x=%2217.8%22%20y=%2228.4%22%20width=%2229%22%20height=%221.6%22/%3E%3Crect%20x=%2217.2%22%20y=%2243.6%22%20width=%2230.6%22%20height=%222.2%22/%3E%3Cpath%20d=%22M14.5%2046.6H49.5L47.8%2050.2H16.2Z%22/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat}.gcoin.gy{filter:grayscale(1) brightness(1.18)}
 </style><script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
@@ -2229,7 +2230,7 @@ function giveGift(g,n,cb){if(GTO&&GTO.fam&&window.famGiveGift){const ok=famGiveG
  const popOnce=popBig(to?to.pop:S.pop);const first=to?false:!(S.gifts[g.id]>0),pop=Math.floor(cost/5);S.coins=add(S.coins-cost,back);if(to)to.pop=popAdd(to.pop,pop);else{S.pop=popAdd(S.pop,pop);S.gifts[g.id]=add(S.gifts[g.id]||0,n)}
  const now=popBig(to?to.pop:S.pop),art=now-popOnce,gRef=to?refundOf(g,n):back,gPop=Number(art);try{window.famGift&&famGift(cost)}catch(e){}try{if(to&&to.i&&window.protGift)protGift(to.i,cost)}catch(e){}if(scr==="room"&&RM&&RM.owner&&!RM.temp)S.room.sp=add(S.room.sp||0,cost);
  let rx=(scr==="room"&&RM)?rExpOf(cost):0;if(rx)rx=addRoomExp("gf",rx);
- if(!to){S.glog=S.glog.concat({e:g.id,n,f:S.nick}).slice(-50);S.dm=S.dm.concat({g:g.id,n,at:Date.now(),r:gRef,p:gPop}).slice(-50)}
+ if(!to){S.glog=S.glog.concat({e:g.id,n,f:S.nick}).slice(-50);if(scr!=="room")S.dm=S.dm.concat({g:g.id,n,at:Date.now(),r:gRef,p:gPop}).slice(-50)}
  if(scr==="room"&&RM){rkAdd(RM.id,cost);drawTop();msgs.push({k:"gift",g:g.id,n,to:to?to.n:S.nick,r:gRef,p:gPop,f:S.nick,av:S.av});chat(true)}
  save();refresh();try{playGift(g,n,S.nick,to?to.n:S.nick)}catch(e){console.error(e)}comboAfter(g,n,first,cb);toast([art?(to?to.n+" ":"")+"+"+fmt(String(art))+" popülerlik":"",back?"İade +"+fmt(back)+" altın":"",rx?"+"+fmt(rx)+" oda EXP":""].filter(Boolean).join(" · ")+(now>=POPMAX?"\nSınıra ulaşıldı":"").slice(art||back||rx?0:1));return true}
 const GT_=["Paket","Güncel","Hediye","Büyülü","Special","Celebrity"];
@@ -2384,7 +2385,7 @@ function vProfile(u){let vpd=()=>{};$("pcard").hidden=true;const old=$("vpf");if
  const here=()=>{if(IN&&vFind(u.vid))return true;info(u.n,"Bu kişi odadan ayrıldı.");return false};
  g.onclick=()=>{if(!here())return;close();openGifts(u)};m.onclick=()=>{if(!here())return;close();$("cin").value="@"+u.n+" ";if(scr==="room")$("cin").focus()};const ad=el("button","g2 fadd","👥 Arkadaş Ekle"),fam2=!!(S.fam&&S.fam.mem&&S.fam.mem.some(x=>x.id&&String(x.id)===String(u.i)));
  ad.onclick=()=>{if(window.toggleFriend)toggleFriend({id:u.i,n:u.n},()=>{vpd()})};
- vpd=()=>{const f=!!(window.isFriend&&isFriend(u.i));pb.textContent="";if(f)pb.append(g,m);else if(fam2)pb.append(g,ad);else pb.append(ad);const x=sh.querySelector(".fcx");if(x)x.textContent=f?"Arkadaşsınız ✓":"Arkadaş ekle ＋"};vpd();
+ vpd=()=>{const f=!!(window.isFriend&&isFriend(u.i));pb.textContent="";if(f)pb.append(g,m);else pb.append(ad);const x=sh.querySelector(".fcx");if(x)x.textContent=f?"Arkadaşsınız ✓":"Arkadaş ekle ＋"};vpd();
  v.append(hero,sh,pb);document.body.appendChild(v)}
 /* odadan atma: atılan kişi, oda kapanana kadar geri gelemez */
 function vKick(u){ask(u.n+" odadan atılsın mı?",()=>{if(!RM||!vMng()||!vFind(u.vid))return;const o=vSeat(u);if(o>=0){RS[o].u=null;RS[o].tk=0}
@@ -2593,7 +2594,7 @@ function me(){return S.fam&&(S.fam.mem.find(m=>m.id&&m.id===S.id)||S.fam.mem.fin
 window.famLeader=()=>{const m=me();return !!(m&&m.role==="lider")};
 function flog(t){S.fam.log=famTrim(S.fam.log.concat({t,at:Date.now()}))}
 
-window.famGift=cost=>{syncIn();if(!S.fam)return;const p=Math.floor(cost/20);if(p>0){addPop(p);flog("🎁 "+S.nick+" hediye gönderdi (+"+fmtn(p)+" popülerlik)");rPut(S.fam)}};
+window.famGift=cost=>{syncIn();if(!S.fam)return;const p=Math.floor(cost/20);if(p>0){addPop(p);rPut(S.fam)}};
 function badge(l){const b=el("span","fbd","🛡 "+l);b.style.background=RCOL[l-1];return b}
 function logoEl(f,cls){const d=el("div",cls||"fav");if(f.logo){const i=el("img");i.src=f.logo;i.alt="";d.appendChild(i)}else{const i=el("img");i.src=window.T81MASC||"";i.alt="";i.style.cssText="object-fit:contain;padding:14%;box-sizing:border-box";d.style.background="linear-gradient(160deg,#c9ecff,#f2fbff)";d.appendChild(i)}return d}
 // ---- liste ----
@@ -2705,7 +2706,7 @@ $("pcard").addEventListener("click",e=>{if(e.target===$("pcard"))$("pcard").hidd
 window.famGiveGift=(g,n)=>{syncIn();const f=S.fam,to=GTO;if(!f||!to)return false;const cost=g.p*n;
  if(S.coins<cost){info("Altının yetmiyor 😅","Gereken: 🪙 "+fmtn(cost)+"\nSende: 🪙 "+fmt(S.coins));return false}
  S.coins-=cost;const p=Math.floor(cost/20);addPop(p);
- f.log=famTrim(f.log.concat({t:"🎁 "+S.nick+" → "+to.n+": "+g.n+" ×"+n+(p?" (+"+fmtn(p)+" popülerlik)":""),at:Date.now(),n:S.nick,k:"g",g:g.id,c:n,to:to.n,r:refundOf(g,n),p:Math.floor(cost/5)}));
+ f.log=famTrim(f.log.concat({t:"🎁 "+S.nick+" → "+to.n+": "+g.n+" ×"+n+(p?" (+"+fmtn(p)+" popülerlik)":""),at:Date.now(),n:S.nick,k:"g",g:g.id,c:n,to:to.n,ti:String(to.i||""),si:String(S.id),gi:S.id+"-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),av:S.av,r:refundOf(g,n),p:Math.floor(cost/5)}));
  sv();upd();try{if(to.i&&window.protGift)protGift(to.i,cost)}catch(e){}T(p?"+"+fmtn(p)+" aile popülerliği":"Hediye gönderildi");return true};
 // ---- bağış ----
 let dsel=0;const DP=[100,500,5000];
@@ -2750,15 +2751,15 @@ $("fmhome").onclick=()=>{ft=0;openScreen("ff")};$("fmset").onclick=()=>{ft=4;ope
 let PFV=null,PG0=null,PM0=null; window.t81Pfv=()=>PFV;
 function pfBar0(){$("pgift").hidden=false;$("pmsg").hidden=false;$("pfadd").hidden=true}
 function sameFam(m){const f=S.fam;if(!f||!f.mem)return false;return f.mem.some(x=>(m.uid&&x.uid&&x.uid===m.uid)||(m.id&&x.id&&String(x.id)===String(m.id)))}
-function pfReset(){if(PG0){$("pgift").onclick=PG0;$("pmsg").onclick=PM0;PG0=PM0=null}$("pset").hidden=false;$("pswap").hidden=false;PFV=null;pfBar0()}
+function pfReset(){window.t81FromDm="";if(PG0){$("pgift").onclick=PG0;$("pmsg").onclick=PM0;PG0=PM0=null}$("pset").hidden=false;$("pswap").hidden=false;PFV=null;pfBar0()}
 const _rp=renderPf;renderPf=function(){_rp();const m=PFV;try{pfKor(m)}catch(e){}if(!m){pfBar0();$("pfound").hidden=!fndOn();return}
  if(!PG0){PG0=$("pgift").onclick;PM0=$("pmsg").onclick}
  const k=m.g==="k";$("pbig").textContent=m.av;$("pbig").style.borderColor=k?"#ec4899":"#2563eb";$("pchr").textContent=k?"🧍‍♀️":"🧍‍♂️";
  $("pname").textContent=m.n;$("pgd").textContent=k?"♀":"♂";$("pgd").style.color=k?"#ec4899":"#2563eb";$("pid").textContent="ID:"+(m.id||"-");
  $("plv").textContent="Lv."+(m.lv||1);popStFill($("pst"),m.pop||"0");$("pfound").hidden=!m.fd;$("pgc").textContent="0";$("pgs").textContent="0";$("pbio").textContent=m.bio||"Bu kişi hiçbir şey söylemiyor!";$("pbio").hidden=$("pbios").hidden=false;
  $("pset").hidden=true;$("pswap").hidden=true;
- $("pgift").onclick=()=>openGifts({n:m.n,fam:1,i:m.id});$("pmsg").onclick=()=>openScreen("fm");
- {const fr_=isFriend(m.id),fam_=sameFam(m);$("pgift").hidden=!(fr_||fam_||/^\d{9}$/.test(String(m.id||"")));$("pmsg").hidden=!fr_;$("pfadd").hidden=fr_;$("pfrd").hidden=!fr_;$("pfadd").onclick=()=>toggleFriend(pfTarget(m),()=>renderPf())}};
+ $("pgift").onclick=()=>openGifts({n:m.n,fam:1,pf:1,i:m.id});$("pmsg").onclick=()=>openScreen("fm");
+ {const fr_=isFriend(m.id),fam_=sameFam(m);$("pgift").hidden=!fr_;$("pmsg").hidden=!fr_;$("pfadd").hidden=fr_;$("pfrd").hidden=!fr_;$("pfadd").onclick=()=>toggleFriend(pfTarget(m),()=>renderPf())}};
 /* ===== v5: profil — koruma küçük resimleri, odalar, aile, ID kopyalama, canlı yenileme ===== */
 const plOf=m=>m?(PL.find(q=>(m.uid&&q.uid===m.uid)||(m.id&&String(q.gid)===String(m.id)))||null):null;
 const rmAll=()=>(window.t81Rooms&&window.t81Rooms())||{};
@@ -2805,7 +2806,7 @@ function pfLive(){if(PFV){const q=plOf(PFV);if(q)Object.assign(PFV,{n:q.n||PFV.n
   if(g===sig)return;sig=g;push()}catch(e){}},1500)}}
 
 // ---- çok oyunculu katman (ortak veritabanı; yoksa bu cihazda yerel) ----
-let DBX=null,REAL=false,RU="",JR=[],PR=[],PL=[],FM=[],CH=[],FAMC={},pending=0,ready=false,chU=null,chFid="";
+let DBX=null,REAL=false,RU="",JR=[],PR=[],PL=[],PLR=[],FM=[],CH=[],FAMC={},pending=0,ready=false,chU=null,chFid="";
 const U=()=>REAL?RU:String(S.id);
 function shim(){const K="ptrDB",ld=()=>{try{return JSON.parse(localStorage.getItem(K)||"{}")}catch(e){return{}}},sd=o=>{try{localStorage.setItem(K,JSON.stringify(o))}catch(e){}},ls=[],fire=()=>ls.slice().forEach(f=>f());
  const qry=(col,ord,lim)=>({orderBy:(f,d)=>qry(col,[f,d],lim),limit:n=>qry(col,ord,n),onSnapshot(cb){const f=()=>{const o=ld();let d=[];for(const k in o){const i=k.lastIndexOf("/");if(k.slice(0,i)===col)d.push({id:k.slice(i+1),exists:true,data:(v=>()=>v)(o[k])})}
@@ -2823,7 +2824,7 @@ function rebuild(quiet){const by={};FM.forEach(f=>by[f.id]={id:f.id,name:f.name|
  if(!quiet)ui()}
 function ui(){try{window.kpgRefresh&&kpgRefresh();if(scr==="fl")flRender();else if(scr==="ff"&&ft!==4)ffRender();else if(scr==="ff")fillReqs();else if(scr==="fm")fmRender();else if(scr==="main"&&cur==="msg")msg();else if(scr==="pf")pfLive()}catch(e){}}
 function pdoc(m,fid){const mine=PL.find(q=>q.uid===U())||{};return{fd:fndOn()?1:0,gid:String(S.id),n:S.nick||"",av:S.av||"",pic:S.pic||"",g:S.g||"",lv:lvInfo().l,pop:String(popBig(S.pop)),bio:bioBad(S.bio)?"":(S.bio||""),fid:fid||"",
- don:m?Math.max(m.tot||0,mine.fid===fid?mine.don||0:0):0,gp:m?Math.max(m.gp||0,mine.fid===fid?mine.gp||0:0):0,wk:m?m.wk||0:0,wkk:m?m.wkk||"":"",at:m?m.at||Date.now():0,role:(m&&mine.fid===fid&&(mine.role==="yardimci"||mine.role==="admin"))?mine.role:"",la:Date.now(),ex:Math.floor(S.exp||0),gf:giftsPub(),gl:glogPub(),gt:(window.t81GtPub?window.t81GtPub():{}),rid:S.prem?myRid():"",jr:(S.joined&&S.joined.length?S.joined.slice(0,8):["-"]),fr:(S.follow||[]).slice(0,8)}}
+ don:m?Math.max(m.tot||0,mine.fid===fid?mine.don||0:0):0,gp:m?Math.max(m.gp||0,mine.fid===fid?mine.gp||0:0):0,wk:m?m.wk||0:0,wkk:m?m.wkk||"":"",at:m?m.at||Date.now():0,role:(m&&mine.fid===fid&&(mine.role==="yardimci"||mine.role==="admin"))?mine.role:"",la:Date.now(),hgd:(window.t81Hgd?window.t81Hgd():[]),ex:Math.floor(S.exp||0),gf:giftsPub(),gl:glogPub(),gt:(window.t81GtPub?window.t81GtPub():{}),rid:S.prem?myRid():"",jr:(S.joined&&S.joined.length?S.joined.slice(0,8):["-"]),fr:(S.follow||[]).slice(0,8)}}
 async function push(){if(!DBX||!ready||!S.nick)return;const f=S.fam,u=U();pending++;try{
  if(f){const m=me();if(m&&m.role==="lider")await DBX.doc("fams/"+f.id).set({id:f.id,name:f.name,intro:f.intro||"",ann:f.ann||"",logo:f.logo||"",at:f.at||0,leader:u});
   else if(m&&m.role==="yardimci"&&f.leader&&f._ie){try{await DBX.doc("fams/"+f.id).set({id:f.id,name:f.name,intro:f.intro||"",ann:f.ann||"",logo:f.logo||"",at:f.at||0,leader:f.leader});f._ie=0}catch(e){f._ie=0}}
@@ -2848,13 +2849,14 @@ async function doLeave(){const f=S.fam;$("fgsheet").hidden=true;if(!f)return;con
    await DBX.collection("fams/"+f.id+"/chat").add({t:"🚪 "+S.nick+" aileden ayrıldı",at:Date.now(),n:"",k:"",g:"",c:0,to:""})}
   await DBX.doc("players/"+u).set(pdoc(null,""))}catch(e){}finally{pending--;rebuild()}}
 let mpOn=false;
+window.t81Reov=()=>{if(!ready)return;PL=window.t81Ov?t81Ov(PLR):PLR;try{window.picSync&&picSync()}catch(e){}rebuild()};
 async function initMP(){if(mpOn)return;await window.t81Fresh;if(mpOn)return;try{if(window.claude&&claude.use){const db=await claude.use("db"),us=await claude.use("user"),id=us&&await us.id();if(db&&id){DBX=db;REAL=true;RU=id}}}catch(e){}
  if(!DBX&&window.fbMP&&window.firebase&&firebase.auth){try{const A=firebase.auth(),fu=A.currentUser||await new Promise(r=>{const o=A.onAuthStateChanged(x=>{o();r(x)});setTimeout(()=>r(A.currentUser),6000)});
   if(fu){if(window.apGate){try{await window.apGate(fu)}catch(e){}}await adoptGid(fu);hsLoad(fu).then(()=>{try{const c=S.acc&&hsCan()?hsPick(S.acc,true):null;if(c){const p=gp(c);if(p){p.acc=S.acc;p.pw=S.pw;if(!p.id)p.id=S.id;S=p;HS.ok=0;save();location.reload();return}}cloud()}catch(e){}}).catch(()=>{});DBX=window.fbMP()}else{setTimeout(()=>{try{if(S&&S.acc&&scr!=="add"&&scr!=="login")logout()}catch(e){}},700);return}}catch(e){DBX=null}}
  if(!DBX&&window.fbMP&&!(window.firebase&&firebase.auth)){try{DBX=window.fbMP()}catch(e){DBX=null}}
  if(!DBX){DBX=shim();window.addEventListener("storage",e=>{if(e.key==="ptrDB"&&DBX._f)DBX._f()})}
  mpOn=true;
- DBX.collection("players").onSnapshot(s=>{PL=s.docs.map(d=>Object.assign({uid:d.id},d.data()));try{window.picSync&&picSync()}catch(e){}rebuild()},()=>{});
+ DBX.collection("players").onSnapshot(s=>{PLR=s.docs.map(d=>Object.assign({uid:d.id},d.data()));PL=window.t81Ov?t81Ov(PLR):PLR;try{window.picSync&&picSync()}catch(e){}rebuild()},()=>{});
  DBX.collection("fams").onSnapshot(s=>{FM=s.docs.map(d=>d.data());rebuild()},()=>{});
  DBX.collection("joinreqs").onSnapshot(s=>{JR=s.docs.map(d=>Object.assign({uid:d.id},d.data()));ui()},()=>{});
  DBX.collection("prot").onSnapshot(s=>{window.__t81PrErr=0;PR=s.docs.map(d=>d.data());ui()},()=>{window.__t81PrErr=1;ui()});ready=true;push();try{visInit()}catch(e){}}
@@ -2874,7 +2876,7 @@ const canManage=()=>!!myRole();
 function canAct(t){const r=myRole();if(!t||!t.uid||t.uid===U())return false;if(r==="lider")return true;if(r==="yardimci")return t.role===""||t.role==="admin";return false}
 window.t81PatchPl=(u,p)=>patchPl(u,p);
 async function patchPl(uid,patch){if(!DBX||!ready)return false;const q=PL.find(x=>x.uid===uid);if(!q){T("Üye bulunamadı");return false}
- const d=Object.assign({},q,patch);delete d.uid;pending++;
+ const d=Object.assign({},q._raw||q,patch);delete d.uid;pending++;
  try{await DBX.doc("players/"+uid).set(d);Object.assign(q,patch);return true}catch(e){T("İşlem yapılamadı, tekrar dene");return false}finally{pending--;rebuild()}}
 async function setRole(t,role){syncIn();if(!S.fam||!canAct(t))return;if(!(await patchPl(t.uid,{role})))return;if(!S.fam)return;
  flog((role==="yardimci"?"⭐ ":role==="admin"?"🛡 ":"👤 ")+S.nick+", "+t.n+" adlı üyeyi "+ROLES[role]+" yaptı");sv();T(t.n+" → "+ROLES[role]);ffRender()}
@@ -2903,7 +2905,7 @@ async function cancelReq(){$("fgsheet").hidden=true;if(!DBX||!ready)return;JR=JR
 async function acceptReq(r){syncIn();const f=S.fam;if(!f||!canManage())return;if(f.mem.length>=FCAP){T("Aile dolu");return}
  const q=PL.find(x=>x.uid===r.uid);
  if(q&&q.fid){await dropReq(r);T(r.n+" başka bir aileye girmiş");fillReqs();return}
- const d=Object.assign({gid:r.gid,n:r.n,av:r.av,g:r.g,lv:r.lv,pop:r.pop,bio:r.bio},q||{});delete d.uid;
+ const d=Object.assign({gid:r.gid,n:r.n,av:r.av,g:r.g,lv:r.lv,pop:r.pop,bio:r.bio},(q&&q._raw)||q||{});delete d.uid;
  Object.assign(d,{fid:f.id,role:"",don:0,gp:0,wk:0,wkk:WK(),at:Date.now()});
  pending++;let ok=false;try{await DBX.doc("players/"+r.uid).set(d);ok=true}catch(e){T("İşlem yapılamadı, tekrar dene")}finally{pending--}
  if(!ok){rebuild();return}
@@ -3782,7 +3784,7 @@ function openDm(g){
   st=mk("button","t81live",""),lg=mk("div","t81fl"),ft=mk("div","t81ff"),inp=mk("input","t81fi"),sd=mk("button","t81fs","➤");
  st.dataset.g=g;st.hidden=true;
  inp.placeholder="Bir şeyler yaz";inp.maxLength=300;
- mid.append(nm,st);const q0=pOf(g),av=avEl(q0,"t81av");av.onclick=nm.onclick=()=>{const q=pOf(g);if(q&&window.MP)MP.openPf(q)};
+ mid.append(nm,st);const q0=pOf(g),av=avEl(q0,"t81av");av.onclick=nm.onclick=()=>{const q=pOf(g);if(q&&window.MP){MP.openPf(q);window.t81FromDm=String(g)}};
  const dl=mk("button","t81bk","🗑");dl.setAttribute("aria-label","Sohbeti sil");dl.style.cssText="font-size:20px;margin-left:auto";hd.append(bk,av,mid,dl);ft.append(inp,sd);o.append(hd,lg,ft);document.body.appendChild(o);
  let rows=[],pend=[];
  const upd=()=>{const p=PRES[g];nm.textContent=nameOf(g);st.hidden=!live(p);if(live(p)){st.textContent=(p.lk?"🔒 ":"")+"Sohbet Odası oynuyor";st.onclick=()=>{close();joinRoom(p.rid,{})}}};
@@ -4552,7 +4554,7 @@ setInterval(()=>{try{bindRk();pub(false)}catch(e){}},1000);
 const GTAG="\u00a7G\u00a7";
 const RMOWN=()=>!!(RM&&RM.owner&&!RM.temp);
 let gfQ=null,gfRid="",lvT=0;
-function gotGift(e){try{const gd=GMAP[e.g];if(!gd)return;try{if(e.tg&&g(e.tg)===g(S.id)&&window.t81GiftIn)window.t81GiftIn(e)}catch(_){}const n=Math.min(9999,Math.max(1,e.n|0)),f=g(e.fn).slice(0,20),to=g(e.to).slice(0,20);
+function gotGift(e){try{const gd=GMAP[e.g];if(!gd)return;try{if(e.tg&&g(e.tg)===g(S.id)&&window.t81GiftIn)window.t81GiftIn(Object.assign({},e,{src:"room"}))}catch(_){}const n=Math.min(9999,Math.max(1,e.n|0)),f=g(e.fn).slice(0,20),to=g(e.to).slice(0,20);
  msgs.push({k:"gift",g:e.g,n:n,to:to,r:Math.max(0,Math.floor(+e.r||0)),p:Math.max(0,Math.floor(+e.p||0)),f:f,av:g(e.av).slice(0,12),_b:1});
  if(RMOWN()){const cost=Math.max(0,Math.floor((gd.p||0)*n));if(cost){S.room.sp=add(S.room.sp||0,cost);const rx=rExpOf(cost);if(rx)addRoomExp("gf",rx);save()}}
  if(scr==="room"){chat(true);try{const key=[e.g,e.fg,to].join("|"),w=document.querySelector(".fgb"),same=!!w&&w._k===key,c=same?w._c+n:n;
@@ -4567,7 +4569,8 @@ function bindGf(){const r=(IN&&RM&&fbOk())?g(RM.id):"";if(r===gfRid)return;
 const _gg=giveGift;giveGift=function(){const before=new Set(msgs),_t=(GTO&&GTO.real&&!GTO.fam)?GTO:null,ok=_gg.apply(this,arguments);
  try{if(ok&&IN&&RM&&fbOk()&&scr==="room")msgs.forEach(m=>{if(m&&m.k==="gift"&&!before.has(m)&&!m._b){m._b=1;
   const o={g:m.g,n:m.n,to:m.to,r:m.r,p:m.p,fn:m.f,av:m.av,tg:_t?g(_t.i||_t.gid):"",fg:g(S.id),gi:g(S.id)+"-"+Date.now()+"-"+Math.random().toString(36).slice(2,7)};
-  firebase.database().ref("rv/"+g(RM.id)+"/ch").push({f:g(S.id),n:g(S.nick).slice(0,20),t:GTAG+JSON.stringify(o),at:Date.now()}).catch(()=>{})}})}catch(e){}
+  firebase.database().ref("rv/"+g(RM.id)+"/ch").push({f:g(S.id),n:g(S.nick).slice(0,20),t:GTAG+JSON.stringify(o),at:Date.now()}).catch(()=>{});
+  if(window.t81Hg)t81Hg(o.tg,o.gi,m.g,m.n,m.r,"room")}})}catch(e){}
  return ok};
 function syncLvl(){try{if(!IN||!RM||RMOWN()||RM.temp||!fbOk()||Date.now()-lvT<4000)return;lvT=Date.now();const rid=g(RM.id);
  firebase.database().ref("rooms/"+rid).once("value",s=>{const d=s.val();if(!d||!RM||g(RM.id)!==rid||RMOWN())return;const ex=Math.max(0,Math.floor(Number(d.exp)||0));
@@ -5012,7 +5015,7 @@ window.t81GtSig=function(){const T=S.gt||{};return Object.keys(T).map(k=>k+":"+(
 const SEEN=(()=>{try{return JSON.parse(localStorage.getItem("t81gin")||"[]")}catch(e){return[]}})();
 window.t81GiftIn=function(e){try{const gd=GMAP[e.g];if(!gd||!e.gi||SEEN.includes(e.gi))return;
  const fg=g(e.fg);if(!/^\d{9}$/.test(fg)||fg===me())return;
- SEEN.push(e.gi);try{localStorage.setItem("t81gin",JSON.stringify(SEEN.slice(-200)))}catch(_){}
+ SEEN.push(e.gi);try{localStorage.setItem("t81gin",JSON.stringify(SEEN.slice(-1000)))}catch(_){}
  const n=Math.min(9999,Math.max(1,e.n|0)),cost=gd.p*n;if(!cost)return;
  const fn=g(e.fn).slice(0,14),av=g(e.av).slice(0,40),pq=plBy(fg);
  seed(gd.id);
@@ -5020,7 +5023,7 @@ window.t81GiftIn=function(e){try{const gd=GMAP[e.g];if(!gd||!e.gi||SEEN.includes
  S.pop=popAdd(S.pop,pop);S.gifts[gd.id]=add(S.gifts[gd.id]||0,n);if(back)S.coins=add(S.coins,back);
  gtAdd(gd.id,fg,(pq&&pq.n)||fn,(pq&&pq.av)||g(e.pav||av),n);
  S.glog=(S.glog||[]).concat({e:gd.id,n:Math.min(100,n),f:fn}).slice(-50);
- S.dm=(S.dm||[]).concat({g:gd.id,n:Math.min(100,n),at:Date.now(),r:back,p:pop}).slice(-50);
+ if(e.src!=="room"&&e.src!=="fam")S.dm=(S.dm||[]).concat({g:gd.id,n:Math.min(100,n),at:Date.now(),r:back,p:pop}).slice(-50);
  save();try{refresh()}catch(_){}try{MP.push()}catch(_){}
  try{toast(fn+" sana "+gd.n+" ×"+n+" gönderdi\n+"+fmt(String(pop))+" popülerlik"+(back?" · +"+fmt(back)+" altın":""))}catch(_){}
 }catch(err){console.error(err)}};
@@ -5040,24 +5043,42 @@ giveGift=function(gd,n,cb){const T=GTO;
  try{const tid=T?g(T.i||T.gid||T.id):"",inRoomT=!!(IN&&RM&&T&&T.vid&&vFind(T.vid));
   /* hedef seçiliyse asla sessizce kendine gitmesin */
   if(T&&T.n&&!T.fam&&!inRoomT&&!/^\d{9}$/.test(tid)){info(T.n,"Bu kişi odadan ayrıldı, hediye gönderilemedi.");return false}
-  if(T&&(T.fam||T.real)&&/^\d{9}$/.test(tid)&&tid!==me()&&!inRoomT&&!(S.fam&&S.fam.mem&&S.fam.mem.some(x=>x.id&&g(x.id)===tid))){
+  if(T&&(T.fam||T.real)&&/^\d{9}$/.test(tid)&&tid!==me()&&!inRoomT&&(window.t81FromDm===tid||!(S.fam&&S.fam.mem&&S.fam.mem.some(x=>x.id&&g(x.id)===tid)))){
   const cost=gd.p*n;if(S.coins<cost){info("Altının yetmiyor 😅","Gereken: 🪙 "+fmt(cost)+"\nSende: 🪙 "+fmt(S.coins));return false}
   const to=tid,m0=me(),back=refundOf(gd,n),gi=m0+"-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),at=Date.now();
   const m={k:"m",t:"🎁 "+gd.n+" ×"+n+" hediye gönderdi",f:m0,at,gf:{gi,g:gd.id,n,r:back,fn:S.nick,av:S.av}};
   const k=firebase.database().ref("dms/"+pairK(m0,to)).push().key,u={};
   u["dms/"+pairK(m0,to)+"/"+k]=m;u["dmi/"+to+"/"+m0]={o:m0,f:m0,t:m.t,k:"m",at};u["dmi/"+m0+"/"+to]={o:to,f:m0,t:m.t,k:"m",at};
   S.coins=add(S.coins,-cost);try{window.protGift&&protGift(to,cost)}catch(e){}save();try{refresh()}catch(e){}
-  firebase.database().ref().update(u).catch(()=>{S.coins=add(S.coins,cost);save();try{refresh()}catch(e){}try{toast("Hediye gönderilemedi, altının iade edildi")}catch(e){}});
+  firebase.database().ref().update(u).then(()=>{if(window.t81Hg)t81Hg(to,gi,gd.id,n,back,"dm")}).catch(()=>{S.coins=add(S.coins,cost);save();try{refresh()}catch(e){}try{toast("Hediye gönderilemedi, altının iade edildi")}catch(e){}});
   try{playGift(gd,n,S.nick,T.n);comboAfter(gd,n,false,!!cb,T.n)}catch(e){}try{toast(T.n+" kişisine "+gd.n+" ×"+n+" gönderildi")}catch(e){}return true}}catch(e){console.error(e)}
  return _g3.apply(this,arguments)};
 const SC=(()=>{try{return JSON.parse(localStorage.getItem("t81gfscan")||"{}")}catch(e){return{}}})();let scanOn=0;
 function scanDm(){try{if(scanOn||!window.firebase||!firebase.auth||!firebase.auth().currentUser||!S.id||!S.nick)return;scanOn=1;
  firebase.database().ref("dmi/"+me()).on("value",async s=>{const n=s.val()||{};
-  for(const o of Object.keys(n)){const x=n[o];if(!x||x.f===me()||!x.at||x.at<=(SC[o]||0))continue;SC[o]=x.at;
-   try{const r=await firebase.database().ref("dms/"+pairK(me(),o)).orderByChild("at").limitToLast(10).get();
-    r.forEach(c=>{const v=c.val();if(v&&v.gf&&g(v.f)===o)window.t81GiftIn(Object.assign({},v.gf,{fg:o}))})}catch(e){}}
+  for(const o of Object.keys(n)){const x=n[o],since=Math.max(SC[o]||0,(S.gsc&&S.gsc[o])||0);if(!x||!x.at||x.at<=since)continue;
+   try{const q=firebase.database().ref("dms/"+pairK(me(),o)).orderByChild("at"),r=await(since?q.startAt(since+1).limitToLast(500):q.limitToLast(10)).get();
+    r.forEach(c=>{const v=c.val();if(v&&v.gf&&g(v.f)===o)window.t81GiftIn(Object.assign({},v.gf,{fg:o}))});SC[o]=x.at;(S.gsc||(S.gsc={}))[o]=x.at;save()}catch(e){}}
   try{localStorage.setItem("t81gfscan",JSON.stringify(SC))}catch(e){}},()=>{scanOn=0})}catch(e){scanOn=0}}
 setInterval(scanDm,3000);
+setInterval(()=>{try{((S.fam&&S.fam.log)||[]).forEach(x=>{if(x&&x.k==="g"&&x.gi&&x.ti===me()&&x.si!==me())window.t81GiftIn({gi:x.gi,g:x.g,n:x.c,r:x.r,fn:x.n,av:x.av,fg:x.si,src:"fam"})})}catch(e){}},3000);
+/* --- bekleyen hediyeler (hg): alıcı oyunda olmasa da herkes görür --- */
+let HG={},hgOn=0;const t0=Date.now();
+window.t81Hgd=()=>SEEN.slice(-300);
+window.t81Hg=(to,gi,gid,n,r,src)=>{try{to=g(to);if(!/^\d{9}$/.test(to)||to===me())return;
+ firebase.database().ref("hg/"+to+"/"+gi).set({f:me(),g:gid,n:Math.min(9999,n|0),r:Math.max(0,Math.floor(+r||0)),s:src,fn:g(S.nick).slice(0,14),av:g(S.av).slice(0,40),at:Date.now()}).catch(e=>console.warn("hg",e))}catch(e){console.warn(e)}};
+window.t81Ov=list=>list.map(q=>{const w=HG[g(q.gid)];if(!w||g(q.gid)===me())return q;
+ const done=new Set(Object.values(q.hgd||{}));let add_=0;const gf=Object.assign({},q.gf),gt=Object.assign({},q.gt),gl=Object.values(q.gl||{});
+ Object.keys(w).forEach(gi=>{const e=w[gi],gd=e&&GMAP[e.g];if(!gd||done.has(gi))return;const n=Math.min(9999,Math.max(1,e.n|0));
+  add_+=Math.floor(gd.p*n/5);gf[e.g]=add(+gf[e.g]||0,n);const t=gt[e.g],c=(t&&t.i===e.f?t.c|0:0)+n;if(!t||t.i===e.f||c>(t.c|0))gt[e.g]={i:e.f,n:g(e.fn),av:g(e.av),c};gl.push([e.g,n,g(e.fn)])});
+ if(!add_)return q;const c=Object.assign({},q,{pop:String(popBig(popAdd(q.pop||"0",add_))),gf,gt,gl:gl.slice(-12)});Object.defineProperty(c,"_raw",{value:q});return c});
+function hgTake(){const w=HG[me()];if(!w||!window.MP||!MP.ready||Date.now()-t0<10000)return;
+ Object.keys(w).forEach(gi=>{const e=w[gi];if(!e)return;window.t81GiftIn({gi,g:e.g,n:e.n,r:e.r,fn:e.fn,av:e.av,fg:e.f,src:e.s});
+  if(SEEN.includes(gi)&&!e._d){e._d=1;setTimeout(async()=>{try{await MP.push();await firebase.database().ref("hg/"+me()+"/"+gi).remove()}catch(_){e._d=0}},4000)}})}
+function hgScan(){try{if(hgOn||!window.firebase||!firebase.auth||!firebase.auth().currentUser||!S.id)return;hgOn=1;
+ firebase.database().ref("hg").on("value",s=>{HG=s.val()||{};try{window.t81Reov&&t81Reov()}catch(e){}hgTake()},()=>{hgOn=0;HG={}})}catch(e){hgOn=0}}
+setInterval(()=>{hgScan();hgTake()},3000);
+{const _f=window.famGiveGift;if(_f)window.famGiveGift=(gd,n)=>{const ok=_f(gd,n);try{if(ok){const x=((S.fam&&S.fam.log)||[]).filter(x=>x.k==="g"&&x.si===me()&&x.g===gd.id).pop();if(x)t81Hg(x.ti,x.gi,x.g,x.c,x.r,"fam")}}catch(e){console.warn(e)}return ok}}
 /* --- odadaki gerçek oyuncuların popülerliği canlı güncellensin --- */
 setInterval(()=>{try{if(!IN||!RM||!Array.isArray(RM.users))return;RM.users.forEach(u=>{if(!u.real)return;const q=plBy(g(u.gid));if(q&&q.pop!=null){const v=Number(q.pop)||0;if(u.pop!==v)u.pop=v}})}catch(e){}},2000);
 
@@ -5277,41 +5298,7 @@ vCard=function(u){_vc.apply(this,arguments);
 #room{--NH:calc(var(--W)*.034)}
 #room #seats .rs1>span{top:100%!important;left:50%!important;transform:translateX(-50%)!important;height:var(--NH)!important;line-height:var(--NH)!important;margin-top:calc((var(--W)*.098 - var(--NH))/2)!important;text-align:center!important}
 </style>
-<script>
-/* Otomatik güncelleme: oyun açıkken veya uygulamaya dönülünce yeni sürüm yayınlandıysa kendiliğinden yenilenir (kullanıcı elle yenilemez) */
-(function(){
- const BUILD=(function(){try{return document.querySelector('meta[name="t81-build"]').content}catch(e){return""}})();let busy=0,pend=0;
- async function remote(){
-  const r=await fetch(location.pathname+"?_="+Date.now(),{cache:"no-store",headers:{Range:"bytes=0-65535"}});
-  if(!r.ok&&r.status!==206)return null;
-  let t="";
-  if(r.body&&r.body.getReader){const rd=r.body.getReader(),dec=new TextDecoder();let n=0;
-   while(n<65536){const x=await rd.read();if(x.done)break;t+=dec.decode(x.value,{stream:true});n+=x.value.length;if(/name="t81-build"\s+content="[^"]*"/.test(t))break}
-   try{rd.cancel()}catch(e){}}
-  else t=(await r.text()).slice(0,65536);
-  const m=/name="t81-build"\s+content="([^"]*)"/.exec(t);return m?m[1]:null}
- function safe(){
-  try{if(typeof scr!=="undefined"&&scr==="room")return false}catch(e){}
-  const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName))return false;
-  return true}
- function go(){
-  if(!pend||!safe())return;
-  let last=0;try{last=+sessionStorage.getItem("t81rl")||0}catch(e){}
-  if(Date.now()-last<120000)return;
-  try{sessionStorage.setItem("t81rv",String(pend))}catch(e){}pend=0;try{sessionStorage.setItem("t81rl",String(Date.now()))}catch(e){}
-  try{save()}catch(e){}
-  setTimeout(()=>location.reload(),1600)}
- async function chk(){
-  if(busy)return;busy=1;
-  try{const v=await remote();let tried="";try{tried=sessionStorage.getItem("t81rv")||""}catch(e){}if(BUILD&&v&&v!==BUILD&&v!==tried)pend=v}catch(e){}
-  busy=0;go()}
- setTimeout(chk,4000);
- setInterval(chk,120000);
- setInterval(go,10000);
- document.addEventListener("visibilitychange",()=>{if(!document.hidden)chk()});
- window.addEventListener("online",chk)
-})();
-</script>
+
 <script>
 /* Telefon geri tuşu: her seferinde bir adım geri, ana sayfada çift basışla çıkış */
 (function(){
