@@ -1242,7 +1242,7 @@ window.fbMP=function(){
 <div class="s" id="rprem" hidden><div class="top"><button id="rpb">‹</button><h2 style="flex:1;text-align:center;margin-right:30px">Premium Sohbet Odası Aç</h2></div>
 <p class="mut" style="font-size:13px;line-height:1.5;margin:4px 0">“Premium seviye sohbet odaları, normal sohbet odalarına göre oda sahibine odanın yönetimine yardımcı olan daha fazla özellik sunar. Aşağıda detayları bulabilirsiniz:</p>
 <div class="ptabs" id="ptabs"></div><div class="pbox" id="pbox"></div><div class="ptitle" id="ptt"></div><p class="mut pdesc" id="pdd"></p>
-<div style="flex:1"></div><button class="btn pri" id="pbuy" style="position:relative;top:-1.5cm">Hemen altın para 🪙 ile açın</button><div class="mut" id="pnote" style="text-align:center;font-size:14px;line-height:1.5;position:relative;top:-1cm">Gereksinim: en az Level 5 ve 1 ⭐ seviyesi (1000 popülerlik değeri)</div></div>
+<div style="flex:1"></div><button class="btn pri" id="pbuy" style="position:relative;top:-1.5cm">Hemen altın para 🪙 ile açın</button><div class="mut" id="pnote" style="text-align:center;font-size:14px;line-height:1.5;position:relative;top:-1cm">Gereksinim: en az Level 5 ve 1 ⭐ seviyesi<br>(1000 popülerlik değeri)</div></div>
 
 <div class="s" id="rset" hidden><div class="top"><button id="rsback">‹</button><h2 style="flex:1;text-align:center;margin-right:30px">Oda ayarları</h2></div><div id="rsb2"></div></div>
 <div class="s" id="radm" hidden><div class="top"><button id="radback">‹</button><h2 id="radt" style="flex:1;text-align:center">Adminler (0/3)</h2><button id="radadd" style="font-size:16px;color:var(--mut)">Ekle</button></div><div id="radl"></div></div>
@@ -3828,7 +3828,7 @@ window.t81Dm=openDm;
   S.dm=[];try{localStorage.setItem("t81fclr",String(Date.now()))}catch(e){}save();try{await window.t81WipeChats(true)}catch(e){}try{localStorage.setItem("t81sclr","1")}catch(e){}try{msg()}catch(e){}say("Mesajlar temizlendi")})}}
 })();
 </script>
-<style>.mhc{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;line-height:1.2}.mhc b{font-size:14px;white-space:nowrap}.mhc span{font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}</style>
+<style>.mhc{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;line-height:1.2}.mhc b{font-size:14px;white-space:nowrap}.mhc span{font-size:14px;color:#000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}</style>
 <script>
 {const _m2=msgHead;msgHead=function(b){_m2(b);const br=b.querySelector(".mhd .mbr");if(!br)return;const c=el("div","mhc");c.append(el("b","","TR oyun"),el("span","","Hoş geldin, "+S.nick));br.insertAdjacentElement("afterend",c)}}
 </script>
@@ -3924,7 +3924,7 @@ function createScreen(){
 window.t81Plus=function(){
  const o=el("div","v4m"),b=el("div","v4mb"),btn=document.querySelector("#p-rooms .rpl");
  const item=(i,t,f)=>{const x=el("button");x.append(el("em","",i),el("span","",t));x.onclick=()=>{o.remove();f()};b.appendChild(x)};
- if(!S.prem)item("→","Premium Sohbet Odası'na gir",openPrem);
+ if(S.prem)item("→","Premium Sohbet Odası'na gir",()=>openRoom());else item("→","Premium Sohbet Odanı aç",openPrem);
  item("+","Geçici sohbet odası oluştur",()=>{if(TMP&&IN&&RM===TMP){show("room");return}createScreen()});
  o.onclick=e=>{if(e.target===o)o.remove()};o.appendChild(b);document.body.appendChild(o);
  const r=btn?btn.getBoundingClientRect():{bottom:60,right:window.innerWidth-12};
@@ -3938,7 +3938,7 @@ window.t81PremCard=function(){
   const sp=el("span","",(S.room.tag||"Sohbet")+" · "+((on||cn>0)?"Çevrimiçi":"Çevrimdışı"));
   {const n=el("em",on?"t81onc":"",String(cn));n.style.cssText="font-style:normal;font-weight:800;margin-left:8px";sp.appendChild(n)}
   t.append(el("i","","PREMIUM"),el("b","",rname()),sp);c.onclick=()=>openRoom()}
- else{av=el("div","v4av");av.appendChild(el("span","vipg","VIP"));t.append(el("i","","PREMIUM"),el("b","","Premium Sohbet Odanı aç"),el("span","","Kalıcı odan, seviyesi ve ayarları hep seninle"));c.onclick=openPrem}
+ else{av=el("div","v4av cv");{const pc=(typeof S.pic==="string"&&/^(data:image|https:)/.test(S.pic))?S.pic:"";if(pc){const im=document.createElement("img");im.alt="";im.src=pc;av.appendChild(im)}else{let a=String(S.av||"");if(!a||a.charAt(0)==="~")a=S.av0||"👤";av.textContent=a}}t.append(el("i","","PREMIUM"),el("b","","Premium Sohbet Odanı aç"),el("span","","Kalıcı odan, seviyesi ve ayarları hep seninle"));c.onclick=openPrem}
  c.append(av,t,el("div","v4go","›"));return c};
 
 /* ---------- Öneri / Popüler ---------- */
@@ -5347,4 +5347,5 @@ vCard=function(u){_vc.apply(this,arguments);
 #lv .it2 p{margin:4px 0 0}
 #lv .go{border-radius:30px;padding:0;width:67px;height:40px;font-size:16px;font-weight:400;background:linear-gradient(90deg,#ff6a3d,#ff8a5c)}
 </style>
+<style id="whav">#pbig,#pbig.bigav,#hav,#hav.hav,.wr #hav{background-color:#fff!important}.slide.sl1:has(>#pbig){background:#fff!important}</style>
 </body></html>
