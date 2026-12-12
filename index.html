@@ -929,10 +929,12 @@ window.fbMP=function(){
   const chk=v=>v[0].length<12?"En az 12 karakter olmalı":(v[0]!==v[1]?"Şifreler aynı değil":null);
   const save=async v=>{const e=chk(v);if(e)return e;
    try{const rec=await _pwMake(v[0]),x={};x["kurucu_sifre"]=rec;x["kurucu_sifre_pub"]={s:rec.s,i:rec.i};
+    /* yeni şifre yazılırken 120 sn dolmuş olabilir: eski şifrenin iznini kayıttan hemen önce yenile */
+    if(pub)await pwProof(_ph);
     await tmo(firebase.database().ref().update(x),9000);
     try{await firebase.database().ref("silme_izin").remove()}catch(e2){}
     atoast("✅ Silme şifresi sunucuya kaydedildi")}
-   catch(x){return "Kaydedilemedi. Eski şifre kaydı kilitliyse Firebase konsolunda kurucu_sifre ve kurucu_sifre_pub düğümlerini silip tekrar dene"}return null};
+   catch(x){return pub?"Kaydedilemedi. Bağlantını kontrol edip tekrar dene":"Kaydedilemedi. Eski şifre kaydı kilitliyse Firebase konsolunda kurucu_sifre ve kurucu_sifre_pub düğümlerini silip tekrar dene"}return null};
   if(!pub){await pwDlg("Silme şifresi belirle","Hesap silerken bu şifre sorulacak. En az 12 karakter. Unutursan yalnızca Firebase konsolundan sıfırlanır.",["Yeni şifre (en az 12 karakter)","Yeni şifre (tekrar)"],"Kaydet",save)}
   else{const ok=await pwDlg("Şifreyi değiştir","Önce mevcut silme şifreni gir.",["Mevcut şifre"],"Devam",v=>pwCheck(pub,v[0]));
    if(ok)await pwDlg("Yeni silme şifresi","Yeni şifreni belirle (en az 12 karakter).",["Yeni şifre (en az 12 karakter)","Yeni şifre (tekrar)"],"Kaydet",save)}
