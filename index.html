@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="tr"><head>
-<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'"><meta charset="utf-8"><meta name="t81-build" content="2026-12-11-s1"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>TR oyun</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#f4f1ff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#15131f" media="(prefers-color-scheme: dark)"><meta name="mobile-web-app-capable" content="yes">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'"><meta charset="utf-8"><meta name="t81-build" content="2026-12-12-a"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>TR oyun</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#f4f1ff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#15131f" media="(prefers-color-scheme: dark)"><meta name="mobile-web-app-capable" content="yes">
 <script>/* Kurucu her şeyi sıfırladıysa bu cihazdaki eski veriyi de temizle (oyun okumadan önce) */
 try{var rt=localStorage.getItem("t81reset");if(rt){Object.keys(localStorage).forEach(function(k){if(/^(ptr|t81)/.test(k))localStorage.removeItem(k)});localStorage.setItem("t81epoch",rt);sessionStorage.clear()}}catch(e){}
 </script>
@@ -852,7 +852,7 @@ window.fbMP=function(){
   const bx=mk("div","background:#fff;border-radius:20px;padding:20px;width:100%;max-width:340px;color:#1d1b2e;font-family:inherit");
   bx.appendChild(mk("div","font-size:18px;font-weight:800;margin-bottom:6px",title));
   if(sub)bx.appendChild(mk("div","font-size:13px;color:#5b5873;margin-bottom:12px;line-height:1.4",sub));
-  const ins=phs.map(ph=>{const i=mk("input","width:100%;box-sizing:border-box;border:1px solid #d6d0f0;border-radius:12px;padding:11px 12px;font-size:15px;margin-bottom:8px;background:#fff;color:#1d1b2e");i.type="password";i.placeholder=ph;i.autocomplete="new-password";i.setAttribute("autocapitalize","off");i.setAttribute("autocorrect","off");bx.appendChild(i);return i});
+  const ins=phs.map(ph=>{const i=mk("input","width:100%;box-sizing:border-box;border:1px solid #d6d0f0;border-radius:12px;padding:11px 12px;font-size:15px;margin-bottom:8px;background:#fff;color:#1d1b2e");i.type=/ID/.test(ph)?"text":"password";i.placeholder=ph;i.autocomplete="new-password";i.setAttribute("autocapitalize","off");i.setAttribute("autocorrect","off");bx.appendChild(i);return i});
   const er=mk("div","font-size:13px;color:#e5484d;min-height:18px;margin-bottom:8px");bx.appendChild(er);
   const bar=mk("div","display:flex;gap:8px"),cn=mk("button","flex:1;border:0;border-radius:12px;padding:11px;font-size:15px;font-weight:700;background:#e6e1fa;color:#1d1b2e;cursor:pointer","Vazgeç"),ok=mk("button","flex:1;border:0;border-radius:12px;padding:11px;font-size:15px;font-weight:700;background:#e5484d;color:#fff;cursor:pointer",okT);
   const done=v=>{ins.forEach(i=>{i.value=""});ov.remove();res(v)};
@@ -887,6 +887,39 @@ window.fbMP=function(){
     await firebase.auth().signOut().catch(()=>{});
     location.reload();return null
    }catch(e){if(off)db.goOnline();return "Bağlantı hatası, tekrar dene"}})};
+ /* Özel ID: yalnızca kurucu; şifre sunucuda doğrulanır, veriler yeni ID'ye tek seferde taşınır */
+ window.t81ChangeId=async function(){
+  if(!window.AP_ADMIN)return;
+  const pub=await pwPub();if(!pub){atoast("Önce Güvenlik Merkezi'nden şifre belirle");return}
+  const old=String(S.id);
+  await pwDlg("Özel ID","Şu anki ID: "+old,["Güvenlik Merkezi şifresi","Yeni ID (9 rakam)"],"Değiştir",async v=>{
+   const nid=v[1].trim();if(!/^\d{9}$/.test(nid)||nid===old)return "Farklı, 9 rakamlı bir ID yaz";
+   const db=firebase.database(),uid=firebase.auth().currentUser.uid;
+   const get=async p=>(await tmo(db.ref(p).get(),9000)).val();
+   const sw=x=>x===old?nid:x,key=k=>k.split("_").map(sw).join("_"),pk=(a,b)=>a<b?a+"_"+b:b+"_"+a;
+   try{
+    if(await get("gid2uid/"+nid)||await get("players/"+nid))return "Bu ID kullanılıyor";
+    const e=await pwCheck(pub,v[0]);if(e)return e;
+    const u={},dm={};
+    u["gid2uid/"+nid]=uid;u["uid2gid/"+uid]=nid;u["gid2uid/"+old]=null;u["pres/"+old]=null;
+    for(const [a,b] of [["players/"+old,"players/"+nid],["joinreqs/"+old,"joinreqs/"+nid],["visits_"+old+"_in","visits_"+nid+"_in"]]){
+     const x=await get(a);if(x==null)continue;if(x.gid===old)x.gid=nid;u[b]=x;u[a]=null}
+    const I=(await get("dmi/"+old))||{};
+    for(const p of Object.keys(I)){if(p===old)continue;const m=Object.assign({},I[p]);m.f=sw(m.f);
+     u["dmi/"+nid+"/"+p]=m;u["dmi/"+p+"/"+nid]=Object.assign({},m,{o:nid});u["dmi/"+p+"/"+old]=null;
+     const c=await get("dms/"+pk(old,p));if(c){Object.values(c).forEach(x=>{if(x&&x.f===old)x.f=nid});dm["dms/"+pk(nid,p)]=c}}
+    if(Object.keys(I).length)u["dmi/"+old]=null;
+    for(const col of ["friendreqs","prot"]){const all=(await get(col))||{};
+     for(const k of Object.keys(all)){if(!k.split("_").includes(old))continue;const x=Object.assign({},all[k]);
+      if(x.from)x.from=sw(x.from);if(x.to)x.to=sw(x.to);u[col+"/"+key(k)]=x;u[col+"/"+k]=null}}
+    const F=(await get("fams"))||{};Object.keys(F).forEach(f=>{if(F[f]&&F[f].leader===old)u["fams/"+f+"/leader"]=nid});
+    const R=(await get("rooms"))||{};Object.keys(R).forEach(r=>{if(R[r]&&R[r].g===old)u["rooms/"+r+"/g"]=nid});
+    await tmo(db.ref().update(u),15000);
+    S.id=nid;save();
+    try{if(Object.keys(dm).length)await tmo(db.ref().update(dm),15000)}catch(x){}
+    db.ref("silme_izin").remove().catch(()=>{});
+    atoast("✅ Yeni ID: "+nid);setTimeout(()=>location.reload(),900);return null
+   }catch(x){return "Değiştirilemedi. Yeni kuralları Firebase'de yayınladığından emin ol"}})};
  window.t81PwRefresh=async()=>{try{const c=document.getElementById("secpw");if(c){const r=await pwPub();c.textContent=r?"Ayarlı":"Belirlenmedi"}}catch(e){}};
  window.t81PwSettings=async function(){
   if(!window.AP_ADMIN)return;
@@ -1978,7 +2011,7 @@ const MENU=[[["💞","Benim Anlarım"],["🏆","Başarılarım"],["👁️","Ben
 (function(){const L=$("mlist");MENU.forEach(g=>{const box=document.createElement("div");box.className="ml";
  g.forEach(([e,t,u])=>{const r=document.createElement("div");const a=document.createElement("em");a.textContent=e;const b=document.createElement("b");b.textContent=t;r.append(a,b);
   if(u){const x=document.createElement("u");x.textContent=u;r.appendChild(x)}
-  if(t==="Ayarlar")r.onclick=()=>openScreen("aset");else if(t==="Beni kim ziyaret etti")r.onclick=()=>openScreen("vis");else if(t==="Güvenlik Merkezi"){r.style.display="none";r.onclick=()=>{if(window.AP_ADMIN)openScreen("sec")};window.__secRow=r}else{r.style.pointerEvents="none";r.style.cursor="default"}box.appendChild(r)});L.appendChild(box)});
+  if(t==="Ayarlar")r.onclick=()=>openScreen("aset");else if(t==="Beni kim ziyaret etti")r.onclick=()=>openScreen("vis");else if(t==="Özel ID"){r.style.cursor="default";r.onclick=()=>{if(window.AP_ADMIN&&window.t81ChangeId)window.t81ChangeId()}}else if(t==="Güvenlik Merkezi"){r.style.display="none";r.onclick=()=>{if(window.AP_ADMIN)openScreen("sec")};window.__secRow=r}else{r.style.pointerEvents="none";r.style.cursor="default"}box.appendChild(r)});L.appendChild(box)});
  document.querySelectorAll(".m4 button").forEach(b=>{b.style.pointerEvents="none";b.style.cursor="default"});
  {const sc=document.createElement("div");sc.className="s";sc.id="sec";sc.hidden=true;
   const tp=document.createElement("div");tp.className="top";const bk=document.createElement("button");bk.textContent="‹";bk.setAttribute("aria-label","Geri");bk.onclick=goBack;
@@ -3651,9 +3684,11 @@ function tick(){
 /* ---------- Firebase dinleyicileri ---------- */
 function start(){if(started||!fbOk())return;started=true;
  dbr("pres").on("value",s=>{PRES=s.val()||{};refresh()},()=>{});
+ inbOn()}
+function inbOn(){if(!fbOk()){setTimeout(inbOn,3000);return}
  dbr("dmi/"+myId()).on("value",s=>{const n=s.val()||{};
   if(!firstInb){Object.keys(n).forEach(g=>{const x=n[g],o=INB[g];if(x&&x.f!==myId()&&(!o||x.at>o.at)&&!(CURDM&&CURDM.g===g)&&Date.now()-x.at<60000)say("💬 "+nameOf(g)+": "+(x.t||""))})}
-  firstInb=false;INB=n;refresh()},()=>{if(!window.__t81w){window.__t81w=1;say("Mesajlar okunamadı. Firebase kurallarını güncellemen gerekebilir.")}})}
+  firstInb=false;INB=n;refresh()},()=>{setTimeout(inbOn,5000)})}
 setInterval(()=>{start();tick()},2000);window.t81Tick=()=>{start();tick()};
 
 function refresh(){
