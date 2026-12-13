@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="tr"><head>
-<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'"><meta charset="utf-8"><meta name="t81-build" content="2026-12-13-a"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>TR oyun</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#f4f1ff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#15131f" media="(prefers-color-scheme: dark)"><meta name="mobile-web-app-capable" content="yes">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'"><meta charset="utf-8"><meta name="t81-build" content="2026-12-13-b"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>TR oyun</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#f4f1ff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#15131f" media="(prefers-color-scheme: dark)"><meta name="mobile-web-app-capable" content="yes">
 <script>/* Kurucu her şeyi sıfırladıysa bu cihazdaki eski veriyi de temizle (oyun okumadan önce) */
 try{var rt=localStorage.getItem("t81reset");if(rt){Object.keys(localStorage).forEach(function(k){if(/^(ptr|t81)/.test(k))localStorage.removeItem(k)});localStorage.setItem("t81epoch",rt);sessionStorage.clear()}}catch(e){}
 </script>
@@ -5427,6 +5427,12 @@ vCard=function(u){_vc.apply(this,arguments);
 .ck-help h3{margin:4px 0 10px;font-size:19px;color:#f1c56a}
 .ck-help .ck-odds{margin-top:3cm}
 .ck-help td:nth-child(2),.ck-help th:nth-child(2){text-align:center}
+.ck-pop.res{z-index:6}
+.ck-pop.res .ck-card{height:auto;max-width:300px;max-height:100%;border-color:#f1c56a;box-shadow:0 0 28px rgba(240,195,90,.45)}
+.ck-pop.res .ck-body{text-align:center;padding-bottom:20px}
+.ck-sym{width:150px;height:150px;margin:0 auto;border-radius:24px;background:center/cover no-repeat}
+.ck-pop.res h3{margin:12px 0 6px;font-size:22px;color:#f1c56a}
+.ck-pop.res p{margin:4px 0;font-size:19px}
 </style>
 <script id="carkjs">
 (function(){
@@ -5469,9 +5475,9 @@ function draw(n){drawing=true;const fin=()=>{setTimeout(()=>{drawing=false},600)
    if(c){const old=Object.values(c.h||{});h[0]={n:c.n,at:c.at};for(let i=1;i<SLOTS&&old[i-1];i++)h[i]=old[i-1]}
    return{n:n,at:firebase.database.ServerValue.TIMESTAMP,h:h}},fin,false)}catch(e){fin()}}
 function credit(v){if(v>0){S.coins=add(S.coins,v);save();upd()}}
-function announce(e,w,net){const s=SY[w],det=e.b.map((v,i)=>!v?"":i===w?SY[i][1]+" +"+n$(v*SY[i][2]-v):SY[i][1]+" −"+n$(v)).filter(Boolean).join("  •  ");
- const t=s[1]+" geldi! "+(net>0?"Kazandın: +"+n$(net):net<0?"Kaybettin: −"+n$(-net):"Başa baş")+"\n"+det;
- say(t,net>0?"win":net<0?"lose":"",Math.max(3000,LEN-rt()));if(!ov)toast("🎡 "+t);
+function announce(e,w,net){const s=SY[w],det=e.b.map((v,i)=>!v?"":i===w?SY[i][1]+" +"+n$(v*SY[i][2]):SY[i][1]+" −"+n$(v)).filter(Boolean).join("  •  ");
+ const t=s[1]+" geldi! "+(e.b[w]?"Kazandın: +"+n$(e.b[w]*s[2]):"Kaybettin: −"+n$(total(e.b)))+"\n"+det;
+ say(t,e.b[w]?"win":"lose",Math.max(3000,LEN-rt()));if(!ov)toast("🎡 "+t);
  else{const h=ov.querySelector(".ck-pop.hist");if(h){h.remove();history_()}}}
 /* sonucu sunucuya onaylatır; para yalnızca sunucu kabul ederse verilir ve her bahis bir kez ödenir */
 function settle(e,at){const w=winner(at),sum_=total(e.b),pay=e.b[w]*SY[w][2],net=pay-sum_,T=U.t||{};busy=true;D.claim={n:e.n,pay};store();
@@ -5512,7 +5518,7 @@ function place(add_){const need=total(add_);if(!need)return;
  S.coins-=need;D.out={n,b,slot};msg=null;store();save();upd();
  ref("cark/u/"+gid+"/i/"+slot).set({n,b},err=>{if(!err)return;
   S.coins=add(S.coins,need);const o=D.out;if(o&&o.n===n){o.b=o.b.map((v,i)=>v-add_[i]);if(!total(o.b))D.out=null}
-  store();save();upd();say("Bahis sunucuda kabul edilmedi, paran geri verildi","lose",4000)})}
+  store();save();upd();say("Miktar sunucuda kabul edilmedi, paran geri verildi","lose",4000)})}
 const bet=k=>place(SY.map(s=>s[0]===k?chip:0));
 function repeat(){if(curBet()){say("TEKRAR, turun ilk seçimi olarak kullanılır");return}place(SY.map(s=>+D.last[s[0]]||0))}
 function remember(e){const l={};e.b.forEach((v,i)=>{if(v)l[SY[i][0]]=v});const s=JSON.stringify(l);if(s!==JSON.stringify(D.last)){D.last=l;store()}}
@@ -5529,11 +5535,12 @@ function paint(){if(!ov)return;
  const m=ui.msg;let cls="ck-msg",html=null,txt="";
  if(denied)txt="Sunucu izin vermedi (Firebase kuralları)";
  else if(msg){txt=msg.t;cls+=" "+msg.c}
- else if(f==="bet"){if(p)txt="Toplam bahsin: "+n$(total(p.b));else html=1}
- else if(f==="spin")txt="Seçim süresi doldu"+(p?" • Bahsin: "+n$(total(p.b)):"");
+ else if(f==="bet"){if(p)txt="Toplam miktar: "+n$(total(p.b));else html=1}
+ else if(f==="spin")txt="Seçim süresi doldu"+(p?" • Miktar: "+n$(total(p.b)):"");
  else txt=win?SY[win.w][1]+" geldi!":"";
  const k=cls+"|"+(html?"h":txt);if(m.dataset.k!==k){m.dataset.k=k;m.className=cls;m.textContent=txt;if(html)m.append("Miktar Seç → ",E("em","","Sembol Seç"))}
  const mine=entries().find(e=>e.n===n);
+ if(f==="show"&&win&&ui.resN!==n){ui.resN=n;resultCard(win.w,mine||p)}
  ui.tl.forEach((el_,i)=>{const v=mine&&mine.b[i];let b=el_.firstChild;
   if(v){if(!b){b=E("i");el_.appendChild(b)}const x=v>=1000?String(Math.round(v/100)/10).replace(".",",")+"K":String(v);if(b.textContent!==x)b.textContent=x}else if(b)b.remove();
   el_.classList.toggle("hi",ok&&(f==="spin"?!!win&&Math.round(ang/45)%8===i:f==="show"&&!!win&&win.w===i))});
@@ -5542,6 +5549,10 @@ function paint(){if(!ov)return;
  const res=L.filter(x=>x.n<n||(x.n===n&&f==="show")).slice(0,6).reverse(),s=res.map(x=>x.n).join();
  if(s!==sig){sig=s;const el_=ui.last;while(el_.children.length>1)el_.lastChild.remove();
   res.forEach((x,i)=>{const d=E("span",i===res.length-1?"new":"");d.style.backgroundImage="url("+IMG[SY[x.w][0]]+")";d.title=SY[x.w][1];el_.appendChild(d)})}}
+function resultCard(w,e){const s=SY[w],old=ov.querySelector(".ck-pop.res");if(old)old.remove();
+ const{c,b}=pop("Sonuç","res"),img=E("div","ck-sym");img.style.backgroundImage="url("+IMG[s[0]]+")";
+ b.append(img,E("h3","",s[1]+" ("+s[2]+"x)"));ov.querySelector(".ck-pop.res").onclick=null;
+ if(e&&e.b&&total(e.b)){const pay=e.b[w]*s[2];b.append(E("p","","Miktar: "+n$(total(e.b))),E("p",pay?"ck-g":"ck-r",pay?"Kazandın: +"+n$(pay):"Kaybettin: −"+n$(total(e.b))))}}
 function loop(){if(!ov)return;try{paint()}catch(e){console.warn(e)}raf=requestAnimationFrame(loop)}
 setInterval(()=>{try{engine()}catch(e){console.warn(e)}},300);
 /* uygulama yeniden açıldığında bekleyen bahis varsa sonucu işle */
@@ -5550,11 +5561,11 @@ function pop(title,cls){const p=E("div","ck-pop "+cls),c=E("div","ck-card"),h=E(
  x.setAttribute("aria-label","Kapat");x.onclick=()=>p.remove();h.append(E("span","",title),x);c.append(h,b);p.appendChild(c);p.onclick=e=>{if(e.target===p)p.remove()};
  ov.querySelector(".ck").appendChild(p);return{c,b}}
 function table(head,cls){const t=E("table",cls||""),r=E("tr");head.forEach(h=>r.appendChild(E("th","",h)));t.appendChild(r);return t}
-function history_(){const{c,b}=pop("Son İşlemlerim","hist"),t=table(["Gelen","Bahis","Kazanç / Kayıp"]);
+function history_(){const{c,b}=pop("Son İşlemlerim","hist"),t=table(["Gelen","Miktar","Kazanç / Kayıp"]);
  const H=entries().filter(e=>e.r!==undefined).sort((a,z)=>z.n-a.n).slice(0,SLOTS),T=U.t||{};
- H.forEach(h=>{const w=winner(h.r),s=SY[w],r=E("tr"),a=E("td","",s[1]+" ("+s[2]+"x)"),net=h.net,sm=E("small");
+ H.forEach(h=>{const w=winner(h.r),s=SY[w],r=E("tr"),a=E("td","",s[1]+" ("+s[2]+"x)"),net=h.net,pay=(net||0)+total(h.b),sm=E("small");
   h.b.forEach((v,i)=>{if(!v)return;const ok=i===w;sm.appendChild(E("div",ok?"ck-g":"ck-r",SY[i][1]+" "+n$(v)+(ok?" ✓ kazandı":" ✗ kaybetti")))});a.appendChild(sm);
-  r.append(a,E("td","",n$(total(h.b))),E("td",net>0?"ck-g":net<0?"ck-r":"",net>0?"+"+n$(net):net<0?"−"+n$(-net):"0"));t.appendChild(r)});
+  r.append(a,E("td","",n$(total(h.b))),E("td",pay>0?"ck-g":"ck-r",pay>0?"+"+n$(pay):"−"+n$(total(h.b))));t.appendChild(r)});
  b.appendChild(t);if(!H.length)b.appendChild(E("p","","Henüz işlem yok."));
  const f=E("div","ck-sum");[["Toplam kazanılan","+"+n$(T.w||0),"ck-g"],["Toplam kaybedilen","−"+n$(T.l||0),"ck-r"]].forEach(([l,v,k])=>{const d=E("div");d.append(E("span","",l),E("b",k,v));f.appendChild(d)});c.appendChild(f)}
 function help(){const{b}=pop("Nasıl Oynanır?","help");b.classList.add("ck-help");
@@ -5563,7 +5574,7 @@ function help(){const{b}=pop("Nasıl Oynanır?","help");b.classList.add("ck-help
   "2. Çarktaki bir sembole dokun. Seçtiğin miktar o sembole yatırılır. İstersen aynı sembole tekrar dokunup artırabilir ya da birkaç sembole birden oynayabilirsin.",
   "3. Seçim yapmak için 20 saniyen var. Süre dolunca çark döner ve 10 saniye sonra sonuç açıklanır. Ardından yeni tur başlar.",
   "4. Ok senin sembolünde durursa, o sembole yatırdığın miktar çarpanla çarpılıp sana verilir (yatırdığın dahildir). Örnek: Kalkana (3x) 100 koyarsan ve Kalkan gelirse 300 alırsın, kazancın 200 olur. Diğer sembollere yatırdıkların gider.",
-  "TEKRAR düğmesi en son oynadığın turdaki bahislerini aynen yeniden koyar. Üç çizgili düğmeden son 30 işlemini görebilirsin.",
+  "TEKRAR düğmesi en son oynadığın turdaki miktarlarını aynen yeniden koyar. Üç çizgili düğmeden son 30 işlemini görebilirsin.",
   "Bu bir şans oyunudur: her tur bağımsızdır ve uzun vadede kaybetme ihtimali kazanmaktan yüksektir."].forEach(x=>b.appendChild(E("p","",x)));
  const w=E("div","ck-odds");w.appendChild(E("h3","","Çıkma İhtimalleri"));const t=table(["Sembol","Çarpan","Çıkma İhtimali"]);
  SY.slice().sort((a,z)=>z[3]-a[3]).forEach(s=>{const r=E("tr");r.append(E("td","",s[1]),E("td","",s[2]+"x"),E("td","","%"+(s[3]/10).toFixed(1).replace(".",",")));t.appendChild(r)});
@@ -5594,7 +5605,7 @@ window.carkAc=function(){load();close();if(denied)gid="";connect();msg=null;
 /* odadan çıkınca pencere kapanır (tur arka planda tamamlanır) */
 {const _s=show;show=function(id){if(id!=="room")close();return _s.apply(this,arguments)}}
 /* telefonun geri tuşu */
-{const _b=window.trBack;window.trBack=function(){if(ov&&$("info").hidden){const p=ov.querySelector(".ck-pop");if(p)p.remove();else close();return true}return _b?_b():false}}
+{const _b=window.trBack;window.trBack=function(){if(ov&&$("info").hidden){const p=ov.querySelector(".ck-pop.res")||ov.querySelector(".ck-pop");if(p)p.remove();else close();return true}return _b?_b():false}}
 })();
 </script>
 </body></html>
