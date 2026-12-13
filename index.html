@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="tr"><head>
-<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'"><meta charset="utf-8"><meta name="t81-build" content="2026-12-13-o"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>TR oyun</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#f4f1ff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#15131f" media="(prefers-color-scheme: dark)"><meta name="mobile-web-app-capable" content="yes">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'"><meta charset="utf-8"><meta name="t81-build" content="2026-12-13-p"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>TR oyun</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#f4f1ff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#15131f" media="(prefers-color-scheme: dark)"><meta name="mobile-web-app-capable" content="yes">
 <script>/* Kurucu her şeyi sıfırladıysa bu cihazdaki eski veriyi de temizle (oyun okumadan önce) */
 try{var rt=localStorage.getItem("t81reset");if(rt){Object.keys(localStorage).forEach(function(k){if(/^(ptr|t81)/.test(k))localStorage.removeItem(k)});localStorage.setItem("t81epoch",rt);sessionStorage.clear()}}catch(e){}
 </script>
@@ -5744,6 +5744,7 @@ function openRank2(){document.getElementById("rank")?.remove();tick();let tab=0,
  subs();
  st.append(bg,tb,sub,bk,sb,pd,ls,meb);bx.append(inp,res);sp.appendChild(bx);
  st.appendChild(sp);o.append(st);document.body.appendChild(o);
+  o.style.setProperty("--W",st.getBoundingClientRect().width+"px");st.style.margin="0 auto";o.style.justifyContent=o.style.alignContent="flex-start";o.addEventListener("scroll",()=>{o.scrollTop=0});
  const build=()=>tab===2?flist(per):plist(tab,per);
  const LAB=tab=>tab===0?"Cazibe değeri":tab===1?"Harcama":"Aile popülerliği";
  const go=x=>{if(x.me)return;
