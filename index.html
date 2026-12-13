@@ -830,6 +830,10 @@ window.fbMP=function(){
  const _pwMake=async pw=>{const sh=_hx(crypto.getRandomValues(new Uint8Array(16))),it=600000;return{s:sh,i:it,h:await _pwHash(pw,sh,it),t:Date.now()}};
  /* tuz + tekrar sayısı gizli değildir (kurucu_sifre_pub); özet ise yalnızca sunucuda durur */
  async function pwPub(){const db=firebase.database();
+  /* tuz+tekrar sayısı asıl kayıttan okunur (bayat kurucu_sifre_pub şifre değiştirmeyi kilitlemesin) */
+  try{const[a,b]=await Promise.all([tmo(db.ref("kurucu_sifre/s").get(),9000),tmo(db.ref("kurucu_sifre/i").get(),9000)]);
+   if(a.val()&&b.val())return{s:a.val(),i:b.val()};
+   if(a.val()===null&&b.val()===null)return null}catch(e){}
   try{const v=(await tmo(db.ref("kurucu_sifre_pub").get(),9000)).val();if(v&&v.s&&v.i)return v}catch(e){}
   /* eski sürümden geçiş: eski kayıt hâlâ okunabiliyorsa tuz/tekrar sayısını bir kez kopyala */
   try{const o=(await tmo(db.ref("kurucu_sifre").get(),9000)).val();
@@ -934,7 +938,7 @@ window.fbMP=function(){
     await tmo(firebase.database().ref().update(x),9000);
     try{await firebase.database().ref("silme_izin").remove()}catch(e2){}
     atoast("✅ Silme şifresi sunucuya kaydedildi")}
-   catch(x){return pub?"Kaydedilemedi. Bağlantını kontrol edip tekrar dene":"Kaydedilemedi. Eski şifre kaydı kilitliyse Firebase konsolunda kurucu_sifre ve kurucu_sifre_pub düğümlerini silip tekrar dene"}return null};
+   catch(x){return pub?"Kaydedilemedi ("+String((x&&(x.code||x.message))||"?").slice(0,60)+"). Yeni kuralları Firebase'de yayınladın mı?":"Kaydedilemedi. Eski şifre kaydı kilitliyse Firebase konsolunda kurucu_sifre ve kurucu_sifre_pub düğümlerini silip tekrar dene"}return null};
   if(!pub){await pwDlg("Silme şifresi belirle","Hesap silerken bu şifre sorulacak. En az 12 karakter. Unutursan yalnızca Firebase konsolundan sıfırlanır.",["Yeni şifre (en az 12 karakter)","Yeni şifre (tekrar)"],"Kaydet",save)}
   else{const ok=await pwDlg("Şifreyi değiştir","Önce mevcut silme şifreni gir.",["Mevcut şifre"],"Devam",v=>pwCheck(pub,v[0]));
    if(ok)await pwDlg("Yeni silme şifresi","Yeni şifreni belirle (en az 12 karakter).",["Yeni şifre (en az 12 karakter)","Yeni şifre (tekrar)"],"Kaydet",save)}
