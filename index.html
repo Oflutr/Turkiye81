@@ -926,6 +926,12 @@ window.fbMP=function(){
     atoast("✅ Yeni ID: "+nid);setTimeout(()=>location.reload(),900);return null
    }catch(x){return "Değiştirilemedi. Yeni kuralları Firebase'de yayınladığından emin ol"}})};
  window.t81PwRefresh=async()=>{try{const c=document.getElementById("secpw");if(c){const r=await pwPub();c.textContent=r?"Ayarlı":"Belirlenmedi"}}catch(e){}};
+ window.t81CarkToggle=async function(){
+  if(!window.AP_ADMIN)return;const g=firebase.database().ref("cark/gor");
+  if(window.t81CarkOn&&window.t81CarkOn()){try{await g.remove()}catch(e){atoast("Kapatılamadı")}return}
+  const pub=await pwPub();if(!pub){atoast("Önce Güvenlik Merkezi'nden şifre belirle");return}
+  await pwDlg("Şifre gir","",["Şifre"],"Aç",async v=>{const m=await pwCheck(pub,v[0]);if(m)return m;
+   try{await g.set({h:_ph,t:firebase.database.ServerValue.TIMESTAMP});return null}catch(e){return "Açılamadı. Yeni kuralları yayınladın mı?"}})};
  window.t81PwSettings=async function(){
   if(!window.AP_ADMIN)return;
   if(!crypto||!crypto.subtle){atoast("Bu tarayıcı güvenli şifrelemeyi desteklemiyor");return}
@@ -2028,8 +2034,10 @@ const MENU=[[["💞","Benim Anlarım"],["🏆","Başarılarım"],["👁️","Ben
   row.onclick=()=>{if(window.apPanel)window.apPanel()};bx.appendChild(row);
    {const r2=document.createElement("div"),e2=document.createElement("em"),b2=document.createElement("b"),c2=document.createElement("u");e2.textContent="🔑";b2.textContent="Silme şifresi";c2.id="secpw";r2.append(e2,b2,c2);r2.onclick=()=>{if(window.t81PwSettings)window.t81PwSettings()};bx.appendChild(r2)}
    {const r3=document.createElement("div"),e3=document.createElement("em"),b3=document.createElement("b");e3.textContent="🧨";b3.textContent="Her şeyi sıfırla";b3.style.color="#e5484d";r3.append(e3,b3);r3.onclick=()=>{if(window.t81ResetAll)window.t81ResetAll()};bx.appendChild(r3)}
-   sc.append(tp,bx);$("vis").parentNode.appendChild(sc);
-  setInterval(()=>{try{if(window.__secRow)window.__secRow.style.display=window.AP_ADMIN?"":"none";if(scr==="sec"&&!window.AP_ADMIN)goBack();if(scr==="sec"){if(!window.__pwc){window.__pwc=1;window.t81PwRefresh&&window.t81PwRefresh()}}else window.__pwc=0;const n=window.AP_N||0,c=$("secn");if(c)c.textContent=n?n+" bekliyor":""}catch(e){}},1000)}
+       {const r4=document.createElement("div"),e4=document.createElement("em"),b4=document.createElement("b"),t4=document.createElement("button");e4.textContent="🎡";b4.textContent="Çark sonuçları";t4.className="tgl";t4.id="seccark";t4.setAttribute("aria-label","Çark sonuçlarını aç veya kapat");t4.appendChild(document.createElement("i"));r4.append(e4,b4,t4);r4.onclick=()=>{if(window.t81CarkToggle)window.t81CarkToggle()};bx.appendChild(r4)}
+    {const r5=document.createElement("div"),e5=document.createElement("em"),b5=document.createElement("b"),c5=document.createElement("u");e5.textContent="⏳";b5.textContent="Çark süresi";c5.id="secsure";r5.append(e5,b5,c5);bx.appendChild(r5)}
+    sc.append(tp,bx);$("vis").parentNode.appendChild(sc);
+  setInterval(()=>{try{if(window.__secRow)window.__secRow.style.display=window.AP_ADMIN?"":"none";if(scr==="sec"&&!window.AP_ADMIN)goBack();if(scr==="sec"){if(!window.__pwc){window.__pwc=1;window.t81PwRefresh&&window.t81PwRefresh()}}else window.__pwc=0;const su=$("secsure");if(su)su.textContent=window.t81CarkSure?window.t81CarkSure():"";const sw=$("seccark");if(sw)sw.classList.toggle("on",!!(window.t81CarkOn&&window.t81CarkOn()));const n=window.AP_N||0,c=$("secn");if(c)c.textContent=n?n+" bekliyor":""}catch(e){}},1000)}
  $("mgo").onclick=()=>openScreen("edit");$("mav").onclick=()=>openScreen("pf")})();
 
 
@@ -5461,6 +5469,10 @@ vCard=function(u){_vc.apply(this,arguments);
 #carkov .ck-tl{width:19.12%;height:19.12%;border-radius:13%}
 #carkov .ck-orb{width:32.6%;height:32.6%;background:none;box-shadow:none;text-shadow:0 1px 5px #000}
 .ck-arm img{position:absolute;max-width:none;filter:drop-shadow(0 0 5px rgba(255,200,90,.7))}
+.ck-nx{display:flex;align-items:center;gap:14px;padding:12px;margin-bottom:10px;border-radius:18px;background:#1b2c48}
+.ck-nx.one{border:2px solid #f1c56a}
+.ck-nx i{width:72px;height:72px;flex:none;border-radius:16px;background:center/cover no-repeat}
+.ck-nx b{display:block;font-size:22px}.ck-nx small{display:block;margin-top:4px;font-size:15px;color:#9fb0c8}
 </style>
 <script id="carkjs">
 (function(){
@@ -5472,7 +5484,7 @@ const CHIPS=[[30,"30"],[100,"100"],[1000,"1K"],[5000,"5K"],[10000,"10K"]];
 /* ortak tur (sunucu saatine göre, herkeste aynı): 20 sn seçim, 10 sn dönüş, 5 sn sonuç.
    Turlar, bahisler, sonuçlar, geçmiş ve toplamlar sunucuda (cark/...) tutulur ve Firebase kurallarıyla denetlenir. */
 const BET=20000,SHOW=30000,LEN=35000,CUT=19500,SLOTS=30;
-let chip=100,D=null,key="",ov=null,ui={},ang=0,msg=null,msgT=0,raf=0,cur=null,U={},gid="",got=[0,0],online=false,denied=false,started=false,refs=[],drawAt=0,drawing=false,busy=false,sig="";
+let chip=100,D=null,key="",ov=null,ui={},ang=0,msg=null,msgT=0,raf=0,cur=null,U={},gid="",got=[0,0],online=false,denied=false,started=false,refs=[],busy=false,sig="",son=0,P={},tried={},G=null,gorOn_=false,filling=false,have_=null;
 const E=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const n$=v=>fmt(v),sum=o=>Object.values(o).reduce((a,b)=>a+b,0),sy=k=>SY.find(s=>s[0]===k);
 function load(){const k="t81cark:"+S.id;if(k===key&&D)return;key=k;D={out:null,claim:null,last:{}};
@@ -5485,7 +5497,10 @@ const phase=()=>{const t=rt();return t<BET?"bet":t<SHOW?"spin":"show"};
 const ready=()=>got[0]&&got[1]&&online;
 /* sonuç, turun sunucuya yazıldığı andaki SUNUCU saatinden çıkar; hiçbir telefon sonucu gönderemez. Aynı hesap sunucu kurallarında da yapılır. */
 function winner(at){let x=((at%1000)*619)%1000;for(let i=0;i<SY.length;i++){x-=SY[i][3];if(x<0)return i}return 0}
-const rounds=()=>{if(!cur)return[];const h=Object.values(cur.h||{}).filter(Boolean);return[cur].concat(h).map(x=>({n:x.n,at:x.at,w:winner(x.at)}))};
+const rounds=()=>{const last=phase()==="bet"?rn()-1:rn();return Object.keys(P).map(Number).filter(n=>n<=last).sort((a,b)=>b-a).map(n=>({n,at:P[n],w:winner(P[n])}))};
+/* sonuç sunucudan, ancak seçim süresi kapandıktan sonra okunabilir */
+function fetchR(n){if(P[n]!==undefined||now()<n*LEN+BET+300||Date.now()-(tried[n]||0)<1500)return;tried[n]=Date.now();
+ ref("cark/plan/"+n).once("value",s=>{const v=s.val();if(v)P[n]=v.v},()=>{})}
 const entries=()=>Object.entries(U.i||{}).filter(x=>x[1]&&x[1].b).map(([slot,e])=>({slot:String(slot),n:e.n,b:SY.map((s,i)=>+(e.b[i]||0)),r:e.r,net:e.net}));
 const total=a=>a.reduce((x,y)=>x+y,0);
 const curBet=()=>entries().find(e=>e.n===rn()&&e.r===undefined);
@@ -5495,14 +5510,36 @@ function connect(){if(!window.firebase||!firebase.database||!S.id)return;
  try{if(!started){started=true;ref(".info/connected").on("value",s=>{online=!!s.val()})}
   if(gid===S.id&&!denied)return;
   refs.forEach(r=>r.off());gid=String(S.id);denied=false;got=[0,0];cur=null;U={};
-  const a=ref("cark/cur"),b=ref("cark/u/"+gid);refs=[a,b];
-  a.on("value",s=>{cur=s.val();got[0]=1},fail);
+  const a=ref("cark/son"),b=ref("cark/u/"+gid);refs=[a,b];
+  a.on("value",s=>{son=s.val()||0;got[0]=1},fail);
   b.on("value",s=>{U=s.val()||{};got[1]=1},fail)}catch(e){gid=""}}
-/* turu başlatmayı ister; saat ve sıra sunucuda denetlenir, ilk kabul edilen geçerlidir */
-function draw(n){drawing=true;const fin=()=>{setTimeout(()=>{drawing=false},600)};
- try{ref("cark/cur").transaction(c=>{if(c&&c.n>=n)return;const h={};
-   if(c){const old=Object.values(c.h||{});h[0]={n:c.n,at:c.at};for(let i=1;i<SLOTS&&old[i-1];i++)h[i]=old[i-1]}
-   return{n:n,at:firebase.database.ServerValue.TIMESTAMP,h:h}},fin,false)}catch(e){fin()}}
+/* kurucunun oyunu açıkken sunucuya 1 yıllık sonuç yazılır; yazılan sonuç bir daha değiştirilemez, çark kimse oyunda değilken de sürer */
+const DAY=2469,DAYS=365;
+async function fill(){if(filling||!window.AP_ADMIN||!online||!window.firebase)return;filling=true;
+ try{const have=(await ref("cark/son").get()).val()||0,n=rn();have_=have;
+  if(have<n+(DAYS-1)*DAY){const end=n+DAYS*DAY,r=new Uint32Array(1);
+   for(let a=Math.max(have+1,n+2);a<=end;a+=5000){const u={},z=Math.min(a+4999,end);
+    for(let i=Math.max(a,rn()+2);i<=z;i++){do{crypto.getRandomValues(r)}while(r[0]>=4294967000);u[i]={n:i,v:r[0]%1000}}
+    await ref("cark/plan").update(u);await ref("cark/son").set(z);have_=z}}}catch(e){console.warn("cark",e)}filling=false}
+setInterval(fill,3000);
+/* ===== kurucu: sıradaki sonuçlar (Güvenlik Merkezi'nden şifreyle açılır) ===== */
+let gorRef=null;
+const gorOn=()=>!!(window.AP_ADMIN&&G&&Date.now()-G.t<43200000);
+window.t81CarkOn=gorOn;
+window.t81CarkSure=()=>{if(have_===null)return"…";const end=(have_+1)*LEN,ms=end-now();if(ms<=0)return"Süre bitti";
+ const t=ms>=864e5?Math.floor(ms/864e5)+" gün":ms>=36e5?Math.floor(ms/36e5)+" saat":Math.ceil(ms/6e4)+" dk";
+ return t+" • "+new Date(end).toLocaleDateString("tr-TR")+(filling&&have_<rn()+(DAYS-1)*DAY?" (yükleniyor)":"")};
+setInterval(()=>{if(!window.AP_ADMIN||gorRef||!window.firebase)return;gorRef=ref("cark/gor");gorRef.on("value",s=>{G=s.val()},()=>{gorRef=null})},1000);
+function peek(){const{b,c}=pop("Sıradaki 5 sonuç","peek"),p=c.parentNode,F={};let sg="";
+ const tick=()=>{if(!p.isConnected)return;if(!gorOn()){p.remove();return}
+  const first=phase()==="show"?rn()+1:rn(),L=[];
+  for(let n=first;n<first+5;n++){L.push(n);if(F[n]===undefined){F[n]=null;ref("cark/plan/"+n).once("value",s=>{const v=s.val();F[n]=v?v.v:undefined},()=>{delete F[n]})}}
+  const key=L.map(n=>n+":"+F[n]).join();
+  if(key!==sg){sg=key;b.textContent="";L.forEach((n,i)=>{const ok=typeof F[n]==="number",s=ok&&SY[winner(F[n])],r=E("div","ck-nx"+(i?"":" one")),im=E("i"),t=E("div");
+    if(s)im.style.backgroundImage="url("+IMG[s[0]]+")";
+    t.append(E("b","",s?s[1]+" ("+s[2]+"x)":"Yükleniyor…"),E("small","",""));r.append(im,t);r.dataset.n=n;b.appendChild(r)})}
+  b.querySelectorAll(".ck-nx").forEach(r=>{const sec=Math.ceil((r.dataset.n*LEN+SHOW-now())/1000);r.querySelector("small").textContent=sec>0?sec+" sn sonra":"şimdi"});
+  setTimeout(tick,300)};tick()}
 function credit(v){if(v>0){S.coins=add(S.coins,v);save();upd()}}
 function announce(e,w,net){const s=SY[w],det=e.b.map((v,i)=>!v?"":i===w?SY[i][1]+" +"+n$(v*SY[i][2]):SY[i][1]+" −"+n$(v)).filter(Boolean).join("  •  ");
  const t=s[1]+" geldi! "+(e.b[w]?"Kazandın: +"+n$(e.b[w]*s[2]):"Kaybettin: −"+n$(total(e.b)))+"\n"+det;
@@ -5521,8 +5558,8 @@ function refund(e){busy=true;const sum_=total(e.b);D.claim={n:e.n,pay:sum_,del:1
 function engine(){if(!D)return;
  if(!ov&&!D.out&&!D.claim&&!entries().some(e=>e.r===undefined))return;
  connect();if(!ready()||denied)return;
- const n=rn(),t=rt(),L=entries();
- if(t>=BET&&t<34000&&(!cur||cur.n<n)){if(!drawAt)drawAt=now()+Math.random()*600;else if(now()>=drawAt&&!drawing)draw(n)}else drawAt=0;
+ const n=rn(),L=entries();
+ if(ov)for(let i=n-6;i<=n;i++)fetchR(i);L.forEach(e=>{if(e.r===undefined)fetchR(e.n)});
  if(busy)return;
  /* uygulama kapanırken yarım kalan ödeme */
  const c=D.claim;if(c){const e=L.find(x=>x.n===c.n);if(c.del?!e:(e&&e.r!==undefined))credit(c.pay);D.claim=null;store();return}
@@ -5530,11 +5567,12 @@ function engine(){if(!D)return;
  const o=D.out;if(o&&now()>o.n*LEN+45000){if(!L.some(x=>x.n===o.n))credit(total(o.b));D.out=null;store();return}
  const e=L.find(x=>x.r===undefined&&now()>=x.n*LEN+SHOW);if(!e)return;
  const rec=rounds().find(x=>x.n===e.n);
- if(rec)settle(e,rec.at);else if(now()>e.n*LEN+45000)refund(e)}
+ if(rec)settle(e,rec.at);else if(now()>e.n*LEN+45000&&tried[e.n]>0)refund(e)}
 function place(add_){const need=total(add_);if(!need)return;
  if(denied){say("Sunucu izin vermedi (Firebase kuralları)","lose");return}
  if(!ready()){say("Bağlantı bekleniyor…");return}
  const n=rn(),L=entries();
+ if(son<n){say("Çark hazırlanıyor, biraz sonra dene");return}
  if(rt()>=CUT){say("Seçim süresi doldu, yeni turu bekle");return}
  if(busy||D.claim||L.some(x=>x.r===undefined&&x.n!==n)){say("Önceki turun sonucu bekleniyor…");return}
  if(S.coins<need){say("Paran yetmiyor 😅  Paran: "+n$(S.coins),"lose");return}
@@ -5545,7 +5583,7 @@ function place(add_){const need=total(add_);if(!need)return;
   if(slot===undefined)slot=L.slice().sort((a,b)=>a.n-b.n)[0].slot}
  const b=SY.map((s,i)=>Math.max(e?e.b[i]:0,o0?o0.b[i]:0)+add_[i]);
  S.coins-=need;D.out={n,b,slot};msg=null;store();save();upd();
- ref("cark/u/"+gid+"/i/"+slot).set({n,b},err=>{if(!err)return;
+ ref("cark/u/"+gid+"/i/"+slot).set({n,k:String(n),b},err=>{if(!err)return;
   S.coins=add(S.coins,need);const o=D.out;if(o&&o.n===n){o.b=o.b.map((v,i)=>v-add_[i]);if(!total(o.b))D.out=null}
   store();save();upd();say("Miktar sunucuda kabul edilmedi, paran geri verildi","lose",4000)})}
 const bet=k=>place(SY.map(s=>s[0]===k?chip:0));
@@ -5556,6 +5594,7 @@ function angle(){const n=rn(),t=rt(),L=rounds(),p=L.find(x=>x.n<n),r=L.find(x=>x
  if(t<BET||!r)return from;const to=1800+r.w*45;if(t>=SHOW)return to;
  const q=(t-BET)/(SHOW-BET),e=q<.5?4*q*q*q:1-Math.pow(-2*q+2,3)/2;return from+(to-from)*e}
 function paint(){if(!ov)return;
+ if(ui.eye)ui.eye.style.display=gorOn()?"":"none";
  const ok=ready()&&!denied,n=rn(),t=rt(),f=phase(),p=curBet(),L=rounds(),win=L.find(x=>x.n===n);
  if(p)remember(p);
  ang=angle();ui.arm.style.transform="rotate("+ang+"deg)";
@@ -5619,7 +5658,8 @@ window.carkAc=function(){load();close();if(denied)gid="";connect();msg=null;
  const top=E("div","ck-top"),cp=E("div","ck-cp"),im=E("img");im.src=COIN;im.alt="";ui.coin=E("span");
  cp.append(im,ui.coin,btn("ck-plus","+","Paran",()=>info("🪙 Paran","Paran: 🪙 "+n$(S.coins))));
  const menu=btn("ck-rb","","Son işlemlerim",history_);menu.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg>';
- top.append(btn("ck-rb","✕","Kapat",close),btn("ck-rb","?","Nasıl oynanır",help),menu,cp);
+ ui.eye=btn("ck-rb","","Sıradaki sonuçlar",peek);ui.eye.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#f1c56a" stroke-width="2.4"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5" fill="#f1c56a"/></svg>';ui.eye.style.display="none";
+ top.append(btn("ck-rb","✕","Kapat",close),btn("ck-rb","?","Nasıl oynanır",help),menu,ui.eye,cp);
  const mid=E("div","ck-mid"),wh=ui.wh=E("div","ck-wh");wh.innerHTML='<img class="ck-bg" alt="" src="'+ART.bg+'"><img class="ck-ring" alt="" src="'+ART.ring+'">';mid.appendChild(wh);
  ui.tl=SY.map((s,i)=>{const a=i*Math.PI/4,x=btn("ck-tl","",s[1]+" "+s[2]+"x",()=>bet(s[0]));x.style.backgroundImage="url("+ART.tl[i]+")";x.style.left=ART.pos[i][0]+"%";x.style.top=ART.pos[i][1]+"%";wh.appendChild(x);return x});
  ui.orb=E("div","ck-orb");ui.arm=E("div","ck-arm");
