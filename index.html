@@ -925,6 +925,46 @@ window.fbMP=function(){
     db.ref("silme_izin").remove().catch(()=>{});
     atoast("✅ Yeni ID: "+nid);setTimeout(()=>location.reload(),900);return null
    }catch(x){return "Değiştirilemedi. Yeni kuralları Firebase'de yayınladığından emin ol"}})};
+ /* Kurucu: ID girerek bir hesaba oyun parası veya level gönder. Veri yalnızca o hesabın posta kutusuna (kurucu_ver/<ID>) yazılır; hedef hesap kendi cihazında uygular. */
+ window.t81Grant=function(){
+  if(!window.AP_ADMIN)return;
+  if(document.getElementById("t81grant"))return;
+  const ov=mk("div","position:fixed;inset:0;z-index:2147483600;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px");ov.id="t81grant";
+  const bx=mk("div","background:#fff;border-radius:20px;padding:20px;width:100%;max-width:340px;color:#1d1b2e;font-family:inherit");
+  bx.appendChild(mk("div","font-size:18px;font-weight:800;margin-bottom:10px","Hesaba gönder"));
+  const inp=(ph,len)=>{const i=mk("input","width:100%;box-sizing:border-box;border:1px solid #d6d0f0;border-radius:12px;padding:11px 12px;font-size:15px;margin-bottom:10px;background:#fff;color:#1d1b2e");i.placeholder=ph;i.inputMode="numeric";i.maxLength=len;i.autocomplete="off";i.oninput=()=>{i.value=i.value.replace(/\D/g,"");reset()};return i};
+  const idI=inp("Oyuncu ID (9 hane)",9);
+  let kind="c";
+  const seg=mk("div","display:flex;gap:8px;margin-bottom:10px"),bC=mk("button","flex:1;border:0;border-radius:12px;padding:10px;font-size:14px;font-weight:700;cursor:pointer","🪙 Oyun parası"),bL=mk("button","flex:1;border:0;border-radius:12px;padding:10px;font-size:14px;font-weight:700;cursor:pointer","⭐ Level");
+  const paint=()=>{[[bC,"c"],[bL,"l"]].forEach(([b,k])=>{b.style.background=kind===k?"#7c4dff":"#e6e1fa";b.style.color=kind===k?"#fff":"#1d1b2e"});amI.placeholder=kind==="c"?"Altın miktarı":"Kaç level eklensin?"};
+  seg.append(bC,bL);
+  const amI=inp("Miktar",13);
+  bC.onclick=()=>{kind="c";paint();reset()};bL.onclick=()=>{kind="l";paint();reset()};
+  bx.append(idI,seg,amI);
+  const er=mk("div","font-size:13px;color:#5b5873;min-height:36px;margin-bottom:8px;line-height:1.4");bx.appendChild(er);
+  const bar=mk("div","display:flex;gap:8px"),cn=mk("button","flex:1;border:0;border-radius:12px;padding:11px;font-size:15px;font-weight:700;background:#e6e1fa;color:#1d1b2e;cursor:pointer","Vazgeç"),ok=mk("button","flex:1;border:0;border-radius:12px;padding:11px;font-size:15px;font-weight:700;background:#22a559;color:#fff;cursor:pointer","Gönder");
+  let armed=0;
+  function reset(){armed=0;ok.textContent="Gönder";er.style.color="#5b5873";er.textContent=""}
+  const bad=m=>{er.style.color="#e5484d";er.textContent=m;armed=0;ok.textContent="Gönder";ok.disabled=false};
+  cn.onclick=()=>ov.remove();
+  ok.onclick=async()=>{
+   const gid=idI.value.trim(),a=Number(amI.value);
+   if(!/^\d{9}$/.test(gid)){bad("9 haneli oyuncu ID gir");return}
+   const max=kind==="c"?1e12:1000;
+   if(!(a>=1)||!Number.isInteger(a)||a>max){bad(kind==="c"?"Miktar 1 ile 1.000.000.000.000 arası olmalı":"Level 1 ile 1000 arası olmalı");return}
+   ok.disabled=true;
+   const db=firebase.database();
+   let uid=null,nm="";
+   try{uid=(await tmo(db.ref("gid2uid/"+gid).get(),9000)).val();
+    if(uid){try{const q=(await tmo(db.ref("players/"+gid).get(),9000)).val();if(q&&q.n)nm=String(q.n).slice(0,30)}catch(e){}}}
+   catch(e){bad("Bağlantı hatası, tekrar dene");return}
+   if(!uid){bad("Bu ID'ye ait hesap bulunamadı");return}
+   const what=kind==="c"?a.toLocaleString("tr-TR")+" altın":a.toLocaleString("tr-TR")+" level";
+   if(!armed){armed=1;ok.disabled=false;ok.textContent="Onayla";er.style.color="#1d1b2e";er.textContent="ID "+gid+(nm?" ("+nm+")":"")+" hesabına "+what+" gönderilecek. Onaylamak için tekrar dokun.";return}
+   try{await tmo(db.ref("kurucu_ver/"+gid).push({k:kind,a:a,t:firebase.database.ServerValue.TIMESTAMP}),9000);
+    atoast("✅ "+(nm||gid)+" hesabına "+what+" gönderildi");ov.remove()}
+   catch(e){bad("Gönderilemedi. Yeni kuralları Firebase'de yayınladın mı?")}};
+  bar.append(cn,ok);bx.appendChild(bar);ov.appendChild(bx);ov.onclick=e=>{if(e.target===ov)ov.remove()};document.body.appendChild(ov);paint();setTimeout(()=>idI.focus(),50)};
  window.t81PwRefresh=async()=>{try{const c=document.getElementById("secpw");if(c){const r=await pwPub();c.textContent=r?"Ayarlı":"Belirlenmedi"}}catch(e){}};
  window.t81CarkToggle=async function(){
   if(!window.AP_ADMIN)return;const g=firebase.database().ref("cark/gor");
@@ -2036,6 +2076,7 @@ const MENU=[[["💞","Benim Anlarım"],["🏆","Başarılarım"],["👁️","Ben
    {const r3=document.createElement("div"),e3=document.createElement("em"),b3=document.createElement("b");e3.textContent="🧨";b3.textContent="Her şeyi sıfırla";b3.style.color="#e5484d";r3.append(e3,b3);r3.onclick=()=>{if(window.t81ResetAll)window.t81ResetAll()};bx.appendChild(r3)}
        {const r4=document.createElement("div"),e4=document.createElement("em"),b4=document.createElement("b"),t4=document.createElement("button");e4.textContent="🎡";b4.textContent="Çark sonuçları";t4.className="tgl";t4.id="seccark";t4.setAttribute("aria-label","Çark sonuçlarını aç veya kapat");t4.appendChild(document.createElement("i"));r4.append(e4,b4,t4);r4.onclick=()=>{if(window.t81CarkToggle)window.t81CarkToggle()};bx.appendChild(r4)}
     {const r5=document.createElement("div"),e5=document.createElement("em"),b5=document.createElement("b"),c5=document.createElement("u");e5.textContent="⏳";b5.textContent="Çark süresi";c5.id="secsure";r5.append(e5,b5,c5);bx.appendChild(r5)}
+    {const r6=document.createElement("div"),e6=document.createElement("em"),b6=document.createElement("b");e6.textContent="🎁";b6.textContent="Hesaba para / level gönder";r6.append(e6,b6);r6.onclick=()=>{if(window.t81Grant)window.t81Grant()};bx.appendChild(r6)}
     sc.append(tp,bx);$("vis").parentNode.appendChild(sc);
   setInterval(()=>{try{if(window.__secRow)window.__secRow.style.display=window.AP_ADMIN?"":"none";if(scr==="sec"&&!window.AP_ADMIN)goBack();if(scr==="sec"){if(!window.__pwc){window.__pwc=1;window.t81PwRefresh&&window.t81PwRefresh()}}else window.__pwc=0;const su=$("secsure");if(su)su.textContent=window.t81CarkSure?window.t81CarkSure():"";const sw=$("seccark");if(sw)sw.classList.toggle("on",!!(window.t81CarkOn&&window.t81CarkOn()));const n=window.AP_N||0,c=$("secn");if(c)c.textContent=n?n+" bekliyor":""}catch(e){}},1000)}
  $("mgo").onclick=()=>openScreen("edit");$("mav").onclick=()=>openScreen("pf")})();
@@ -2242,7 +2283,7 @@ function giveGift(g,n,cb){if(GTO&&GTO.fam&&window.famGiveGift){const ok=famGiveG
  const to=GTO&&IN&&RM&&vFind(GTO.vid)?GTO:null;if(GTO&&!to){GTO=null;$("gpnm").textContent=S.nick+" (Ben)"}
  const back=to?0:refundOf(g,n);
  const popOnce=popBig(to?to.pop:S.pop);const first=to?false:!(S.gifts[g.id]>0),pop=Math.floor(cost/5);S.coins=add(S.coins-cost,back);if(to)to.pop=popAdd(to.pop,pop);else{S.pop=popAdd(S.pop,pop);S.gifts[g.id]=add(S.gifts[g.id]||0,n)}
- const now=popBig(to?to.pop:S.pop),art=now-popOnce,gRef=to?refundOf(g,n):back,gPop=Number(art);try{window.famGift&&famGift(cost)}catch(e){}try{if(to&&to.i&&window.protGift)protGift(to.i,cost)}catch(e){}if(scr==="room"&&RM&&RM.owner&&!RM.temp)S.room.sp=add(S.room.sp||0,cost);
+ const now=popBig(to?to.pop:S.pop),art=now-popOnce,gRef=to?refundOf(g,n):back,gPop=Number(art);try{if(to&&to.i&&window.protGift)protGift(to.i,cost)}catch(e){}if(scr==="room"&&RM&&RM.owner&&!RM.temp)S.room.sp=add(S.room.sp||0,cost);
  let rx=(scr==="room"&&RM)?rExpOf(cost):0;if(rx)rx=addRoomExp("gf",rx);
  if(!to){S.glog=S.glog.concat({e:g.id,n,f:S.nick}).slice(-50);if(scr!=="room")S.dm=S.dm.concat({g:g.id,n,at:Date.now(),r:gRef,p:gPop}).slice(-50)}
  if(scr==="room"&&RM){rkAdd(RM.id,cost);drawTop();msgs.push({k:"gift",g:g.id,n,to:to?to.n:S.nick,r:gRef,p:gPop,f:S.nick,av:S.av});chat(true)}
@@ -6057,4 +6098,29 @@ tab=function(t){_t.apply(this,arguments);try{var w=t==="rooms"||t==="msg"||t==="
 .ck-r8n{position:absolute;left:calc(65*var(--u));top:calc(42.5*var(--u));width:calc(50*var(--u));height:calc(50*var(--u));display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;font-size:calc(37*var(--u));line-height:1;color:#fff;font-family:Roboto,"Segoe UI",system-ui,sans-serif}
 .ck-r8n.w2{font-size:calc(30*var(--u))}
 </style>
+<script id="t81kv">
+/* Kurucudan gelen para/level: yalnızca kendi ID'ne ait posta kutusu dinlenir, bir kez uygulanır, sonra silinir */
+(function(){
+ let on="";const done=()=>{try{return JSON.parse(localStorage.getItem("t81kv")||"[]")}catch(e){return[]}};
+ const mark=k=>{try{const a=done().concat(k).slice(-200);localStorage.setItem("t81kv",JSON.stringify(a))}catch(e){}};
+ function apply(snap){
+  const k=snap.key,v=snap.val(),rm=()=>{try{snap.ref.remove()}catch(e){}};
+  if(!v||(v.k!=="c"&&v.k!=="l")||!(v.a>=1)||!Number.isInteger(v.a)){rm();return}
+  if(done().indexOf(k)>=0){rm();return}
+  try{
+   if(v.k==="c"){S.coins=Math.min(Number.MAX_SAFE_INTEGER,(S.coins||0)+Math.min(v.a,1e12))}
+   else{const n=lvInfo().l+Math.min(v.a,1000)-1;S.exp=Math.max(S.exp||0,25*n*n+75*n)}
+   mark(k);save();try{refresh()}catch(e){}
+   try{toast(v.k==="c"?"🎁 Kurucudan +"+fmt(v.a)+" altın geldi":"🎁 Kurucudan +"+v.a+" level geldi · Lv."+lvInfo().l)}catch(e){}
+  }catch(e){return}
+  rm()}
+ setInterval(()=>{try{
+  if(!window.firebase||!firebase.auth||!firebase.database)return;
+  const u=firebase.auth().currentUser;if(!u||typeof S==="undefined"||!S||!/^\d{9}$/.test(String(S.id||"")))return;
+  const id=u.uid+"/"+S.id;if(on===id)return;
+  if(on)try{firebase.database().ref("kurucu_ver/"+on.split("/")[1]).off()}catch(e){}
+  on=id;firebase.database().ref("kurucu_ver/"+S.id).on("child_added",apply,()=>{})
+ }catch(e){}},3000);
+})();
+</script>
 </body></html>
