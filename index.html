@@ -2737,9 +2737,18 @@ function ffRender(){const f=S.fam;if(!f){goBack();return}const tb=$("fftabs");tb
   b.appendChild(h);
   const s1=el("div","fsec");s1.append(el("span","","Aile Popülerliği"),el("span","mut","★ "+fmtn(f.pop)+(l>=RLV.length?"":"/"+fmtn(nx))));b.appendChild(s1);
   const br=el("div","fbar"),u=el("u");u.style.width=Math.max(2,Math.min(100,pv*100))+"%";br.appendChild(u);b.appendChild(br);
-  const s2=el("div","fsec");const cw=el("span","mut","Aile Sandığına altın gönder"),pl=el("button","fpl","+");pl.onclick=openDon;const rt=el("span");rt.append(cw,pl);s2.append(el("span","","Bağış"),rt);b.appendChild(s2);
-  b.appendChild(el("div","mut","20 altın = 1 Aile Popülerliği · 100 altın = 10 Aile Param  · Aile seviyesi Aile Popülerliği ile yükselir"));
-  const s3=el("div","fsec");s3.appendChild(el("span","","Aile duyurusu"));b.append(s3,el("div","",f.ann||f.intro))}
+  
+  const wkS=f.mem.reduce((q,m)=>q+(m.wkk===WK()?(+m.wk||0):0),0),FPROT=222;
+  const gsv=(c1,c2)=>'<svg viewBox="0 0 48 48" width="44" height="44"><rect x="7" y="21" width="34" height="23" rx="3" fill="'+c1+'"/><rect x="4" y="15" width="40" height="9" rx="3" fill="'+c2+'"/><rect x="21" y="15" width="6" height="29" fill="#fff" opacity=".85"/><ellipse cx="17" cy="11" rx="7" ry="4.5" fill="'+c2+'" transform="rotate(-20 17 11)"/><ellipse cx="31" cy="11" rx="7" ry="4.5" fill="'+c2+'" transform="rotate(20 31 11)"/></svg>';
+  const wk=el("div","fwk"),wl=el("div","fwk-l"),wt=el("span","fwk-t","Haftanın Aktiflik "),wi=el("i","fwk-i","i");wi.onclick=()=>info("Haftanın Aktiflik","Bu hafta aile üyelerinin bağışlarından toplanan aktiflik değeri. Pazartesi saat 00:00'da yenilenir.");wt.appendChild(wi);
+  wl.append(wt,el("b","fwk-n",String(wkS)),el("span","fwk-s","Pt saat 00:00'da yenile"));
+  const gb=el("div","fwk-g");
+  [[8000,"#4f9cf0","#8cc4fa"],[24000,"#2fa84a","#66cf7a"],[60000,"#8a52d6","#b183ea"],[120000,"#d8352c","#f2b632"]].forEach(g=>{const d=el("div","fgb"+(wkS>=g[0]?" ok":""));const ic=el("span");ic.innerHTML=gsv(g[1],g[2]);d.append(ic,el("small","",(g[0]/1000).toFixed(1)+"K"));d.onclick=()=>T(wkS>=g[0]?"Bu hedefe ulaşıldı ✓":"Haftalık aktiflik "+fmtn(g[0])+" olunca açılır");gb.appendChild(d)});
+  wk.append(wl,gb);b.appendChild(wk);
+  const s2=el("div","fsec fhz"),sl=el("span","fhz-l");sl.append(el("span","","Aile hazinesi"));const sh=el("span","fhz-sh");sh.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z" fill="#3cc45a"/><path d="M13 6l-4 7h3l-1 5 4-7h-3z" fill="#fff"/></svg>';sl.append(sh,el("small","fhz-k","Koruma kalanı: "+FPROT));
+  const cp=el("span","fcp");cp.append(el("span","","🪙"),el("b","",fmtn(f.coins||0)));const pl=el("button","fpl","+");pl.onclick=openDon;cp.appendChild(pl);s2.append(sl,cp);b.appendChild(s2);
+  const ch=el("div","fch"),cl=el("div","fch-l");cl.innerHTML='<svg viewBox="0 0 48 48" width="54" height="54"><rect x="5" y="18" width="38" height="25" rx="4" fill="#d9dbe1"/><path d="M5 22c0-9 8-14 19-14s19 5 19 14z" fill="#eceef2"/><rect x="20" y="22" width="8" height="10" rx="2" fill="#b9bcc6"/></svg>';cl.appendChild(el("small","","Kilidi açıl"));ch.append(cl,el("div","fch-r","Hazine sandığı yok"));b.appendChild(ch);
+  const s3=el("div","fsec");s3.appendChild(el("span","","Aile duyurusu"));const an=el("div","fann"+(f.ann?"":" emp"),f.ann||"Henüz duyuru yok");b.append(s3,an)}
  else if(ft===2){const top=el("div");top.style.cssText="display:flex;justify-content:space-between;padding:4px 2px 8px";top.append(el("b","","Altın Bağış"),el("span","mut",f.mem.length+"/"+FCAP));b.appendChild(top);
   const hd=el("div","fm mut");hd.append(el("div"),el("div"),el("div","r","Haftalık Bağış"),el("div","r","Toplam Bağış"));hd.style.fontSize="11px";b.appendChild(hd);
   const RL={lider:["Lider","#ff4d8d","#fff8dc"],yardimci:["Lider Yardımcısı","#3d8bff","#eaf6ff"],admin:["Admin","#3cc45a","transparent"]};
@@ -2758,11 +2767,11 @@ function ffRender(){const f=S.fam;if(!f){goBack();return}const tb=$("fftabs");tb
   ["Temel Bilgiler","Başvuru Bilgisi"].forEach((n,i)=>{const s=el("span",i===yt?"on":"",i===1&&nR?n+" ("+nR+")":n);s.onclick=()=>{yt=i;ffRender()};yb.appendChild(s)});b.appendChild(yb);
   if(yt===1){reqSection(b);return}
   const lead=r0==="lider",sec=t=>{const s=el("div","fsec");s.appendChild(el("span","",t));return s};
-  const ss=sec("Aile Sembolü / Çerçevesi");ss.style.cursor=lead?"pointer":"default";if(lead)ss.firstChild.appendChild(el("div","mut","Fotoğraf eklemek / değiştirmek için dokun"));ss.appendChild(logoEl(f));ss.onclick=()=>{if(lead)window.famPick();else T("Sembolü sadece aile lideri değiştirebilir")};b.appendChild(ss);
-  {const eds=(t,v,k)=>{const can=k==="intro"?(lead||r0==="yardimci"):lead;const h=sec(t);if(can)h.firstChild.appendChild(el("div","mut","Düzenlemek için dokun"));const r=el("div","fyv"+(can?" t81ed":""));r.appendChild(el("span","",v));if(can){r.appendChild(el("span","fych","›"));h.style.cursor=r.style.cursor="pointer";h.onclick=r.onclick=()=>famEdit(k)}else{r.onclick=()=>T("Aile adını sadece aile lideri değiştirebilir")}b.append(h,r)};
-  eds("Aile adı",f.name,"name");eds("Aile tanıtımı",f.intro||"-","intro")}
-  const lw=el("div","fylb"),lc=el("div"),lv=el("div","fyv");lv.appendChild(badge(fLv(f.pop)));lc.append(sec("Aile Işık Panosu"),lv);lw.append(lc,el("span","fych","›"));
-  lw.onclick=()=>info("Aile Işık Panosu","Aile seviyesi Aile Popülerliği ile yükselir.\nŞu anki seviye: Lv."+fLv(f.pop)+" · ★ "+fmtn(f.pop));b.appendChild(lw);
+  const ss=sec("Aile Sembolü / Çerçevesi");ss.style.cursor=lead?"pointer":"default";ss.appendChild(logoEl(f));ss.onclick=()=>{if(lead)window.famPick();else T("Sembolü sadece aile lideri değiştirebilir")};b.appendChild(ss);
+  {const eds=(t,v,k)=>{const can=(k==="intro"||k==="ann")?(lead||r0==="yardimci"):lead;const h=sec(t);const r=el("div","fyv"+(can?" t81ed":""));r.appendChild(el("span","",v));if(can){r.appendChild(el("span","fych","›"));h.style.cursor=r.style.cursor="pointer";h.onclick=r.onclick=()=>famEdit(k)}else{r.onclick=()=>T("Aile adını sadece aile lideri değiştirebilir")}b.append(h,r)};
+  eds("Aile adı",f.name,"name");eds("Aile tanıtımı",f.intro||"-","intro");eds("Aile duyurusu",f.ann||"Henüz duyuru yok","ann")}
+  const lw=el("div","fylb"),lc=el("div");lc.append(sec("Aile Güç Sembolü"));lw.append(lc,el("span","fych","›"));
+  lw.onclick=()=>info("Aile Güç Sembolü","Aile seviyesi Aile Popülerliği ile yükselir.");b.appendChild(lw);
   b.appendChild(sec("Başvuru erişimi"));
   [["Daveti kabul et","Kabul Et"],["Özgürce katıl","Başvuru gereklidir"],["Popülerlik değeri için başvur","Herhangi bir popülerlik değeri"]].forEach(p=>{const r=el("div","fyr");r.append(el("span","",p[0]),el("span","",p[1]));b.appendChild(r)});
   b.appendChild(sec("Çalma Yetkisi"));
@@ -2770,14 +2779,14 @@ function ffRender(){const f=S.fam;if(!f){goBack();return}const tb=$("fftabs");tb
   if(lead){b.append(sec("Aile Odası"),el("div","mut","Sohbet odanın ayarlarından (Oda modu) etiketi “Aile Odası” yap. O zaman sadece aile üyeleri odaya girebilir."))}}
  else b.appendChild(el("p","mut emp","Yakında"))}
 $("ffback").onclick=goBack;
-const famCanEdit=k=>{const r=myRole();return r==="lider"||(k==="intro"&&r==="yardimci")};
+const famCanEdit=k=>{const r=myRole();return r==="lider"||((k==="intro"||k==="ann")&&r==="yardimci")};
 function famEdit(kind){const f=S.fam;if(!f||!famCanEdit(kind)){T("Aile adını sadece aile lideri değiştirebilir");return}
- const isN=kind==="name",inp=el(isN?"input":"textarea");inp.value=isN?f.name:(f.intro||"");inp.maxLength=isN?24:500;inp.autocomplete="off";
+ const isN=kind==="name",isA=kind==="ann",inp=el(isN?"input":"textarea");inp.value=isN?f.name:isA?(f.ann||""):(f.intro||"");inp.maxLength=isN?24:isA?300:500;inp.autocomplete="off";
  inp.style.cssText="width:100%;box-sizing:border-box;border:1px solid var(--bd);border-radius:12px;background:var(--bg);color:var(--fg);padding:12px 14px;font-size:16px;outline:0;font-family:inherit"+(isN?"":";min-height:130px;resize:vertical");
- openE(isN?"Aile adı":"Aile tanıtımı",inp,()=>{const v=isN?inp.value.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e]/g,"").replace(/\s+/g," ").trim():inp.value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u200b-\u200f\u202a-\u202e]/g,"").trim();
-  if(isN&&v.length<2)return"Aile adı en az 2 karakter olmalı.";if(!isN&&v.length<10)return"Aile tanıtımı en az 10 karakter olmalı.";
-  const f2=S.fam;if(!f2||!famCanEdit(kind))return"Aile bulunamadı.";if(isN)f2.name=v;else{f2.intro=v;f2._ie=1}
-  flog(isN?"✏️ Aile adı “"+v+"” oldu":"✏️ Aile tanıtımı güncellendi");sv();T(isN?"Aile adı güncellendi ✓":"Aile tanıtımı güncellendi ✓");try{ffRender()}catch(e){}return""});
+ openE(isN?"Aile adı":isA?"Aile duyurusu":"Aile tanıtımı",inp,()=>{const v=isN?inp.value.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e]/g,"").replace(/\s+/g," ").trim():inp.value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u200b-\u200f\u202a-\u202e]/g,"").trim();
+  if(isN&&v.length<2)return"Aile adı en az 2 karakter olmalı.";if(!isN&&!isA&&v.length<10)return"Aile tanıtımı en az 10 karakter olmalı.";
+  const f2=S.fam;if(!f2||!famCanEdit(kind))return"Aile bulunamadı.";if(isN)f2.name=v;else if(isA){f2.ann=v;f2._ie=1}else{f2.intro=v;f2._ie=1}
+  flog(isN?"✏️ Aile adı “"+v+"” oldu":isA?"✏️ Aile duyurusu güncellendi":"✏️ Aile tanıtımı güncellendi");sv();T(isN?"Aile adı güncellendi ✓":isA?"Aile duyurusu güncellendi ✓":"Aile tanıtımı güncellendi ✓");try{ffRender()}catch(e){}return""});
  setTimeout(()=>inp.focus(),90)}
 // ---- üye profili + aile hediyesi ----
 function openMem(m){const b=$("pcb");b.textContent="";const top=el("div","pcd-top",m.av);if(canAct(m)){const mo=el("button","pcd-more");mo.setAttribute("aria-label","Seçenekler");mo.innerHTML='<i></i><i></i><i></i>';mo.onclick=e=>{e.stopPropagation();memMenu(m)};top.appendChild(mo)}b.appendChild(top);
@@ -6070,7 +6079,7 @@ setTimeout(chk,3000);setInterval(chk,120000);setInterval(uygula,5000);document.a
 /* koyu zeminde okunabilir başlıklar */
 </style>
 <style id="t81rev6">
-#room #rpill,#room #rtop,#room #rcnt,#room #rmore{translate:0 -5px}
+#room #rpill,#room #rtop,#room #rcnt,#room #rmore,#room #rback{translate:0 -5px}
 #carkov .ck-cx{position:absolute;transform:translateX(-50%);margin-top:calc(9.56% + 4px);width:33px;height:33px;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;font-size:17px;line-height:1;color:#fff;background:rgba(30,45,65,.9);border:1px solid rgba(255,255,255,.3);box-shadow:0 2px 6px rgba(0,0,0,.4);z-index:3;cursor:pointer}
 #carkov .ck-cp{padding-right:9px}
 .ck-rkh h2{translate:0 -10px}
@@ -6182,4 +6191,32 @@ tab=function(t){_t.apply(this,arguments);try{var w=t==="rooms"||t==="msg"||t==="
  }catch(e){}},3000);
 })();
 </script>
+<style id="t81fam3">
+#ff,#fl,#fc{--bg:#fff;--fg:#111;--card:#fff;--mut:#666;--bd:#ececf0;background:#fff;color:#111}
+#ff .ftb span,#ff .fyt span{background:none}
+#ff .fbar{background:#e9e9ef}
+#ff .fyv,#ff .fyr span:last-child{color:#555}
+#ff .fwk{display:flex;align-items:center;gap:10px;border:1px solid var(--bd);border-radius:12px;padding:10px;margin:14px 0 6px;background:#fff}
+#ff .fwk-l{flex:none;width:108px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:10px;border:1px solid var(--bd);box-sizing:border-box}
+#ff .fwk-t{font-size:12px;font-weight:700;color:#111;text-align:center}
+#ff .fwk-i{display:inline-block;width:14px;height:14px;line-height:14px;border-radius:50%;background:#c9ccd4;color:#fff;font:700 10px/14px sans-serif;text-align:center;font-style:normal;cursor:pointer}
+#ff .fwk-n{font-size:24px;color:#111}
+#ff .fwk-s{font-size:10px;color:#777;text-align:center}
+#ff .fwk-g{flex:1;display:flex;justify-content:space-between;min-width:0}
+#ff .fgb{display:flex;flex-direction:column;align-items:center;cursor:pointer;position:relative}
+#ff .fgb small{font-size:11px;color:#444;margin-top:2px}
+#ff .fgb.ok::after{content:"✓";position:absolute;top:-2px;right:-2px;width:15px;height:15px;border-radius:50%;background:#3cc45a;color:#fff;font-size:10px;line-height:15px;text-align:center}
+#ff .fhz{margin-top:18px}
+#ff .fhz-l{display:flex;align-items:center;gap:5px;min-width:0;flex-wrap:wrap}
+#ff .fhz-sh{display:flex}
+#ff .fhz-k{font-size:11px;font-weight:500;color:#666}
+#ff .fcp{display:flex;align-items:center;gap:5px;background:#f3f3f6;border-radius:16px;padding:3px 4px 3px 10px;font-size:13px;flex:none}
+#ff .fcp .fpl{margin-left:0}
+#ff .fch{display:flex;align-items:center;border-top:1px solid var(--bd);border-bottom:1px solid var(--bd);margin-top:6px;min-height:104px}
+#ff .fch-l{flex:none;width:92px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0;border-right:1px solid var(--bd);align-self:stretch;justify-content:center}
+#ff .fch-l small{font-size:11px;color:#666}
+#ff .fch-r{flex:1;text-align:center;color:#666;font-size:15px}
+#ff .fann{padding:2px 4px 90px;color:#111;font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere}
+#ff .fann.emp{color:#8a8a93}
+</style>
 </body></html>
