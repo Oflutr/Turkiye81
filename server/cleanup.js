@@ -10,7 +10,7 @@ const DRY = process.argv.includes('--dry');
 const URL = process.env.FIREBASE_DB_URL || 'https://turkiye81-bf858-default-rtdb.europe-west1.firebasedatabase.app';
 
 admin.initializeApp({
-  credential: admin.credential.cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)),
+  credential: admin.credential.cert((() => { const sa = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT); const b = String(sa.private_key).replace(/-----(BEGIN|END)[^-]*-----/g, '').replace(/\\n/g, '').replace(/\s+/g, ''); sa.private_key = '-----BEGIN PRIVATE KEY-----\n' + b.match(/.{1,64}/g).join('\n') + '\n-----END PRIVATE KEY-----\n'; return sa; })()),
   databaseURL: URL
 });
 const db = admin.database();
