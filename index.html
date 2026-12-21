@@ -911,9 +911,13 @@ window.fbMP=function(){
   const gn=await get("cark/sira/g/"+nid);if(ga){u["cark/sira/g/"+nid]={w:n(ga.w)+n(gn&&gn.w)};u["cark/sira/g/"+old]=null}
   weeks.forEach(k=>{u["cark/sira/h/"+k+"/"+nid]={w:n(H[k][old].w)+n(H[k][nid]&&H[k][nid].w)};u["cark/sira/h/"+k+"/"+old]=null});
   await tmo(db.ref().update(u),15000)};
+ window.t81MoveHg=async function(old,nid){
+  if(!window.AP_ADMIN||old===nid)return;const db=firebase.database();
+  const x=(await tmo(db.ref("hg/"+old).get(),9000)).val();if(!x)return;
+  for(const k in x){await tmo(db.ref("hg/"+nid+"/"+k).set(x[k]),9000);await tmo(db.ref("hg/"+old+"/"+k).remove(),9000)}};
  /* daha önce değiştirilmiş ID'lerden kalanlar */
  const tried=new Set();setInterval(async()=>{try{if(!window.AP_ADMIN||!firebase.auth().currentUser)return;
-  for(const o of JSON.parse(localStorage.getItem("t81old:"+(S.acc||""))||"[]")){const k=o+">"+S.id;if(tried.has(k))continue;tried.add(k);await window.t81MoveCark(o,String(S.id))}}catch(e){console.warn("çark taşıma",e)}},5000);
+  for(const o of JSON.parse(localStorage.getItem("t81old:"+(S.acc||""))||"[]")){const k=o+">"+S.id;if(tried.has(k))continue;tried.add(k);await window.t81MoveCark(o,String(S.id));await window.t81MoveHg(o,String(S.id))}}catch(e){console.warn("çark taşıma",e)}},5000);
  window.t81ChangeId=async function(){
   if(!window.AP_ADMIN)return;
   const pub=await pwPub();if(!pub){atoast("Önce Güvenlik Merkezi'nden şifre belirle");return}
@@ -929,7 +933,7 @@ window.fbMP=function(){
     const u={},dm={};
     u["gid2uid/"+nid]=uid;u["uid2gid/"+uid]=nid;u["gid2uid/"+old]=null;u["pres/"+old]=null;
     for(const [a,b] of [["players/"+old,"players/"+nid],["joinreqs/"+old,"joinreqs/"+nid],["visits_"+old+"_in","visits_"+nid+"_in"]]){
-     const x=await get(a);if(x==null)continue;if(x.gid===old)x.gid=nid;u[b]=x;u[a]=null}
+     const x=await get(a);if(x==null)continue;if(x.gid===old)x.gid=nid;if(x.av==="~"+old)x.av="~"+nid;u[b]=x;u[a]=null}
     const I=(await get("dmi/"+old))||{};
     for(const p of Object.keys(I)){if(p===old)continue;const m=Object.assign({},I[p]);m.f=sw(m.f);
      u["dmi/"+nid+"/"+p]=m;u["dmi/"+p+"/"+nid]=Object.assign({},m,{o:nid});u["dmi/"+p+"/"+old]=null;
@@ -941,7 +945,9 @@ window.fbMP=function(){
     const F=(await get("fams"))||{};Object.keys(F).forEach(f=>{if(F[f]&&F[f].leader===old)u["fams/"+f+"/leader"]=nid});
     const R=(await get("rooms"))||{};Object.keys(R).forEach(r=>{if(R[r]&&R[r].g===old)u["rooms/"+r+"/g"]=nid});
     await tmo(db.ref().update(u),15000);
-    S.id=nid;save();
+    S.id=nid;if(String(S.av).charAt(0)==="~")S.av="~"+nid;save();
+    try{const n=localStorage.getItem("t81nd_"+old);if(n)localStorage.setItem("t81nd_"+nid,n)}catch(x){}
+    try{await window.t81MoveHg(old,nid)}catch(x){console.warn("hediye taşıma",x)}
     try{await tmo(window.t81MoveRk(),10000)}catch(x){}
     try{await window.t81MoveCark(old,nid)}catch(x){console.warn("çark taşıma",x)}
     try{const k="t81old:"+(S.acc||""),L=JSON.parse(localStorage.getItem(k)||"[]");localStorage.setItem(k,JSON.stringify([...new Set(L.concat(old))].filter(x=>x!==nid).slice(-20)))}catch(x){}
@@ -2944,7 +2950,7 @@ const pset=(u,d)=>Promise.resolve().then(()=>DBX.doc("players/"+u).set(d)).catch
 /* ID değişimi: yeni kayıt eski ID'leri taşır, herkesin cihazı kendi kayıtlarını kendiliğinden günceller */
 function oldList(mine){let a=[];try{a=JSON.parse(localStorage.getItem("t81old:"+(S.acc||""))||"[]")}catch(e){}
  return[...new Set((Array.isArray(mine.old)?mine.old:[]).concat(a).map(String))].filter(x=>/^\d{9}$/.test(x)&&x!==String(S.id)).slice(-20)}
-function idFix(){try{const live=new Set(PLR.map(q=>String(q.gid))),M={};
+function idFix(){try{if(S.pic&&String(S.av).charAt(0)==="~"&&S.av!=="~"+S.id){S.av="~"+S.id;save()}const live=new Set(PLR.map(q=>String(q.gid))),M={};
  PLR.forEach(q=>{if(q&&Array.isArray(q.old))q.old.forEach(o=>{o=String(o);if(/^\d{9}$/.test(o)&&!live.has(o))M[o]=String(q.gid)})});
  window.t81IdMap=M;let ch=false;const sw=x=>{const n=M[String(x)];if(n){ch=true;return n}return x};
  ["friends","fdel","friendsOld"].forEach(k=>{if(Array.isArray(S[k]))S[k]=[...new Set(S[k].map(sw))]});
@@ -6337,9 +6343,11 @@ let K,D,AC,reg,on=0;
 const save_=()=>{try{localStorage.setItem(K,JSON.stringify(D))}catch(e){}};
 const load=()=>{K="t81nd_"+S.id;try{D=JSON.parse(localStorage.getItem(K))}catch(e){}D=D||{m:0,ms:Date.now(),g:0,v:null}};
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").then(r=>reg=r).catch(()=>{});
-document.addEventListener("pointerdown",()=>{try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state!=="running")AC.resume();if(window.Notification&&Notification.permission==="default")Notification.requestPermission()}catch(e){}},true);
+document.addEventListener("pointerdown",()=>{try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state!=="running")AC.resume();if(0)Notification.requestPermission()}catch(e){}},true);
+document.addEventListener("click",()=>{try{if(window.Notification&&Notification.permission==="default")Notification.requestPermission()}catch(e){}},true);
+function banner(m){let b=document.getElementById("t81bn");if(!b){b=document.createElement("div");b.id="t81bn";b.style.cssText="position:fixed;left:10px;right:10px;top:calc(8px + env(safe-area-inset-top,0px));max-width:406px;margin:auto;padding:13px 16px;border-radius:14px;background:#fff;color:#222;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.3);z-index:2147483000";b.onclick=()=>b.remove();document.body.appendChild(b)}b.textContent="🔔 "+m;clearTimeout(b._t);b._t=setTimeout(()=>b.remove(),4000)}
 function ses(oyun){if(!AC)return;try{const t=AC.currentTime;(oyun?[523,659,784,1047]:[988,1319]).forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain(),a=t+i*(oyun?.09:.13);o.type=oyun?"triangle":"sine";o.frequency.value=f;g.gain.setValueAtTime(.0001,a);g.gain.exponentialRampToValueAtTime(.28,a+.015);g.gain.exponentialRampToValueAtTime(.0001,a+.35);o.connect(g);g.connect(AC.destination);o.start(a);o.stop(a+.4)})}catch(e){}}
-function haber(metin,oyun){ses(oyun);if(document.hidden&&reg&&window.Notification&&Notification.permission==="granted")reg.showNotification("Türkiye 81 İl",{body:metin,icon:"icon-192.png",tag:oyun?"oyun":"mesaj",renotify:true}).catch(()=>{})}
+function haber(metin,oyun){ses(oyun);if(!document.hidden)banner(metin);if(document.hidden&&reg&&window.Notification&&Notification.permission==="granted")reg.showNotification("Türkiye 81 İl",{body:metin,icon:"icon-192.png",tag:oyun?"oyun":"mesaj",renotify:true}).catch(()=>{})}
 function dinle(){const db=firebase.database(),id=String(S.id);
  db.ref("dmi/"+id).on("value",q=>{let at=0;Object.values(q.val()||{}).forEach(x=>{if(x&&String(x.f)!==id&&x.at>at)at=x.at});if(at>D.m){D.m=at;save_();if(at>Date.now()-60000)haber("Yeni mesajın var",0)}ciz()},()=>{on=0});
  db.ref("hg/"+id).on("child_added",q=>{const k="hg"+q.key;if((D.k||[]).includes(k))return;D.k=(D.k||[]).concat(k).slice(-100);D.g=1;save_();haber("Sana hediye geldi 🎁",1);ciz()},()=>{})}
@@ -6348,15 +6356,22 @@ function nokta(el,v,it){if(!el)return;let d=el.querySelector(":scope>.t81nd");if
 const bul=re=>[...document.querySelectorAll("#p-prof button,#p-prof #mlist>*,#pf button,#pf b,#pf span")].filter(e=>e.textContent.length<40&&re.test(e.textContent));
 function ciz(){if(!D)return;
  if(gorunur(document.getElementById("p-msg")))D.ms=D.m;
- const vz=gorunur(document.getElementById("vt2")),tot=(S.vis&&S.vis.tot)||0;
+ const vz=gorunur(document.getElementById("vis")),tot=(S.vis&&S.vis.tot)||0;
  if(vz){D.v=tot;D.vy=0}
- if(gorunur(document.getElementById("pf")))D.g=0;
+ let own=true;try{own=!PFV||!PFV.uid||PFV.uid===U()}catch(e){}
+ if(own&&gorunur(document.getElementById("pf")))D.g=0;
  save_();
- const z=!!D.vy,h=!!D.g;
+ const ids=(Array.isArray(S.kg)?S.kg:[]).map(x=>String(x.id)),adet=Object.values(S.items||{}).reduce((a,v)=>a+(+v||0),0);
+ if(!D.kg){D.kg=ids;D.ad=adet}
+ const yeni=ids.filter(i=>!D.kg.includes(i));if(yeni.length){D.kg=D.kg.concat(yeni).slice(-300);D.c=1;haber("Çantana hediye geldi 🎁",1)}
+ if(adet>D.ad)D.c=1;D.ad=adet;
+ if(gorunur(document.getElementById("bgbody")))D.c=0;
+ save_();const z=!!D.vy,h=!!D.g,c=!!D.c;
+ nokta(document.querySelector('[data-m="Mağaza"]'),c);nokta(document.getElementById("shbag"),c);
  nokta(document.querySelector('nav [data-t="msg"]'),D.m>D.ms);
- nokta(document.querySelector('nav [data-t="prof"]'),z||h);
+ nokta(document.querySelector('nav [data-t="prof"]'),z||h||c);
  nokta(document.getElementById("mgo"),z||h,1);
  bul(/ziyaret/i).forEach(e=>nokta(e,z,1));bul(/Hediye Duvarı/).forEach(e=>nokta(e,h,1))}
 setInterval(()=>{try{if(!window.S||!S.id){if(typeof S==="undefined"||!S.id)return}if(!D)load();if(!on&&window.firebase&&firebase.auth().currentUser){on=1;dinle()}
- const tot=(S.vis&&S.vis.tot)||0;if(D.v==null)D.v=tot;else if(tot>D.v){D.v=tot;D.vy=1;haber("Profilini biri ziyaret etti 👀",1)}ciz()}catch(e){}},2000)})();</script>
+ const tot=(S.vis&&S.vis.tot)||0;if(D.v==null)D.v=tot;else if(tot>D.v){D.v=tot;D.vy=1}ciz()}catch(e){}},2000)})();</script>
 </body></html>
