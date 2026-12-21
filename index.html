@@ -2937,12 +2937,18 @@ function shim(){const K="ptrDB",ld=()=>{try{return JSON.parse(localStorage.getIt
  const doc=q=>({id:q.split("/").pop(),set:async d=>{const o=ld();o[q]=JSON.parse(JSON.stringify(d));const p=q.slice(0,q.lastIndexOf("/")+1);if(/^fams\/[^/]+\/chat\/$/.test(p)){const a=Object.keys(o).filter(k=>k.startsWith(p)).sort((x,y)=>o[x].at-o[y].at),keep=new Set(famTrim(a.map(k=>Object.assign({_k:k},o[k]))).map(x=>x._k));a.forEach(k=>{if(!keep.has(k))delete o[k]})}sd(o);fire()},delete:async()=>{const o=ld();delete o[q];sd(o);fire()}});
  return{_f:fire,doc,collection:c=>Object.assign(qry(c),{add:async d=>{await doc(c+"/d"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)).set(d)}})}}
 const lk=x=>x.at+"|"+x.n+"|"+x.t;
+let FARS={};
+/* Aile sohbetini yalnızca bu cihazda temizle: sunucudan bir şey silinmez */
+const fcutKey=id=>"t81fcut:"+(S.acc||"")+":"+id,fcut=id=>{try{return +localStorage.getItem(fcutKey(id))||0}catch(e){return 0}};
+function famClear(){const f=S.fam;if(!f)return;ask("Aile sohbeti yalnızca sende temizlensin mi?",()=>{const t=Math.max(Date.now(),...(f.log||[]).map(x=>+x.at||0));try{localStorage.setItem(fcutKey(f.id),String(t))}catch(e){}f.log=(f.log||[]).filter(x=>x.at>t||(!x._id&&!x._p));save();rebuild();fmRender(1)},"Temizle")}
+{const b=document.createElement("button");b.id="fmclr";b.textContent="🧹";b.setAttribute("aria-label","Sohbeti temizle");b.onclick=famClear;const s=document.getElementById("fmset");if(s)s.before(b)}
 function rebuild(quiet){const by={};FM.forEach(f=>by[f.id]={id:f.id,name:f.name||"",intro:f.intro||"",ann:f.ann||"",logo:f.logo||"",at:f.at||0,leader:f.leader||"",mem:[],log:[],pop:0,coins:0});
  PL.forEach(q=>{const f=by[q.fid];if(!f)return;f.mem.push({fd:q.fd?1:0,uid:q.uid,n:q.n||"?",id:q.gid||"",av:q.av||"👤",g:q.g||"",lv:q.lv||1,pop:String(q.pop||"0"),bio:q.bio||"",role:q.uid===f.leader?"lider":(q.role==="yardimci"||q.role==="admin"?q.role:""),wk:q.wk||0,wkk:q.wkk||"",tot:q.don||0,gp:q.gp||0,at:q.at||0});f.pop+=q.gp||0;f.coins+=q.don||0});
+ Object.keys(FARS).forEach(id=>{const f=by[id];if(f)Object.values(FARS[id]||{}).forEach(a=>{f.pop+=+a.gp||0;f.coins+=+a.don||0})});
  Object.values(by).forEach(f=>famOrder(f));FAMC=by;
  const mine=PL.find(q=>q.uid===U());
- if(S.fam){const g=by[S.fam.id];if(g&&g.mem.some(m=>m.uid===U())){const ks=new Set(CH.map(lk));g.log=famTrim(CH.concat((S.fam.log||[]).filter(x=>!x._id&&!ks.has(lk(x)))).sort((a,b)=>a.at-b.at));S.fam=g}else if(mine&&!pending&&mine.fid!==S.fam.id){S.fam=null;T("Aileden çıkarıldın")}}
- else if(mine&&mine.fid&&by[mine.fid]&&!pending){S.fam=by[mine.fid];S.fam.log=famTrim(CH);T("Aileye katıldın 🎉")}
+ if(S.fam){const g=by[S.fam.id];if(g&&g.mem.some(m=>m.uid===U())){const ks=new Set(CH.map(lk));g.log=famTrim(CH.concat((S.fam.log||[]).filter(x=>!x._id&&!ks.has(lk(x)))).sort((a,b)=>a.at-b.at)).filter(x=>x.at>fcut(g.id)||(!x._id&&!x._p));S.fam=g}else if(mine&&!pending&&mine.fid!==S.fam.id){S.fam=null;T("Aileden çıkarıldın")}}
+ else if(mine&&mine.fid&&by[mine.fid]&&!pending){S.fam=by[mine.fid];S.fam.log=famTrim(CH.filter(x=>x.at>fcut(S.fam.id)));T("Aileye katıldın 🎉")}
  const want=S.fam?S.fam.id:"";if(want!==chFid&&DBX){chFid=want;if(chU){chU();chU=null}CH=[];if(want)chU=DBX.collection("fams/"+want+"/chat").orderBy("at","desc").limit(500).onSnapshot(s=>{CH=s.docs.map(d=>Object.assign({_id:d.id},d.data())).sort((a,b)=>a.at-b.at);rebuild()},()=>{})}
  if(!quiet)ui()}
 function ui(){try{window.kpgRefresh&&kpgRefresh();if(scr==="fl")flRender();else if(scr==="ff"&&ft!==4)ffRender();else if(scr==="ff")fillReqs();else if(scr==="fm")fmRender();else if(scr==="main"&&cur==="msg")msg();else if(scr==="pf")pfLive()}catch(e){}}
@@ -2964,7 +2970,7 @@ async function push(){if(!DBX||!ready||!S.nick)return;const f=S.fam,u=U();pendin
  if(f){const m=me();if(m&&m.role==="lider")await DBX.doc("fams/"+f.id).set({id:f.id,name:f.name,intro:f.intro||"",ann:f.ann||"",logo:f.logo||"",at:f.at||0,leader:u});
   else if(m&&m.role==="yardimci"&&f.leader&&f._ie){try{await DBX.doc("fams/"+f.id).set({id:f.id,name:f.name,intro:f.intro||"",ann:f.ann||"",logo:f.logo||"",at:f.at||0,leader:f.leader});f._ie=0}catch(e){f._ie=0}}
   if(m)await pset(u,pdoc(m,f.id));
-  for(const e of f.log.filter(x=>!x._id&&!x._p)){e._p=1;await DBX.collection("fams/"+f.id+"/chat").add({t:e.t,at:e.at,n:e.n||"",k:e.k||"",g:e.g||"",c:e.c||0,to:e.to||"",r:e.r||0,p:e.p||0,fd:e.fd?1:0})}}
+  for(const e of f.log.filter(x=>!x._id&&!x._p)){e._p=1;await DBX.collection("fams/"+f.id+"/chat").add({a:String(S.id),t:e.t,at:e.at,n:e.n||"",k:e.k||"",g:e.g||"",c:e.c||0,to:e.to||"",r:e.r||0,p:e.p||0,fd:e.fd?1:0})}}
  else{const mine=PL.find(q=>q.uid===u),d=pdoc(null,"");if(mine){d.fid=mine.fid||"";d.don=mine.don||0;d.gp=mine.gp||0;d.wk=mine.wk||0;d.wkk=mine.wkk||"";d.at=mine.at||0}await pset(u,d)}
  }catch(e){}finally{pending--;rebuild()}}
 function rAll(){return Object.values(FAMC).filter(f=>f.name).sort((a,b)=>b.pop-a.pop)}
@@ -2980,8 +2986,10 @@ async function joinFam(id){syncIn();$("fgsheet").hidden=true;if(S.fam){T("Önce 
 async function doLeave(){const f=S.fam;$("fgsheet").hidden=true;if(!f)return;const u=U(),others=f.mem.filter(m=>m.uid!==u&&m.uid);
  S.fam=null;if(S.room&&S.room.tag==="Aile Odası")S.room.tag="Sohbet";save();T("Aileden ayrıldın");nav=["main"];show("fl");if(!DBX||!ready)return;pending++;
  try{if(!others.length)await DBX.doc("fams/"+f.id).delete();
-  else{if(f.leader===u||!f.leader){const RK_={yardimci:2,admin:1},nl=others.slice().sort((a,b)=>((RK_[b.role]||0)-(RK_[a.role]||0))||a.at-b.at)[0];await DBX.doc("fams/"+f.id).set({id:f.id,name:f.name,intro:f.intro||"",ann:f.ann||"",logo:f.logo||"",at:f.at||0,leader:nl.uid})}
-   await DBX.collection("fams/"+f.id+"/chat").add({t:"🚪 "+S.nick+" aileden ayrıldı",at:Date.now(),n:"",k:"",g:"",c:0,to:""})}
+  else{try{await DBX.collection("fams/"+f.id+"/chat").add({a:String(S.id),t:"🚪 "+S.nick+" aileden ayrıldı",at:Date.now(),n:"",k:"",g:"",c:0,to:""})}catch(e){}
+   try{await famWrite(u,{fid:"",role:"",don:0,gp:0,wk:0,wkk:""},f.id)}catch(e){console.warn("Aile katkısı saklanamadı",e)}
+   if(f.leader===u||!f.leader){const RK_={yardimci:2,admin:1},nl=others.slice().sort((a,b)=>((RK_[b.role]||0)-(RK_[a.role]||0))||a.at-b.at)[0];await DBX.doc("fams/"+f.id).set({id:f.id,name:f.name,intro:f.intro||"",ann:f.ann||"",logo:f.logo||"",at:f.at||0,leader:nl.uid})}
+}
   await pset(u,pdoc(null,""))}catch(e){}finally{pending--;rebuild()}}
 let mpOn=false;
 window.t81Reov=()=>{if(!ready)return;PL=window.t81Ov?t81Ov(PLR):PLR;try{window.picSync&&picSync()}catch(e){}rebuild()};
@@ -2991,6 +2999,7 @@ async function initMP(){if(mpOn)return;await window.t81Fresh;if(mpOn)return;try{
  if(!DBX&&window.fbMP&&!(window.firebase&&firebase.auth)){try{DBX=window.fbMP()}catch(e){DBX=null}}
  if(!DBX){DBX=shim();window.addEventListener("storage",e=>{if(e.key==="ptrDB"&&DBX._f)DBX._f()})}
  mpOn=true;
+ if(window.firebase&&firebase.auth&&firebase.database&&!RU)firebase.database().ref("famars").on("value",s=>{FARS=s.val()||{};rebuild()},()=>{});
  DBX.collection("players").onSnapshot(s=>{PLR=s.docs.map(d=>Object.assign({uid:d.id},d.data()));idFix();PL=window.t81Ov?t81Ov(PLR):PLR;try{window.picSync&&picSync()}catch(e){}rebuild()},()=>{});
  DBX.collection("fams").onSnapshot(s=>{FM=s.docs.map(d=>d.data());rebuild()},()=>{});
  DBX.collection("joinreqs").onSnapshot(s=>{JR=s.docs.map(d=>Object.assign({uid:d.id},d.data()));ui()},()=>{});
@@ -3010,9 +3019,14 @@ const myRole=()=>{const m=me();return m?m.role:""};
 const canManage=()=>!!myRole();
 function canAct(t){const r=myRole();if(!t||!t.uid||t.uid===U())return false;if(r==="lider")return true;if(r==="yardimci")return t.role===""||t.role==="admin";return false}
 window.t81PatchPl=(u,p)=>patchPl(u,p);
+/* Aile yazmaları: yalnızca aile alanları değişir; ayrılanın katkısı famars içinde saklanır */
+async function famWrite(uid,patch,fid){if(!(window.firebase&&firebase.auth&&firebase.database&&!RU)){const q=PL.find(x=>x.uid===uid),d=Object.assign({},q&&(q._raw||q),patch);delete d.uid;return DBX.doc("players/"+uid).set(d)}
+ const db=firebase.database(),u={};Object.keys(patch).forEach(k=>u["players/"+uid+"/"+k]=patch[k]);
+ if(fid){const o=PLR.find(x=>x.uid===uid)||{};if(o.fid===fid)u["famars/"+fid+"/"+db.ref("famars").push().key]={u:uid,gp:o.gp||0,don:o.don||0}}
+ return db.ref().update(u)}
 async function patchPl(uid,patch){if(!DBX||!ready)return false;const q=PL.find(x=>x.uid===uid);if(!q){T("Üye bulunamadı");return false}
- const d=Object.assign({},q._raw||q,patch);delete d.uid;pending++;
- try{await DBX.doc("players/"+uid).set(d);Object.assign(q,patch);return true}catch(e){T("İşlem yapılamadı, tekrar dene");return false}finally{pending--;rebuild()}}
+ pending++;
+ try{await famWrite(uid,patch,patch.fid===""?q.fid:"");Object.assign(q,patch);return true}catch(e){T("İşlem yapılamadı, tekrar dene");return false}finally{pending--;rebuild()}}
 async function setRole(t,role){syncIn();if(!S.fam||!canAct(t))return;if(!(await patchPl(t.uid,{role})))return;if(!S.fam)return;
  flog((role==="yardimci"?"⭐ ":role==="admin"?"🛡 ":"👤 ")+S.nick+", "+t.n+" adlı üyeyi "+ROLES[role]+" yaptı");sv();T(t.n+" → "+ROLES[role]);ffRender()}
 async function giveLead(t){syncIn();const f=S.fam;if(!f||myRole()!=="lider"||!t||!t.uid||t.uid===U())return;
@@ -3042,7 +3056,7 @@ async function acceptReq(r){syncIn();const f=S.fam;if(!f||!canManage())return;if
  if(q&&q.fid){await dropReq(r);T(r.n+" başka bir aileye girmiş");fillReqs();return}
  const d=Object.assign({gid:r.gid,n:r.n,av:r.av,g:r.g,lv:r.lv,pop:r.pop,bio:r.bio},(q&&q._raw)||q||{});delete d.uid;
  Object.assign(d,{fid:f.id,role:"",don:0,gp:0,wk:0,wkk:WK(),at:Date.now()});
- pending++;let ok=false;try{await DBX.doc("players/"+r.uid).set(d);ok=true}catch(e){T("İşlem yapılamadı, tekrar dene")}finally{pending--}
+ pending++;let ok=false;try{if(q)await famWrite(r.uid,{fid:f.id,role:"",don:0,gp:0,wk:0,wkk:d.wkk,at:d.at});else await DBX.doc("players/"+r.uid).set(d);ok=true}catch(e){T("İşlem yapılamadı, tekrar dene")}finally{pending--}
  if(!ok){rebuild();return}
  await dropReq(r);rebuild();if(!S.fam)return;flog("👋 "+r.n+" aileye katıldı ("+S.nick+" isteği kabul etti)");sv();T(r.n+" aileye katıldı 🎉");fillReqs()}
 async function rejectReq(r){if(!canManage())return;await dropReq(r);T(r.n+" isteği reddedildi");fillReqs()}
@@ -4935,13 +4949,18 @@ setInterval(()=>{try{bindE()}catch(e){}},1000);
 /* ---------- eski mesajları depodan da KALICI sil: her sohbette en son 50 kalır ---------- */
 const KEEP=50;
 function prune(ref,orderKey){try{ref.once("value",sn=>{const a=[];sn.forEach(c=>{const v=c.val();a.push([c.key,(v&&+v[orderKey])||0])});
-  if(a.length<=KEEP)return;a.sort((x,y)=>x[1]-y[1]||(x[0]<y[0]?-1:1));const u={};a.slice(0,a.length-KEEP).forEach(x=>{u[x[0]]=null});
+  if(a.length<=KEEP)return;const me=g(S.id),all=sn.val()||{},mine=k=>{const v=all[k]||{};return String(v.f||v.a||"")===me||(!v.f&&!v.a&&(+v.at||0)<Date.now()-2592e6)};a.sort((x,y)=>x[1]-y[1]||(x[0]<y[0]?-1:1));const u={};a.slice(0,a.length-KEEP).forEach(x=>{if(mine(x[0]))u[x[0]]=null});if(!Object.keys(u).length)return;
   ref.update(u).catch(()=>{})},()=>{})}catch(e){}}
 setInterval(()=>{try{if(!fbOk()||document.hidden)return;const db=firebase.database();
  if(IN&&RM)prune(db.ref("rv/"+g(RM.id)+"/ch"),"at");
  if(S.fam&&S.fam.id)prune(db.ref("fams_"+String(S.fam.id).replace(/[.$#\[\]\/]/g,"_")+"_chat"),"at")}catch(e){}},45000);
 setInterval(()=>{try{if(!fbOk()||document.hidden)return;const db=firebase.database(),me=g(S.id);
  db.ref("dmi/"+me).once("value",s=>{const v=s.val()||{};Object.keys(v).slice(0,40).forEach(p=>{const pr=me<p?me+"_"+p:p+"_"+me;prune(db.ref("dms/"+pr),"at")})},()=>{})}catch(e){}},120000);
+/* ---------- son giriş: sunucudaki temizlik işi 3 gündür girmeyenleri buradan tanır (seen/<ID>) ---------- */
+let seenAt=0;
+function seenPing(){try{if(!fbOk()||document.hidden)return;const me=g(S.id);if(!/^\d{9}$/.test(me)||Date.now()-seenAt<1200000)return;seenAt=Date.now();
+ firebase.database().ref("seen/"+me).set(firebase.database.ServerValue.TIMESTAMP).catch(()=>{seenAt=0})}catch(e){}}
+setInterval(seenPing,30000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)seenPing()});
 })();
 
 </script>
