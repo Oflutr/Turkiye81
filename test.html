@@ -1,0 +1,26 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>App Check testi</title>
+<body style="font:18px sans-serif;padding:20px;background:#fff;color:#111">
+<h3>App Check testi</h3>
+<p id="s" style="white-space:pre-wrap;word-break:break-word">Deneniyor…</p>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-check-compat.js"></script>
+<script>
+const s=document.getElementById("s");
+const yaz=t=>s.textContent=t;
+const bekle=setTimeout(()=>yaz("SONUÇ: 30 saniyede cevap gelmedi."),30000);
+(async()=>{try{
+  firebase.initializeApp({apiKey:"AIzaSyDEcHu_awJ4E0749qGi7vXzLHM4gwiNTQg",projectId:"turkiye81-bf858",appId:"1:977173752226:web:9bf45d9d4f982d09906afb"});
+  const ac=firebase.appCheck();
+  ac.activate(new firebase.appCheck.ReCaptchaEnterpriseProvider("6LfVhkMuAAAAACdNcTZsXXZiTdcVnzuEkivctLqk"),false);
+  const r=await ac.getToken(true);
+  clearTimeout(bekle);
+  yaz(r&&r.token?"SONUÇ: BAŞARILI ✅ App Check çalışıyor.":"SONUÇ: Belirteç alınamadı.");
+}catch(e){
+  clearTimeout(bekle);
+  yaz("SONUÇ: HATA ❌\n"+(e&&e.code||"")+"\n"+(e&&e.message||e));
+}})();
+</script>
+</body>
