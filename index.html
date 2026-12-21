@@ -896,6 +896,24 @@ window.fbMP=function(){
     location.reload();return null
    }catch(e){if(off)db.goOnline();return "Bağlantı hatası, tekrar dene"}})};
  /* Özel ID: yalnızca kurucu; şifre sunucuda doğrulanır, veriler yeni ID'ye tek seferde taşınır */
+ /* ID değişince çark istatistiği ve sıralaması da yeni ID'ye taşınır (yalnızca kurucu) */
+ window.t81MoveCark=async function(old,nid){
+  if(!window.AP_ADMIN||old===nid||!/^\d{9}$/.test(old)||!/^\d{9}$/.test(nid))return;
+  const db=firebase.database(),get=async p=>(await tmo(db.ref(p).get(),9000)).val();
+  const owner=await get("gid2uid/"+old);if(owner&&owner!==firebase.auth().currentUser.uid)return;
+  const a=await get("cark/u/"+old),ga=await get("cark/sira/g/"+old),H=(await get("cark/sira/h"))||{};
+  const weeks=Object.keys(H).filter(k=>H[k]&&H[k][old]);if(!a&&!ga&&!weeks.length)return;
+  const u={},b=(await get("cark/u/"+nid))||{},n=v=>Number(v)||0;
+  if(a){const m={},i=Object.assign({},a.i,b.i);if(Object.keys(i).length)m.i=i;
+   const x=a.t,y=b.t;if(x||y){const t=Object.assign({},x,y);t.w=n(x&&x.w)+n(y&&y.w);t.l=n(x&&x.l)+n(y&&y.l);
+    if(x&&y&&x.h&&y.h){t.h=x.h>y.h?x.h:y.h;t.hw=(x.h===t.h?n(x.hw):0)+(y.h===t.h?n(y.hw):0)}m.t=t}
+   u["cark/u/"+nid]=m;u["cark/u/"+old]=null}
+  const gn=await get("cark/sira/g/"+nid);if(ga){u["cark/sira/g/"+nid]={w:n(ga.w)+n(gn&&gn.w)};u["cark/sira/g/"+old]=null}
+  weeks.forEach(k=>{u["cark/sira/h/"+k+"/"+nid]={w:n(H[k][old].w)+n(H[k][nid]&&H[k][nid].w)};u["cark/sira/h/"+k+"/"+old]=null});
+  await tmo(db.ref().update(u),15000)};
+ /* daha önce değiştirilmiş ID'lerden kalanlar */
+ const tried=new Set();setInterval(async()=>{try{if(!window.AP_ADMIN||!firebase.auth().currentUser)return;
+  for(const o of JSON.parse(localStorage.getItem("t81old:"+(S.acc||""))||"[]")){const k=o+">"+S.id;if(tried.has(k))continue;tried.add(k);await window.t81MoveCark(o,String(S.id))}}catch(e){console.warn("çark taşıma",e)}},5000);
  window.t81ChangeId=async function(){
   if(!window.AP_ADMIN)return;
   const pub=await pwPub();if(!pub){atoast("Önce Güvenlik Merkezi'nden şifre belirle");return}
@@ -924,6 +942,10 @@ window.fbMP=function(){
     const R=(await get("rooms"))||{};Object.keys(R).forEach(r=>{if(R[r]&&R[r].g===old)u["rooms/"+r+"/g"]=nid});
     await tmo(db.ref().update(u),15000);
     S.id=nid;save();
+    try{await tmo(window.t81MoveRk(),10000)}catch(x){}
+    try{await window.t81MoveCark(old,nid)}catch(x){console.warn("çark taşıma",x)}
+    try{const k="t81old:"+(S.acc||""),L=JSON.parse(localStorage.getItem(k)||"[]");localStorage.setItem(k,JSON.stringify([...new Set(L.concat(old))].filter(x=>x!==nid).slice(-20)))}catch(x){}
+    db.ref("players/"+old).remove().catch(()=>{});
     try{if(Object.keys(dm).length)await tmo(db.ref().update(dm),15000)}catch(x){}
     db.ref("silme_izin").remove().catch(()=>{});
     atoast("✅ Yeni ID: "+nid);setTimeout(()=>location.reload(),900);return null
@@ -2948,7 +2970,7 @@ let mpOn=false;
 window.t81Reov=()=>{if(!ready)return;PL=window.t81Ov?t81Ov(PLR):PLR;try{window.picSync&&picSync()}catch(e){}rebuild()};
 async function initMP(){if(mpOn)return;await window.t81Fresh;if(mpOn)return;try{if(window.claude&&claude.use){const db=await claude.use("db"),us=await claude.use("user"),id=us&&await us.id();if(db&&id){DBX=db;REAL=true;RU=id}}}catch(e){}
  if(!DBX&&window.fbMP&&window.firebase&&firebase.auth){try{const A=firebase.auth(),fu=A.currentUser||await new Promise(r=>{const o=A.onAuthStateChanged(x=>{o();r(x)});setTimeout(()=>r(A.currentUser),6000)});
-  if(fu){if(window.apGate){try{await window.apGate(fu)}catch(e){}}await adoptGid(fu);hsLoad(fu).then(()=>{try{const c=S.acc&&hsCan()?hsPick(S.acc,true):null;if(c){const p=gp(c);if(p){p.acc=S.acc;p.pw=S.pw;if(!p.id)p.id=S.id;S=p;save();try{upd();renderAv()}catch(e){}return}}cloud()}catch(e){}}).catch(()=>{});DBX=window.fbMP()}else{setTimeout(()=>{try{if(S&&S.acc&&scr!=="add"&&scr!=="login")logout()}catch(e){}},700);return}}catch(e){DBX=null}}
+  if(fu){if(window.apGate){try{await window.apGate(fu)}catch(e){}}await adoptGid(fu);hsLoad(fu).then(()=>{try{const c=S.acc&&hsCan()?hsPick(S.acc,true):null;if(c){const p=gp(c);if(p){p.acc=S.acc;p.pw=S.pw;p.id=S.id||p.id;S=p;save();try{upd();renderAv()}catch(e){}return}}cloud()}catch(e){}}).catch(()=>{});DBX=window.fbMP()}else{setTimeout(()=>{try{if(S&&S.acc&&scr!=="add"&&scr!=="login")logout()}catch(e){}},700);return}}catch(e){DBX=null}}
  if(!DBX&&window.fbMP&&!(window.firebase&&firebase.auth)){try{DBX=window.fbMP()}catch(e){DBX=null}}
  if(!DBX){DBX=shim();window.addEventListener("storage",e=>{if(e.key==="ptrDB"&&DBX._f)DBX._f()})}
  mpOn=true;
@@ -4659,7 +4681,7 @@ let RK={},ref=null,rid="",lastPub="",warned=0;
 const today=()=>localToday();
 function upd(){try{if(!IN||!RM)return;drawTop();if(!document.getElementById("msheet").hidden)drawMem()}catch(e){}}
 function remote(k){const me=g(S.id),L=[];
- Object.keys(RK).forEach(id=>{if(id===me)return;const e=RK[id];if(!e)return;
+ Object.keys(RK).forEach(id=>{if(id===me||oldIds().includes(id))return;const e=RK[id];if(!e)return;
   const v=k===0?(e.d===today()?+e.s:0):k===1?(e.w===weekKey()?+e.ws:0):+e.ts;
   if(!(v>0))return;L.push({i:id,n:g(e.n||"?").slice(0,20),av:g(e.av||"👤").slice(0,12),s:v})});return L}
 const _l=rkList,_o2=rkOf;
@@ -4677,8 +4699,23 @@ function bindRk(){const r=(IN&&RM&&fbOk())?g(RM.id):"";if(r===rid)return;
  ref=firebase.database().ref("rv/"+r+"/rk");
  ref.on("value",s=>{RK=s.val()||{};upd()},()=>{if(!warned){warned=1;say("Katkı sıralaması için Firebase kuralı gerekiyor")}});
  pub(true)}
+/* ID değişince: rk/rw/rt yalnızca bu hesabın kendi hediyelerini tutar, başka ID görünüyorsa kendi eski ID'mizdir */
+const okKey=()=>"t81old:"+(S.acc||"");
+const oldIds=()=>{try{return JSON.parse(localStorage.getItem(okKey())||"[]").filter(x=>x!==g(S.id))}catch(e){return[]}};
+function mergeOld(){const me=g(S.id);if(!/^\d{9}$/.test(me))return;const found=new Set();
+ [S.rk,S.rw,S.rt].forEach(m=>Object.values(m||{}).forEach(o=>{if(!o||!Array.isArray(o.u)||!o.u.some(u=>u.i!==me))return;
+  let t=null;o.u.forEach(u=>{if(u.i&&u.i!==me)found.add(g(u.i));t=t?Object.assign(t,{s:add(t.s,u.s)}):Object.assign({},u,{i:me,n:S.nick,av:S.av})});o.u=[t]}));
+ if(found.size){try{localStorage.setItem(okKey(),JSON.stringify([...new Set(oldIds().concat([...found]))].slice(-20)))}catch(e){}save();lastPub=""}}
+const cleaned=new Set();
+async function dropOld(room){const db=firebase.database(),u=firebase.auth().currentUser;if(!u)return;
+ for(const old of oldIds()){const k=room+"/"+old+"/"+S.id;if(cleaned.has(k))continue;cleaned.add(k);
+  try{const owner=(await db.ref("gid2uid/"+old).get()).val();if(owner&&owner!==u.uid)continue;
+   await db.ref("rv/"+room+"/rk/"+old).remove()}catch(e){console.warn("eski katkı silinemedi",e)}}}
+window.t81MoveRk=async()=>{mergeOld();if(!fbOk())return;
+ for(const room of new Set([S.rk,S.rw,S.rt].flatMap(m=>Object.keys(m||{})))){
+  await dropOld(room);const d=mineOf(room);if(d.s>0||d.ws>0||d.ts>0)try{await firebase.database().ref("rv/"+room+"/rk/"+S.id).set(d)}catch(e){}}};
 const _ra=rkAdd;rkAdd=function(){const r=_ra.apply(this,arguments);try{pub(true)}catch(e){}return r};
-setInterval(()=>{try{bindRk();pub(false)}catch(e){}},1000);
+setInterval(()=>{try{if(IN&&RM&&fbOk()){mergeOld();dropOld(g(RM.id))}bindRk();pub(false)}catch(e){}},1000);
 
 /* ---- hediye mesajları herkese, oda seviyesi herkes için ---- */
 const GTAG="\u00a7G\u00a7";
