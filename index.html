@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="tr"><head>
-<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com; form-action 'self'"><meta charset="utf-8"><meta name="referrer" content="strict-origin-when-cross-origin"><script>/* oyun başka bir sitenin içinde açılamaz */if(window.top!==window.self){document.documentElement.style.display="none";try{window.top.location.href=window.location.href}catch(e){}}</script><meta name="t81-build" content="2026-12-21-i"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>TR oyun</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#f4f1ff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#15131f" media="(prefers-color-scheme: dark)"><meta name="mobile-web-app-capable" content="yes">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com; form-action 'self'"><meta charset="utf-8"><meta name="referrer" content="strict-origin-when-cross-origin"><script>/* oyun başka bir sitenin içinde açılamaz */if(window.top!==window.self){document.documentElement.style.display="none";try{window.top.location.href=window.location.href}catch(e){}}</script><meta name="t81-build" content="2026-12-21-m"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>TR oyun</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#f4f1ff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#15131f" media="(prefers-color-scheme: dark)"><meta name="mobile-web-app-capable" content="yes">
 <script>/* Kurucu her şeyi sıfırladıysa bu cihazdaki eski veriyi de temizle (oyun okumadan önce) */
 try{var rt=localStorage.getItem("t81reset");if(rt){Object.keys(localStorage).forEach(function(k){if(/^(ptr|t81)/.test(k))localStorage.removeItem(k)});localStorage.setItem("t81epoch",rt);sessionStorage.clear()}}catch(e){}
 </script>
@@ -1678,7 +1678,7 @@ async function afterAuth(fu,em){
    if(hd){const c=hsPick(em,have);if(c){ACCS[em]=c}}
    else if(hsFb()&&!HS.ok&&!have){$("sheet").hidden=false;$("err").textContent="Hesap yedeği okunamadı. İnternetini kontrol edip tekrar dene.";return}}catch(e){}
   const g=await resolveGid(fu);let pv=null;
-  if(g){try{pv=(await tmoP(firebase.database().ref("players/"+g).get(),6000)).val()}catch(e){}}
+  if(g){try{pv=(await tmoP(firebase.database().ref("players/"+g).get(),6000)).val()}catch(e){}try{const b=(await tmoP(firebase.database().ref("picbig/"+g).get(),6000)).val();if(pv&&pv.pic&&typeof b==="string"&&b.indexOf("data:image/")===0)pv.pic=b}catch(e){}}
   gLogin(em,g,pv);try{initMP()}catch(_){}
 }
 /* onay beklerken oyun kapatılıp açılırsa yine doğrudan bekleme ekranı gelsin */
@@ -1904,8 +1904,8 @@ function openCover(){const d=el("div"),a=el("button","btn pri","📷 Galeriden s
 $("rcvf").onchange=function(){const f=this.files&&this.files[0];if(!f)return;if(!/^image\//.test(f.type)||f.size>20e6){info("Fotoğraf","Lütfen en fazla 20 MB'lık bir fotoğraf seç.");return}
  const u=URL.createObjectURL(f),im=new Image();
  im.onload=()=>{try{const c=document.createElement("canvas"),n=Math.max(160,Math.min(720,im.width,im.height));c.width=c.height=n;const x=c.getContext("2d"),m=Math.min(im.width,im.height),sx=(im.width-m)/2,sy=(im.height-m)/2;x.imageSmoothingEnabled=true;x.imageSmoothingQuality="high";x.fillStyle="#111";x.fillRect(0,0,n,n);x.drawImage(im,sx,sy,m,m,0,0,n,n);
-  let q=.92,d=c.toDataURL("image/jpeg",q);while(d.length>200000&&q>.3){q-=.06;d=c.toDataURL("image/jpeg",q)}URL.revokeObjectURL(u);
-  if(!/^data:image\/jpeg;base64,/.test(d)||d.length>200000)throw 0;S.room.cover=d;save();if(scr==="rset")renderRSet();sysm(actor()+" oda kapak fotoğrafını değiştirdi")}catch(e){info("Fotoğraf","Bu fotoğraf kullanılamadı.")}};
+  let q=.92,d=c.toDataURL("image/jpeg",q);while(d.length>120000&&q>.3){q-=.06;d=c.toDataURL("image/jpeg",q)}URL.revokeObjectURL(u);
+  if(!/^data:image\/jpeg;base64,/.test(d)||d.length>120000)throw 0;S.room.cover=d;save();if(scr==="rset")renderRSet();sysm(actor()+" oda kapak fotoğrafını değiştirdi")}catch(e){info("Fotoğraf","Bu fotoğraf kullanılamadı.")}};
  im.onerror=()=>{URL.revokeObjectURL(u);info("Fotoğraf","Bu fotoğraf açılamadı.")};im.src=u};
 function renderRSet(){const b=$("rsb2");b.textContent="";const own=!!RM.owner,rc=curCfg();let x;const rn=()=>own&&!RM.temp?rname():RM.name;const g=()=>{const d=el("div","eg gp");b.appendChild(d);return d};
  x=g();x.classList.remove("gp");
@@ -2977,7 +2977,7 @@ function pfExtra(m){const q=plOf(m),gid=String(m?(m.id||(q&&q.gid)||""):S.id);
 function pfLive(){if(PFV){const q=plOf(PFV);if(q)Object.assign(PFV,{n:q.n||PFV.n,av:q.av||PFV.av,g:q.g||PFV.g,lv:q.lv||PFV.lv||1,pop:String(q.pop||PFV.pop||"0"),bio:q.bio!=null?q.bio:PFV.bio,fd:q.fd?1:0})}renderPf()}
 /* oyuncu kaydı: profil/oda/aile değişince başkaları da görsün (değişince, bekletilerek yazılır) */
 {let sig="",tm=0;window.t81Pd=()=>{clearTimeout(tm);tm=setTimeout(()=>{try{if(!ready||!S.nick)return;
-  const g=JSON.stringify([S.nick,S.av,S.pic?S.pic.length+S.pic.slice(-30):0,S.g,lvInfo().l,String(popBig(S.pop)),S.bio,S.prem?myRid():"",S.joined,S.follow,S.fam?S.fam.id:"",fndOn()?1:0,giftSig()]);
+  const g=JSON.stringify([S.nick,S.av,S.pic?S.pic.length+S.pic.slice(-30):0,window.t81ThumbK||"",S.g,lvInfo().l,String(popBig(S.pop)),S.bio,S.prem?myRid():"",S.joined,S.follow,S.fam?S.fam.id:"",fndOn()?1:0,giftSig()]);
   if(g===sig)return;sig=g;push()}catch(e){}},1500)}}
 
 // ---- çok oyunculu katman (ortak veritabanı; yoksa bu cihazda yerel) ----
@@ -3019,7 +3019,7 @@ function idFix(){try{if(S.pic&&String(S.av).charAt(0)==="~"&&S.av!=="~"+S.id){S.
   if(c&&t.i&&c[t.i]>(t.c|0)){t.c=c[t.i];ch=true}});
  ((S.fam&&S.fam.log)||[]).concat(CH).forEach(x=>{if(!x)return;["a","si","ti"].forEach(k=>{if(x[k])x[k]=sw(x[k])})});
  if(ch)save()}catch(e){console.warn("ID güncelleme",e)}}
-function pdoc(m,fid){const mine=PL.find(q=>q.uid===U())||{};return{old:oldList(mine),...(S.prk?{prk:JSON.stringify({k:S.prk.k,v:S.prk.v,rn:String((S.room&&S.room.name)||"").slice(0,20),sp:String(popBig(S.room&&S.room.sp)),f:String(S.prk.f||"")})}:{}),fd:fndOn()?1:0,gid:String(S.id),n:S.nick||"",av:S.av||"",pic:S.pic||"",g:S.g||"",lv:lvInfo().l,pop:String(popBig(S.pop)),bio:bioBad(S.bio)?"":(S.bio||""),fid:fid||"",
+function pdoc(m,fid){const mine=PL.find(q=>q.uid===U())||{};return{old:oldList(mine),...(S.prk?{prk:JSON.stringify({k:S.prk.k,v:S.prk.v,rn:String((S.room&&S.room.name)||"").slice(0,20),sp:String(popBig(S.room&&S.room.sp)),f:String(S.prk.f||"")})}:{}),fd:fndOn()?1:0,gid:String(S.id),n:S.nick||"",av:S.av||"",pic:window.t81Thumb?window.t81Thumb(S.pic||""):S.pic||"",g:S.g||"",lv:lvInfo().l,pop:String(popBig(S.pop)),bio:bioBad(S.bio)?"":(S.bio||""),fid:fid||"",
  don:m?Math.max(m.tot||0,mine.fid===fid?mine.don||0:0):0,gp:m?Math.max(m.gp||0,mine.fid===fid?mine.gp||0:0):0,wk:m?m.wk||0:0,wkk:m?m.wkk||"":"",at:m?m.at||Date.now():0,role:(m&&mine.fid===fid&&(mine.role==="yardimci"||mine.role==="admin"))?mine.role:"",la:Date.now(),hgd:(window.t81Hgd?window.t81Hgd():[]),ex:Math.floor(S.exp||0),gf:giftsPub(),gl:glogPub(),gt:(window.t81GtPub?window.t81GtPub():{}),rid:S.prem?myRid():"",jr:(S.joined&&S.joined.length?S.joined.slice(0,8):["-"]),fr:(S.follow||[]).slice(0,8)}}
 async function push(){if(!DBX||!ready||!S.nick)return;const f=S.fam,u=U();pending++;try{
  if(f){const m=me();if(m&&m.role==="lider")await DBX.doc("fams/"+f.id).set({id:f.id,name:f.name,intro:f.intro||"",ann:f.ann||"",logo:f.logo||"",at:f.at||0,leader:u});
@@ -3657,8 +3657,8 @@ function editor(src,o){o=o||{};var AR=o.ar||1,OUT=o.out||560,MAX=o.max||90000,is
   var q=.86,u=c.toDataURL("image/jpeg",q);while(u.length>MAX&&q>.4){q-=.08;u=c.toDataURL("image/jpeg",q)}
   if(u.length>MAX){msg("Fotoğraf çok büyük, başka bir tane dene.");return}
   close();if(o.cb)o.cb(u)}}
-window.myPicOpts=function(cb){return{out:560,max:90000,title:"Profil fotoğrafı",ar:heroAR(),cb:cb}};
-window.famPicOpts=function(cb){return{out:560,max:90000,title:"Aile Sembolü",ar:1,cb:cb}};
+window.myPicOpts=function(cb){return{out:560,max:70000,title:"Profil fotoğrafı",ar:heroAR(),cb:cb}};
+window.famPicOpts=function(cb){return{out:480,max:55000,title:"Aile Sembolü",ar:1,cb:cb}};
 window.picEdit=editor;
 window.pickPic=function(o){pickFile(function(f){editor(f,o)})};
 window.setMyPic=function(u){if(!S.id)S.id=String(100000000+Math.floor(Math.random()*900000000));
@@ -4567,7 +4567,7 @@ stopMic=function(){
 
 /* ---------- Opus: yüksek kalite, kısık sese duyarlı (DTX kapalı) ---------- */
 function hq(sdp){const m=sdp.match(/a=rtpmap:(\d+) opus\/48000/);if(!m)return sdp;const pt=m[1];
- const extra="stereo=0;sprop-stereo=0;useinbandfec=1;usedtx=0;cbr=0;maxplaybackrate=48000;maxaveragebitrate=128000";
+ const extra="stereo=0;sprop-stereo=0;useinbandfec=1;usedtx=0;cbr=0;maxplaybackrate=48000;maxaveragebitrate=48000";
  const re=new RegExp("a=fmtp:"+pt+" ([^\\r\\n]*)");
  if(re.test(sdp))return sdp.replace(re,(a,p)=>"a=fmtp:"+pt+" "+p.replace(/(^|;)(stereo|sprop-stereo|useinbandfec|usedtx|cbr|maxplaybackrate|maxaveragebitrate)=\d+/g,"").replace(/^;/,"")+(p?";":"")+extra);
  return sdp.replace(m[0],m[0]+"\r\na=fmtp:"+pt+" "+extra)}
@@ -4617,11 +4617,11 @@ function applySeats(){
 window.t81After=applySeats;window.t81Pub=pubState;
 
 /* ---------- WebRTC: herkes herkesle (küçük odalar için) ---------- */
-const PEERS={},COOL={},MUL={},BANS={};window.t81SeatBan=g=>{BANS[gid(g)]=Date.now()+5000};
+const PEERS={},COOL={},MUL={},BANS={},MAXP=24; /* telefon çökmesin: aynı anda en çok bu kadar ses bağlantısı (konuşanlar hariç tutulmaz) */window.t81SeatBan=g=>{BANS[gid(g)]=Date.now()+5000};
 function sendSig(g,t,s,d){if(!BR)return;dbr("rv/"+BR+"/sg/"+g).push({f:me(),t,s,d,at:nowS()}).catch(()=>{})}
  window.t81Sig=(g,t,d)=>{try{if(t==="m")MUL[gid(g)]=Date.now()+4000;if(BR&&fbOk())sendSig(gid(g),String(t),"",String(d==null?"":d))}catch(e){}};
 function setSend(p){try{if(p&&p.tr&&p.tr.sender)p.tr.sender.replaceTrack(micTrack||null).catch(()=>{})}catch(e){}}
-function tune(p){try{const sn=p.tr&&p.tr.sender;if(!sn)return;const pr=sn.getParameters();if(!pr.encodings||!pr.encodings.length)pr.encodings=[{}];pr.encodings[0].maxBitrate=lastBr||96000;pr.encodings[0].priority="high";sn.setParameters(pr).catch(()=>{})}catch(e){}}
+function tune(p){try{const sn=p.tr&&p.tr.sender;if(!sn)return;const pr=sn.getParameters();if(!pr.encodings||!pr.encodings.length)pr.encodings=[{}];pr.encodings[0].maxBitrate=lastBr||48000;pr.encodings[0].priority="high";sn.setParameters(pr).catch(()=>{})}catch(e){}}
 function dropPeer(g,quiet){const p=PEERS[g];if(!p)return;delete PEERS[g];clearTimeout(p.dt);
  try{p.pc.onicecandidate=p.pc.ontrack=p.pc.onconnectionstatechange=null;p.pc.close()}catch(e){}
  if(p.audio){try{p.audio.srcObject=null;p.audio.remove()}catch(e){}}
@@ -4645,7 +4645,7 @@ async function flush(p){p.ready=true;while(p.q.length){try{await p.pc.addIceCand
 async function onSig(m){
  const g=gid(m.f);if(!g||g===me()||!IN||!RM)return;
  if(m.t==="k"||m.t==="v"||m.t==="va"||m.t==="vr"||m.t==="m"||m.t==="ks"||m.t==="al"||m.t==="lk"){if(typeof window.t81Ctl==="function")window.t81Ctl(g,m.t,String(m.d==null?"":m.d),+m.at||0);return}
- if(m.t==="o"){dropPeer(g,1);const p=mkPeer(g,m.s,false);
+ if(m.t==="o"){if(!PEERS[g]&&Object.keys(PEERS).length>=MAXP&&!isSpk(g))return;dropPeer(g,1);const p=mkPeer(g,m.s,false);
   await p.pc.setRemoteDescription(JSON.parse(m.d));
   const tr=p.pc.getTransceivers().find(t=>t.receiver&&t.receiver.track&&t.receiver.track.kind==="audio");
   if(tr){p.tr=tr;try{tr.direction="sendrecv"}catch(e){}setSend(p)}
@@ -4658,7 +4658,7 @@ async function onSig(m){
 const isSpk=g=>{if(g===me())return !!RM.owner||mySeat()>=0;return gid(RM.gid)===g||!!(ST[g]&&typeof ST[g].i==="number"&&ST[g].i>=0)};
 const needed=g=>{try{if(window.t81Here().length<=8)return true}catch(e){}return isSpk(me())||isSpk(g)};
 let lastBr=0;
-function adaptBr(){const n=Object.keys(PEERS).length,br=n<=4?96000:n<=9?64000:n<=14?48000:36000;if(br===lastBr)return;lastBr=br;
+function adaptBr(){const n=Object.keys(PEERS).length,br=n<=4?48000:n<=9?40000:n<=14?32000:24000;if(br===lastBr)return;lastBr=br;
  Object.keys(PEERS).forEach(g=>{try{const sn=PEERS[g].tr&&PEERS[g].tr.sender;if(!sn)return;const pr=sn.getParameters();if(!pr.encodings||!pr.encodings.length)pr.encodings=[{}];pr.encodings[0].maxBitrate=br;sn.setParameters(pr).catch(()=>{})}catch(e){}})}
 
 function manage(){
@@ -4668,7 +4668,7 @@ function manage(){
   const rid=gid(RM.id);if(BR!==rid)bind(rid);
   const here=window.t81Here(),m=me();
   Object.keys(PEERS).forEach(g=>{if(!here.includes(g)||!needed(g))dropPeer(g,1);else{const q=PEERS[g];if(q&&q.pc.connectionState!=="connected"&&Date.now()-q.t0>18000)dropPeer(g,1)}});
-  here.forEach(g=>{if(PEERS[g]||(COOL[g]||0)>Date.now()||!needed(g))return;
+  here.slice().sort((a,b)=>isSpk(b)-isSpk(a)).forEach(g=>{if(PEERS[g]||(COOL[g]||0)>Date.now()||!needed(g)||(Object.keys(PEERS).length>=MAXP&&!isSpk(g)))return;
    if(Number(m)<Number(g)){const p=mkPeer(g,Math.random().toString(36).slice(2,10),true);doOffer(g,p).catch(()=>dropPeer(g))}});
   try{if(mic&&IN&&!PEND8&&(!micTrack||micTrack.readyState!=="live")){if(MS8){try{MS8.getTracks().forEach(t=>t.stop())}catch(e){}MS8=null;micTrack=null;delete SRC.me}startMic()}}catch(e){}
   pubState();adaptBr();
@@ -5203,7 +5203,7 @@ async function wipe(r){
  const rooms=(await val("rooms"))||{};
  Object.keys(rooms).forEach(k=>{const v=rooms[k]||{};if(g(v.g)===gid||(au&&g(v.u)===au))rids.add(k)});
  const add=p=>paths.add(p);
- add("players/"+gid);add("pres/"+gid);add("gid2uid/"+gid);if(au){add("data_users_"+au+"/profile");add("uid2gid/"+au)}
+ add("players/"+gid);add("picbig/"+gid);add("pres/"+gid);add("gid2uid/"+gid);if(au){add("data_users_"+au+"/profile");add("uid2gid/"+au)}
  add("joinreqs/"+gid);add("visits_"+gid+"_in");add("dmi/"+gid);add("cark/u/"+gid);add("cark/sira/g/"+gid);add("cark/sira/h/"+weekKey()+"/"+gid);
  rids.forEach(x=>{add("rooms/"+x);add("roomown/"+x);add("roomsecret/"+x);add("roomaccess/"+x);add("rv/"+x)});
  const dmi=(await val("dmi/"+gid))||{};
@@ -6234,14 +6234,14 @@ function openRank2(){document.getElementById("rank")?.remove();tick();let tab=0,
 const b=document.getElementById("bsr");b.onclick=openRank2})();</script>
 <script>/* otomatik güncelleme: yeni sürüm bulununca ilerleme kaydedilir ve oyun kendiliğinden yenilenir (odadayken veya yazı yazarken bekler) */
 (function(){try{if(!/^https?:/.test(location.protocol))return;
-const cur=(document.querySelector('meta[name="t81-build"]')||{}).content;if(!cur)return;let next="",busy=0,done=0;
+const cur=(document.querySelector('meta[name="t81-build"]')||{}).content;if(!cur)return;let next="",busy=0,done=0,seen=Date.parse(document.lastModified)||Date.now();
 const bekle=()=>{try{if(typeof scr!=="undefined"&&scr==="room")return true}catch(e){}const a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName))};
 function uygula(){if(!next||done||!document.hidden||bekle())return;
  /* aynı sürüm için yalnızca bir kez dene: önbellek eski dosyayı verirse döngü olmasın */
  try{if(sessionStorage.getItem("t81upd")===next)return;sessionStorage.setItem("t81upd",next)}catch(e){return}
  done=1;try{save()}catch(e){}try{cloudNow()}catch(e){}
  setTimeout(()=>location.replace(location.pathname+"?_v="+Date.now()),1500)}
-async function chk(){if(done||busy||!navigator.onLine)return;busy=1;try{const r=await fetch(location.pathname+"?_v="+Date.now(),{cache:"no-store"});if(!r.ok)return;const x=await r.text(),m=x.match(/<meta name="t81-build" content="([^"]+)"/);
+async function chk(){if(done||busy||!navigator.onLine)return;busy=1;try{/* önce yalnızca tarih sorulur; dosya değişmediyse 6 MB tekrar indirilmez */const q=await fetch(location.pathname+"?_v="+Date.now(),{method:"HEAD",cache:"no-store"});const lm=Date.parse(q.headers.get("last-modified")||"");if(!q.ok||!(lm>seen+2000))return;const r=await fetch(location.pathname+"?_v="+Date.now(),{cache:"no-store"});if(!r.ok)return;const x=await r.text();seen=lm;const m=x.match(/<meta name="t81-build" content="([^"]+)"/);
  if(m&&m[1]!==cur){next=m[1];uygula()}}catch(e){}finally{busy=0}}
 setTimeout(chk,3000);setInterval(chk,120000);setInterval(uygula,5000);document.addEventListener("visibilitychange",()=>{if(document.hidden)uygula();else chk()})}catch(e){}})();</script>
 <style id="t81rev5">
@@ -6467,5 +6467,34 @@ setInterval(()=>{try{if(!window.S||!S.id){if(typeof S==="undefined"||!S.id)retur
  mesgul=1;const r=firebase.database().ref("roomown/"+rid);
  r.get().then(x=>x.exists()?null:r.set(u.uid)).then(()=>{son=k}).catch(()=>{}).then(()=>{mesgul=0})
 }catch(e){mesgul=0}},10000)})();
+</script>
+<script>
+/* eski büyük fotoğrafları bir kez küçült: herkes daha az veri indirir */
+(function(){const kucult=(src,max,boy,bitti)=>{const im=new Image();im.onload=()=>{const o=Math.min(1,boy/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*o);c.height=Math.round(im.height*o);const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);let q=.82,d=c.toDataURL("image/jpeg",q);while(d.length>max&&q>.3){q-=.08;d=c.toDataURL("image/jpeg",q)}if(d.length<=max)bitti(d)};im.src=src};
+let pic=0,kapak=0;const t=setInterval(()=>{try{if(!window.firebase||!firebase.auth||!firebase.auth().currentUser||typeof S==="undefined"||!S||!/^\d{9}$/.test(String(S.id||"")))return;
+ if(!pic&&typeof S.pic==="string"&&S.pic.indexOf("data:image/")===0&&S.pic.length>95000&&window.setMyPic){pic=1;const eski=S.pic;kucult(eski,70000,560,d=>{if(S.pic===eski)window.setMyPic(d)})}
+ const k=S.room&&S.room.cover;if(!kapak&&typeof k==="string"&&k.indexOf("data:image/")===0&&k.length>120000){kapak=1;kucult(k,120000,720,d=>{if(S.room.cover===k){S.room.cover=d;save()}})}
+}catch(e){clearInterval(t)}},15000)})();
+</script>
+<script>
+/* iki boy fotoğraf: listelerde küçük kopya (players/<ID>/pic), büyütülünce büyük kopya (picbig/<ID>) */
+(function(){
+ let done={k:"",t:""},job="",wait=0;
+ const kucuk=src=>new Promise((ok,no)=>{const im=new Image();im.onerror=no;im.onload=()=>{const o=Math.min(1,160/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*o);c.height=Math.round(im.height*o);const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality="high";x.drawImage(im,0,0,c.width,c.height);let q=.82,d=c.toDataURL("image/jpeg",q);while(d.length>10000&&q>.3){q-=.08;d=c.toDataURL("image/jpeg",q)}ok(d)};im.src=src});
+ /* büyük kopya sunucuya yazılamazsa (kurallar yayınlanmadıysa) eskisi gibi büyük fotoğraf paylaşılır */
+ window.t81Thumb=pic=>{if(typeof pic!=="string"||pic.indexOf("data:image/")!==0||pic.length<=10000)return pic||"";
+  const k=String(S.id)+":"+pic.length+":"+pic.slice(-40);if(done.k===k)return done.t;
+  if(job!==k&&Date.now()>wait){job=k;const id=String(S.id);kucuk(pic).then(t=>firebase.database().ref("picbig/"+id).set(pic).then(()=>{done={k,t};window.t81ThumbK=k;job="";if(window.t81Pd)window.t81Pd()})).catch(()=>{job="";wait=Date.now()+60000})}
+  return pic};
+ const big=new Map();let list=null,map=new Map();
+ setInterval(()=>{try{if(document.hidden||!window.MP||!MP.PL||!window.firebase)return;
+  if(list!==MP.PL){list=MP.PL;map=new Map();list.forEach(q=>{if(q&&q.gid&&typeof q.pic==="string"&&q.pic.indexOf("data:image/")===0&&q.pic.length<=10000)map.set(q.pic,String(q.gid))})}
+  if(!map.size)return;
+  document.querySelectorAll("img,.pcd-top,[data-pic]").forEach(e=>{if(e.clientWidth<=120)return;
+   const img=e.tagName==="IMG",bg=img?"":e.style.backgroundImage,u=img?e.getAttribute("src"):((bg.match(/url\("([^"]+)"\)/)||[])[1]);
+   const id=u&&map.get(u);if(!id)return;const b=big.get(u);
+   if(b){if(b!==u){if(img)e.src=b;else e.style.backgroundImage=bg.replace(u,()=>b)}return}
+   if(b===undefined){big.set(u,"");firebase.database().ref("picbig/"+id).get().then(s=>{const v=s.val();big.set(u,typeof v==="string"&&v.indexOf("data:image/")===0?v:u)}).catch(()=>big.delete(u))}})
+ }catch(e){}},600)})();
 </script>
 </body></html>
