@@ -1,0 +1,3 @@
+{ "name": "t81-sunucu-temizlik", "version": "1.0.0", "private": true,
+  "scripts": { "test": "node test.js", "temizle": "node cleanup.js", "deneme": "node cleanup.js --dry" },
+  "dependencies": { "firebase-admin": "^12.0.0" } }
