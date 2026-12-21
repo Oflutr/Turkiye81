@@ -4479,7 +4479,7 @@ setInterval(()=>{listen();if(IN&&RM)sync()},2500);
 const gid=x=>String(x==null?"":x);
 const ICE=window.T81_ICE||[{urls:["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302","stun:stun.cloudflare.com:3478"]},
  /* mobil ağlarda (5G/CGNAT) doğrudan bağlantı kurulamazsa ses bu aktarıcı üzerinden gider. Kendi TURN sunucun olursa window.T81_ICE ile değiştir. */
- {urls:["turn:openrelay.metered.ca:80","turn:openrelay.metered.ca:443","turn:openrelay.metered.ca:443?transport=tcp","turns:openrelay.metered.ca:443?transport=tcp"],username:"openrelayproject",credential:"openrelayproject"}];
+ {urls:["turn:free.expressturn.com:3478","turn:free.expressturn.com:3478?transport=tcp"],username:"000000002113311023",credential:"7c/bMhbGfcm8D2G22xIn31gLIos="}];
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const say=t=>{try{toast(t)}catch(e){}};
 let AC8=null;window.__t81ac=()=>AC8;
@@ -4585,7 +4585,7 @@ function unbind(){
  Object.keys(WV).forEach(k=>{if(WV[k])WV[k].style.display="none"})}
 function bind(rid){
  unbind();BR=rid;joinAt=Date.now();
- try{const o=dbr(".info/serverTimeOffset");o.once("value",s=>{OFF=+s.val()||0})}catch(e){}
+ try{const o=dbr(".info/serverTimeOffset");o.on("value",s=>{OFF=+s.val()||0});refs.push(o)}catch(e){}
  const st=dbr("rv/"+rid+"/st");refs.push(st);
  st.on("value",s=>{ST=s.val()||{};applySeats()},()=>{});
  try{dbr("rv/"+rid+"/st/"+me()).onDisconnect().remove()}catch(e){}
@@ -4625,20 +4625,20 @@ function tune(p){try{const sn=p.tr&&p.tr.sender;if(!sn)return;const pr=sn.getPar
 function dropPeer(g,quiet){const p=PEERS[g];if(!p)return;delete PEERS[g];clearTimeout(p.dt);
  try{p.pc.onicecandidate=p.pc.ontrack=p.pc.onconnectionstatechange=null;p.pc.close()}catch(e){}
  if(p.audio){try{p.audio.srcObject=null;p.audio.remove()}catch(e){}}
- delete SRC["g"+g];if(WV["g"+g])WV["g"+g].style.display="none";if(!quiet)COOL[g]=Date.now()+3000}
+ delete SRC["g"+g];if(WV["g"+g])WV["g"+g].style.display="none";if(!quiet)COOL[g]=Date.now()+1000}
 function mkPeer(g,s,init){
  const pc=new RTCPeerConnection({iceServers:ICE,bundlePolicy:"max-bundle"}),p={pc,s,init,q:[],ready:false,audio:null,tr:null,dt:0,t0:Date.now()};PEERS[g]=p;
  pc.onicecandidate=e=>{if(e.candidate)sendSig(g,"i",s,JSON.stringify(e.candidate))};
  pc.ontrack=e=>attach(g,p,e.streams[0]||new MediaStream([e.track]));
  pc.onconnectionstatechange=()=>{const c=pc.connectionState;
   if(c==="failed"||c==="closed")dropPeer(g);
-  else if(c==="disconnected"){clearTimeout(p.dt);p.dt=setTimeout(()=>{if(PEERS[g]===p&&pc.connectionState!=="connected")dropPeer(g)},6000)}
+  else if(c==="disconnected"){clearTimeout(p.dt);p.dt=setTimeout(()=>{if(PEERS[g]===p&&pc.connectionState!=="connected")dropPeer(g)},4000)}
   else if(c==="connected"){clearTimeout(p.dt);tune(p)}};
  if(init){p.tr=pc.addTransceiver("audio",{direction:"sendrecv"});setSend(p)}
  return p}
 function attach(g,p,st){
  if(!p.audio){const a=document.createElement("audio");a.autoplay=true;a.playsInline=true;a.style.display="none";document.body.appendChild(a);p.audio=a}
- p.audio.srcObject=st;p.audio.muted=!vol;p.audio.play().catch(()=>{});
+ p.audio.srcObject=st;p.audio.muted=!vol;p.audio.play().catch(e=>{if(e&&e.name==="NotAllowedError")say("Sesi duymak için ekrana bir kez dokun")});
  try{const c=ac(),an=c.createAnalyser();c.createMediaStreamSource(st).connect(an);SRC["g"+g]=mkSrc(an);wake()}catch(e){}}
 async function doOffer(g,p){const o=await p.pc.createOffer();o.sdp=hq(o.sdp);await p.pc.setLocalDescription(o);sendSig(g,"o",p.s,JSON.stringify({type:o.type,sdp:o.sdp}))}
 async function flush(p){p.ready=true;while(p.q.length){try{await p.pc.addIceCandidate(p.q.shift())}catch(e){}}}
@@ -4667,7 +4667,7 @@ function manage(){
   if(!on){if(BR)unbind();return}
   const rid=gid(RM.id);if(BR!==rid)bind(rid);
   const here=window.t81Here(),m=me();
-  Object.keys(PEERS).forEach(g=>{if(!here.includes(g)||!needed(g))dropPeer(g,1);else{const q=PEERS[g];if(q&&q.pc.connectionState!=="connected"&&Date.now()-q.t0>18000)dropPeer(g,1)}});
+  Object.keys(PEERS).forEach(g=>{if(!here.includes(g)||!needed(g))dropPeer(g,1);else{const q=PEERS[g];if(q&&q.pc.connectionState!=="connected"&&Date.now()-q.t0>9000)dropPeer(g,1)}});
   here.slice().sort((a,b)=>isSpk(b)-isSpk(a)).forEach(g=>{if(PEERS[g]||(COOL[g]||0)>Date.now()||!needed(g)||(Object.keys(PEERS).length>=MAXP&&!isSpk(g)))return;
    if(Number(m)<Number(g)){const p=mkPeer(g,Math.random().toString(36).slice(2,10),true);doOffer(g,p).catch(()=>dropPeer(g))}});
   try{if(mic&&IN&&!PEND8&&(!micTrack||micTrack.readyState!=="live")){if(MS8){try{MS8.getTracks().forEach(t=>t.stop())}catch(e){}MS8=null;micTrack=null;delete SRC.me}startMic()}}catch(e){}
@@ -4678,6 +4678,8 @@ function manage(){
   wake();
  }catch(e){}}
 setInterval(manage,700);window.t81Manage=manage;
+function yenile(){Object.keys(PEERS).forEach(g=>{const c=PEERS[g].pc.connectionState;if(c==="failed"||c==="disconnected")dropPeer(g,1)});manage()}
+window.addEventListener("online",yenile);document.addEventListener("visibilitychange",()=>{if(!document.hidden)yenile()});
 ["pointerdown","touchstart","keydown"].forEach(ev=>document.addEventListener(ev,()=>{try{if(AC8&&AC8.state==="suspended")AC8.resume()}catch(e){};Object.keys(PEERS).forEach(g=>{const a=PEERS[g].audio;if(a&&a.paused&&a.srcObject)a.play().catch(()=>{})})},{passive:true}));
 })();
 </script>
