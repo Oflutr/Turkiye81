@@ -1,0 +1,19 @@
+name: Sohbet temizligi
+on:
+  schedule: [{ cron: '17 3 * * *' }]   # her gün 06:17 (Türkiye saati)
+  workflow_dispatch: {}                 # elle de çalıştırılabilir
+jobs:
+  temizle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm ci || npm i
+        working-directory: server
+      - run: node test.js
+        working-directory: server
+      - run: node cleanup.js
+        working-directory: server
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
