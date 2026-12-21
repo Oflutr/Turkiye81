@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="tr"><head>
-<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'"><meta charset="utf-8"><meta name="t81-build" content="2026-12-21-e"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>TR oyun</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#f4f1ff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#15131f" media="(prefers-color-scheme: dark)"><meta name="mobile-web-app-capable" content="yes">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'"><meta charset="utf-8"><meta name="t81-build" content="2026-12-21-f"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>TR oyun</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#f4f1ff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#15131f" media="(prefers-color-scheme: dark)"><meta name="mobile-web-app-capable" content="yes">
 <script>/* Kurucu her şeyi sıfırladıysa bu cihazdaki eski veriyi de temizle (oyun okumadan önce) */
 try{var rt=localStorage.getItem("t81reset");if(rt){Object.keys(localStorage).forEach(function(k){if(/^(ptr|t81)/.test(k))localStorage.removeItem(k)});localStorage.setItem("t81epoch",rt);sessionStorage.clear()}}catch(e){}
 </script>
@@ -911,13 +911,62 @@ window.fbMP=function(){
   const gn=await get("cark/sira/g/"+nid);if(ga){u["cark/sira/g/"+nid]={w:n(ga.w)+n(gn&&gn.w)};u["cark/sira/g/"+old]=null}
   weeks.forEach(k=>{u["cark/sira/h/"+k+"/"+nid]={w:n(H[k][old].w)+n(H[k][nid]&&H[k][nid].w)};u["cark/sira/h/"+k+"/"+old]=null});
   await tmo(db.ref().update(u),15000)};
+ /* eski ID üzerinde kısa süreli taşıma izni: eski ID geçici olarak kurucuya bağlanır, iş bitince bırakılır */
+ window.t81WithOld=async function(old,f){
+  const db=firebase.database(),uid=firebase.auth().currentUser.uid,g=db.ref("gid2uid/"+old),t=db.ref("tasima/"+uid);
+  const owner=(await tmo(g.get(),9000)).val();if(owner&&owner!==uid)return true;
+  try{if(!owner)await tmo(g.set(uid),9000);await tmo(t.set(old),9000);await tmo(db.ref("eskiid/"+uid+"/"+old).set(true),9000);return await f()}
+  finally{try{await t.remove()}catch(e){console.warn(e)}if(!owner)try{await g.remove()}catch(e){console.warn(e)}}};
  window.t81MoveHg=async function(old,nid){
   if(!window.AP_ADMIN||old===nid)return;const db=firebase.database();
-  const x=(await tmo(db.ref("hg/"+old).get(),9000)).val();if(!x)return;
-  for(const k in x){await tmo(db.ref("hg/"+nid+"/"+k).set(x[k]),9000);await tmo(db.ref("hg/"+old+"/"+k).remove(),9000)}};
+  await window.t81WithOld(old,async()=>{
+   const x=(await tmo(db.ref("hg/"+old).get(),9000)).val();if(!x)return true;
+   for(const k in x){if(!(await tmo(db.ref("hg/"+nid+"/"+k).get(),9000)).exists())await tmo(db.ref("hg/"+nid+"/"+k).set(x[k]),9000);await tmo(db.ref("hg/"+old+"/"+k).remove(),9000)}
+   return true})};
+ window.t81FlushDm=async function(){const p=JSON.parse(localStorage.getItem("t81pdm")||"{}");if(!Object.keys(p).length)return;
+  await tmo(firebase.database().ref().update(p),15000);localStorage.removeItem("t81pdm")};
+ window.t81MoveGrant=async function(old,nid){if(!window.AP_ADMIN||old===nid)return;const db=firebase.database();
+  const x=(await tmo(db.ref("kurucu_ver/"+old).get(),9000)).val();if(!x)return;
+  for(const k in x){await tmo(db.ref("kurucu_ver/"+nid+"/"+k).set(x[k]),9000);await tmo(db.ref("kurucu_ver/"+old+"/"+k).remove(),9000)}};
+ /* eski ID'de kalan mesaj, ziyaret, istek, aile liderliği ve oda kaydını yeni ID'ye taşır; tekrar çalışması güvenlidir, yeni kaydın üstüne yazmaz */
+ window.t81MoveRest=async function(old,nid){
+  if(!window.AP_ADMIN||old===nid||!/^\d{9}$/.test(old)||!/^\d{9}$/.test(nid))return false;
+  return window.t81WithOld(old,()=>window.t81RestIn(old,nid))};
+ window.t81RestIn=async function(old,nid){
+  const db=firebase.database(),get=async p=>(await tmo(db.ref(p).get(),9000)).val();
+  let ok=true;
+  const sw=x=>x===old?nid:x,key=k=>k.split("_").map(sw).join("_"),pk=(a,b)=>a<b?a+"_"+b:b+"_"+a;
+  const step=async f=>{try{await f()}catch(e){ok=false;console.warn("ID taşıma",old,e)}};
+  try{
+   await step(async()=>{const I=(await get("dmi/"+old))||{};
+    for(const q of Object.keys(I)){if(q===old)continue;const p=sw(q);await step(async()=>{
+     const u={},c=(await get("dms/"+pk(old,q)))||{},have=(await get("dms/"+pk(nid,p)))||{};
+     for(const k in c)if(c[k]&&!have[k])u["dms/"+pk(nid,p)+"/"+k]=Object.assign({},c[k],{f:sw(c[k].f)});
+     const m=Object.assign({},I[q],{f:sw(I[q].f)}),cur=await get("dmi/"+nid+"/"+p);
+     if(!cur||(+cur.at||0)<(+m.at||0)){u["dmi/"+nid+"/"+p]=Object.assign({},m,{o:p});u["dmi/"+p+"/"+nid]=Object.assign({},m,{o:nid})}
+     u["dmi/"+old+"/"+q]=null;if(q!==nid)u["dmi/"+q+"/"+old]=null;
+     await tmo(db.ref().update(u),15000)})}});
+   for(const [a,b] of [["joinreqs/"+old,"joinreqs/"+nid],["visits_"+old+"_in","visits_"+nid+"_in"]])await step(async()=>{
+    const x=await get(a);if(x==null)return;const u={};
+    if(await get(b)==null){if(x.gid===old)x.gid=nid;if(x.av==="~"+old)x.av="~"+nid;u[b]=x}
+    u[a]=null;await tmo(db.ref().update(u),15000)});
+   for(const col of ["friendreqs","prot"])await step(async()=>{const all=(await get(col))||{},u={};
+    for(const k of Object.keys(all)){if(!k.split("_").includes(old))continue;const x=Object.assign({},all[k]);
+     if(x.from)x.from=sw(x.from);if(x.to)x.to=sw(x.to);const nk=key(k);if(!all[nk])u[col+"/"+nk]=x;u[col+"/"+k]=null}
+    if(Object.keys(u).length)await tmo(db.ref().update(u),15000)});
+   await step(async()=>{const F=(await get("fams"))||{},R=(await get("rooms"))||{},u={};
+    Object.keys(F).forEach(f=>{if(F[f]&&F[f].leader===old)u["fams/"+f+"/leader"]=nid});
+    Object.keys(R).forEach(r=>{if(R[r]&&R[r].g===old)u["rooms/"+r+"/g"]=nid});
+    if(Object.keys(u).length)await tmo(db.ref().update(u),15000)});
+  }catch(e){ok=false;console.warn("ID taşıma",old,e)}
+  return ok};
+ setInterval(()=>{if(window.AP_ADMIN&&firebase.auth().currentUser)window.t81FlushDm().catch(e=>console.warn("mesaj taşıma",e))},20000);
  /* daha önce değiştirilmiş ID'lerden kalanlar */
  const tried=new Set();setInterval(async()=>{try{if(!window.AP_ADMIN||!firebase.auth().currentUser)return;
-  for(const o of JSON.parse(localStorage.getItem("t81old:"+(S.acc||""))||"[]")){const k=o+">"+S.id;if(tried.has(k))continue;tried.add(k);await window.t81MoveCark(o,String(S.id));await window.t81MoveHg(o,String(S.id))}}catch(e){console.warn("çark taşıma",e)}},5000);
+  const me=String(S.id);let srv=[];try{srv=(await tmo(firebase.database().ref("players/"+me+"/old").get(),9000)).val()||[]}catch(e){}
+  for(const o of new Set(Object.values(srv).concat(JSON.parse(localStorage.getItem("t81old:"+(S.acc||""))||"[]")).map(String))){if(o===me)continue;const k=o+">"+S.id;if(tried.has(k))continue;tried.add(k);for(const f of [window.t81MoveCark,window.t81MoveHg,window.t81MoveGrant])try{await f(o,String(S.id))}catch(e){console.warn("ID taşıma",o,e)}
+  
+   if(!localStorage.getItem("t81fix:"+k)&&await window.t81MoveRest(o,String(S.id)))localStorage.setItem("t81fix:"+k,"1")}}catch(e){console.warn("çark taşıma",e)}},5000);
  window.t81ChangeId=async function(){
   if(!window.AP_ADMIN)return;
   const pub=await pwPub();if(!pub){atoast("Önce Güvenlik Merkezi'nden şifre belirle");return}
@@ -944,7 +993,9 @@ window.fbMP=function(){
       if(x.from)x.from=sw(x.from);if(x.to)x.to=sw(x.to);u[col+"/"+key(k)]=x;u[col+"/"+k]=null}}
     const F=(await get("fams"))||{};Object.keys(F).forEach(f=>{if(F[f]&&F[f].leader===old)u["fams/"+f+"/leader"]=nid});
     const R=(await get("rooms"))||{};Object.keys(R).forEach(r=>{if(R[r]&&R[r].g===old)u["rooms/"+r+"/g"]=nid});
+    const pend={};for(const t in dm)for(const m in dm[t])pend[t+"/"+m]=dm[t][m];
     await tmo(db.ref().update(u),15000);
+    try{if(Object.keys(pend).length)localStorage.setItem("t81pdm",JSON.stringify(Object.assign(JSON.parse(localStorage.getItem("t81pdm")||"{}"),pend)))}catch(x){db.ref().update(pend).catch(()=>{})}
     S.id=nid;if(String(S.av).charAt(0)==="~")S.av="~"+nid;save();
     try{const n=localStorage.getItem("t81nd_"+old);if(n)localStorage.setItem("t81nd_"+nid,n)}catch(x){}
     try{await window.t81MoveHg(old,nid)}catch(x){console.warn("hediye taşıma",x)}
@@ -952,7 +1003,8 @@ window.fbMP=function(){
     try{await window.t81MoveCark(old,nid)}catch(x){console.warn("çark taşıma",x)}
     try{const k="t81old:"+(S.acc||""),L=JSON.parse(localStorage.getItem(k)||"[]");localStorage.setItem(k,JSON.stringify([...new Set(L.concat(old))].filter(x=>x!==nid).slice(-20)))}catch(x){}
     db.ref("players/"+old).remove().catch(()=>{});
-    try{if(Object.keys(dm).length)await tmo(db.ref().update(dm),15000)}catch(x){}
+    try{await window.t81FlushDm()}catch(x){console.warn("mesaj taşıma",x)}
+    try{await window.t81MoveGrant(old,nid)}catch(x){console.warn("hediye kutusu taşıma",x)}
     db.ref("silme_izin").remove().catch(()=>{});
     atoast("✅ Yeni ID: "+nid);setTimeout(()=>location.reload(),900);return null
    }catch(x){return "Değiştirilemedi. Yeni kuralları Firebase'de yayınladığından emin ol"}})};
@@ -1502,7 +1554,7 @@ function clean(o){const d=DEF();if(!o||typeof o!=="object"||Array.isArray(o))ret
   d.gt[k]={i:/^\d{9}$/.test(String(v.i))?String(v.i):"",n:s(v.n,14),av:s(v.av,40),c:Math.floor(num(v.c,0,1e9)),s:sm}}}
  /* Beni kim ziyaret etti: yenilemeden / başka telefondan girişten sonra da kaybolmasın */
  d.vis={tot:0,log:[]};if(o.vis&&typeof o.vis==="object"&&!Array.isArray(o.vis)){d.vis.tot=Math.floor(num(o.vis.tot,0));if(o.vis.hb&&typeof o.vis.hb==="object"&&!Array.isArray(o.vis.hb)){d.vis.hb={};let n=0;for(const q in o.vis.hb){const t=Number(q),c=Math.floor(Number(o.vis.hb[q]));if(n<800&&Number.isFinite(t)&&t>0&&Number.isFinite(c)&&c>0){d.vis.hb[String(Math.floor(t))]=c;n++}}}if(Array.isArray(o.vis.log))d.vis.log=o.vis.log.filter(x=>x&&typeof x==="object"&&typeof x.f==="string"&&x.f&&Number.isFinite(Number(x.at))&&Number(x.at)>0).slice(-500).map(x=>({f:s(x.f,80),id:s(String(x.id||""),12),n:s(x.n,30)||"?",av:s(x.av,12)||"👤",g:x.g==="k"||x.g==="e"?x.g:"",at:Math.floor(Number(x.at))}))}
- d.vlast={};if(o.vlast&&typeof o.vlast==="object"&&!Array.isArray(o.vlast)){let n=0;for(const k in o.vlast){if(n<200&&k.length<=80&&Number.isFinite(Number(o.vlast[k]))){d.vlast[k]=Math.floor(Number(o.vlast[k]));n++}}}
+ d.gin=Array.isArray(o.gin)?o.gin.filter(x=>typeof x==="string"&&x.length<=80).slice(-1000):[];d.gsc={};if(o.gsc&&typeof o.gsc==="object")for(const k in o.gsc)if(/^\d{9}$/.test(k))d.gsc[k]=Number(o.gsc[k])||0;d.vlast={};if(o.vlast&&typeof o.vlast==="object"&&!Array.isArray(o.vlast)){let n=0;for(const k in o.vlast){if(n<200&&k.length<=80&&Number.isFinite(Number(o.vlast[k]))){d.vlast[k]=Math.floor(Number(o.vlast[k]));n++}}}
 return d}
 const localToday=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 function bioBad(v){v=String(v||"");if(!v)return false;
@@ -2963,6 +3015,9 @@ function idFix(){try{if(S.pic&&String(S.av).charAt(0)==="~"&&S.av!=="~"+S.id){S.
  ((S.room&&S.room.admins)||[]).forEach(a=>{if(a&&a.id)a.id=sw(a.id)});
  [S.rk,S.rw,S.rt].forEach(m=>Object.values(m||{}).forEach(o=>{if(!o||!Array.isArray(o.u)||!o.u.some(u=>M[u.i]))return;
   const by=new Map();o.u.forEach(u=>{const i=sw(u.i),k=i||u,p=by.get(k);by.set(k,p?Object.assign(p,{s:(+p.s||0)+(+u.s||0)}):Object.assign({},u,{i}))});o.u=[...by.values()]}));
+ Object.values(S.gt||{}).forEach(t=>{if(!t)return;if(t.i)t.i=sw(t.i);const c=t.s;if(c)Object.keys(c).forEach(o=>{const n=M[o];if(n){c[n]=(c[n]||0)+c[o];delete c[o];ch=true}});
+  if(c&&t.i&&c[t.i]>(t.c|0)){t.c=c[t.i];ch=true}});
+ ((S.fam&&S.fam.log)||[]).concat(CH).forEach(x=>{if(!x)return;["a","si","ti"].forEach(k=>{if(x[k])x[k]=sw(x[k])})});
  if(ch)save()}catch(e){console.warn("ID güncelleme",e)}}
 function pdoc(m,fid){const mine=PL.find(q=>q.uid===U())||{};return{old:oldList(mine),...(S.prk?{prk:JSON.stringify({k:S.prk.k,v:S.prk.v,rn:String((S.room&&S.room.name)||"").slice(0,20),sp:String(popBig(S.room&&S.room.sp)),f:String(S.prk.f||"")})}:{}),fd:fndOn()?1:0,gid:String(S.id),n:S.nick||"",av:S.av||"",pic:S.pic||"",g:S.g||"",lv:lvInfo().l,pop:String(popBig(S.pop)),bio:bioBad(S.bio)?"":(S.bio||""),fid:fid||"",
  don:m?Math.max(m.tot||0,mine.fid===fid?mine.don||0:0):0,gp:m?Math.max(m.gp||0,mine.fid===fid?mine.gp||0:0):0,wk:m?m.wk||0:0,wkk:m?m.wkk||"":"",at:m?m.at||Date.now():0,role:(m&&mine.fid===fid&&(mine.role==="yardimci"||mine.role==="admin"))?mine.role:"",la:Date.now(),hgd:(window.t81Hgd?window.t81Hgd():[]),ex:Math.floor(S.exp||0),gf:giftsPub(),gl:glogPub(),gt:(window.t81GtPub?window.t81GtPub():{}),rid:S.prem?myRid():"",jr:(S.joined&&S.joined.length?S.joined.slice(0,8):["-"]),fr:(S.follow||[]).slice(0,8)}}
@@ -3341,7 +3396,8 @@ const zNow=()=>Date.now()+zrOff,
  zrMe=()=>String(S.id),
  zrNet=()=>{try{return !!(window.firebase&&firebase.database&&firebase.auth&&firebase.auth().currentUser&&/^\d{9}$/.test(String(S.id)))}catch(e){return false}},
  zrDb=p=>firebase.database().ref(p),
- zrAuth=e=>!!e.loc||e.g===zrMe();
+ zrOwn=g=>{if(g===zrMe())return true;try{return JSON.parse(localStorage.getItem("t81old:"+(S.acc||""))||"[]").includes(g)}catch(e){return false}},
+ zrAuth=e=>!!e.loc||zrOwn(e.g);
 try{if(window.firebase&&firebase.database)firebase.database().ref(".info/serverTimeOffset").on("value",s=>{zrOff=+s.val()||0},()=>{})}catch(e){}
 const ZANN={};
 /* Zarfın gönderildiği yer: sohbet odası veya aile sohbeti. Çanta/mağaza gibi ara ekranlardan geri dönülecek yer nav'dan bulunur */
@@ -3399,7 +3455,7 @@ let zSubs={};
 function zrSub(){
  const want=new Set();
  try{if(zrNet()&&zrOn()){const c=zrCid();if(c)want.add(c)}}catch(e){}
- if(zrNet())ENV.forEach(e=>{if(!e.loc&&e.g===zrMe())want.add(e.rid)});
+ if(zrNet())ENV.forEach(e=>{if(!e.loc&&zrOwn(e.g))want.add(e.rid)});
  for(const c in zSubs)if(!want.has(c)){try{zSubs[c].ref.off("value",zSubs[c].fn)}catch(e){}delete zSubs[c];ENV=ENV.filter(e=>e.rid!==c||e.loc);zrRain();zrRender()}
  want.forEach(c=>{if(zSubs[c])return;const ref=zrDb("zarf/"+c),fn=sn=>{try{zrSync(c,sn.val()||{})}catch(e){console.error(e)}};zSubs[c]={ref,fn};ref.on("value",fn,()=>{})})}
 function zrSync(cid,data){
@@ -3455,7 +3511,7 @@ async function zrEndRemote(e){
  setTimeout(()=>{e.ending=0},2500)}
 function zrFinish(e){
  if(e.fin)return;e.fin=1;const i=ENV.indexOf(e);if(i>=0)ENV.splice(i,1);
- const why=e.why||"done",back=e.bk||0,mine=e.loc||e.g===zrMe();
+ const why=e.why||"done",back=e.bk||0,mine=e.loc||e.g===zrMe()||(()=>{try{return JSON.parse(localStorage.getItem("t81old:"+(S.acc||""))||"[]").includes(e.g)}catch(x){return false}})();
  const refund=()=>{if(why==="bag"){S.items[e.iid]=(S.items[e.iid]||0)+1;save();upd()}else if(back>0){S.coins=add(S.coins,back);save();upd()}};
  /* iade tam bir kez: gönderenin cihazında, kayıttaki rf bayrağı ile */
  if(mine&&(why==="bag"||back>0)){if(e.loc)refund();else{try{zrDb("zarf/"+e.rid+"/"+e.k+"/rf").transaction(c=>c?undefined:1,undefined,false).then(r=>{if(r&&r.committed)refund()}).catch(()=>{})}catch(x){}}}
@@ -3902,13 +3958,22 @@ async function joinRoom(rid,opt){opt=opt||{};rid=String(rid||"");
  if(!d.lk){go();return}
  /* sahibin kendisi ya da davetli: sunucu izin veriyorsa şifre sorulmaz */
  if(d.g===myId()||(opt.pv&&opt.from&&opt.from===d.g)){try{await dbr("rv/"+rid+"/st").get();go();return}catch(e){}}
- askText("🔒 Oda şifreli","Bu odaya girmek için şifreyi yaz.",{type:"password",max:8,min:1,ph:"Şifre"},async(v,er)=>{
-  const h=await pwHash(d.id,v);
-  try{await dbr("roomaccess/"+d.id+"/"+myUid()).set(h)}
-  catch(e){let okk=false;const perm=/permission/i.test(String((e&&(e.code||e.message))||""));
-   if(perm){try{await dbr("roomaccess/"+d.id+"/"+myUid()).set(await pwHashOld(d.id,v));okk=true}catch(e2){}}
-   if(!okk){er.textContent=perm?"Şifre yanlış":"Bağlantı hatası, tekrar dene";return false}}
-  go();return true})}
+ askText("🔒 Oda şifreli","Bu odaya girmek için şifreyi yaz.",{type:"password",max:12,min:1,ph:"Şifre"},async(v,er)=>{
+   const h=await pwHash(d.id,v),h2=await pwHashOld(d.id,v);
+   /* her deneme önce sunucuya yazılır: 5 denemeden sonra 10 dakika kilit */
+   try{const tr=dbr("roomtry/"+d.id+"/"+myUid()),c=(await tr.get()).val(),
+     now=Date.now()+(+(await dbr(".info/serverTimeOffset").once("value")).val()||0),gap=c?now-c.t:0;
+    let n=!c||gap>=600000?1:c.n+1;
+    if(c&&n>1)try{if((await dbr("rv/"+d.id+"/st").get()))n=1}catch(e){}
+    if(n>5){er.textContent="Çok fazla deneme. "+Math.ceil((600000-gap)/60000)+" dk bekle.";return false}
+    if(c&&gap<2000)await new Promise(z=>setTimeout(z,2100-gap));
+    await tr.set({t:firebase.database.ServerValue.TIMESTAMP,n,h,h2})}
+   catch(e){er.textContent="Şu an denenemiyor, biraz bekleyip tekrar dene";return false}
+   try{await dbr("roomaccess/"+d.id+"/"+myUid()).set(h)}
+   catch(e){let okk=false;const perm=/permission/i.test(String((e&&(e.code||e.message))||""));
+    if(perm){try{await dbr("roomaccess/"+d.id+"/"+myUid()).set(h2);okk=true}catch(e2){}}
+    if(!okk){er.textContent=perm?"Şifre yanlış":"Bağlantı hatası, tekrar dene";return false}}
+   go();return true})}
 window.t81Join=joinRoom;
 
 /* ---------- ID ile oda arama (herkesin odasını bulur) ---------- */
@@ -3927,7 +3992,7 @@ window.t81Lock=function(btn){
  if(!RM||!RM.owner){return}
  const C=curCfg(),rid=String(RM.id);
  if(C.lk){C.lk=0;C.pw="";save();if(btn)btn.classList.remove("on");say("Oda şifresi kapatıldı");return}
- askText("Oda şifresi belirle","4-8 karakterlik bir şifre yaz. Davetle gelenler şifresiz girer, diğerleri şifreyi yazarak girer.",{type:"text",max:8,min:4,err:"En az 4 karakter",ph:"Şifre"},async(v)=>{
+ askText("Oda şifresi belirle","6-12 karakterlik bir şifre yaz. Davetle gelenler şifresiz girer, diğerleri şifreyi yazarak girer.",{type:"text",max:12,min:6,err:"En az 6 karakter",ph:"Şifre"},async(v)=>{
   C.pw=await pwHash(rid,v);C.lk=1;save();if(btn)btn.classList.add("on");say("🔒 Oda şifrelendi");return true})};
 
 window.t81LockAuto=async function(on,pw){if(!RM||!RM.owner)return false;const C=curCfg(),rid=String(RM.id);if(on){C.pw=await pwHash(rid,String(pw));C.lk=1}else{C.lk=0;C.pw=""}save();return true};
@@ -4141,7 +4206,7 @@ function createScreen(){
  const o=el("div","v4c"),h=el("div","v4h"),x=el("button","","✕"),close=()=>o.remove();x.onclick=close;h.append(x,el("b","","Bir sohbet odası oluşturun"));
  const nm=el("input","v4in");nm.maxLength=20;nm.placeholder="Lütfen oda adını girin";nm.autocomplete="off";
  const pr=el("div","v4r"),tg=el("button","tgl"),pw=el("input","v4in");tg.appendChild(el("i"));pr.append(el("span","","Oda şifresi"),tg);
- pw.maxLength=8;pw.placeholder="4-8 karakterlik şifre";pw.hidden=true;pw.autocomplete="off";
+ pw.maxLength=12;pw.placeholder="6-12 karakterlik şifre";pw.hidden=true;pw.autocomplete="off";
  tg.onclick=()=>{lock=!lock;tg.classList.toggle("on",lock);pw.hidden=!lock};
  const md=el("div","v4mode");md.append(el("b","","Normal"),el("span","","🏠"));
  const ts=el("div","v4tags");["Sohbet","Arkadaşlar"].forEach(t=>{const b=el("button",t===tag?"on":"",t);b.onclick=()=>{tag=t;[...ts.children].forEach(c=>c.classList.toggle("on",c===b))};ts.appendChild(b)});
@@ -4149,7 +4214,7 @@ function createScreen(){
  if(!S.prem){const a=el("button","v4link","Premium Sohbet Odası Aç ›");a.onclick=()=>{close();openPrem()};o.appendChild(a)}
  const ok=el("button","v4ok","Onayla");
  ok.onclick=()=>{const v=nm.value.replace(/[\u0000-\u001f\u007f​-‏‪-‮]/g,"").replace(/\s+/g," ").trim()||String(S.nick).slice(0,20),p=lock?pw.value.trim():"";
-  if(lock&&p.length<4){toast("Şifre en az 4 karakter olmalı");return}close();createTemp(v,tag,p)};
+  if(lock&&p.length<6){toast("Şifre en az 6 karakter olmalı");return}close();createTemp(v,tag,p)};
  o.append(el("div","v4note","Geçici odayı kapattığında odada yaptığın her şey silinir. Premium odada her şey kalır."),ok);
  document.body.appendChild(o)}
 
@@ -5225,9 +5290,10 @@ window.t81GtPub=function(){const o={},T=S.gt||{};Object.keys(T).forEach(k=>{cons
 window.t81GtSig=function(){const T=S.gt||{};return Object.keys(T).map(k=>k+":"+(T[k].i||"")+":"+(T[k].c|0)).join(",")+"|"+S.nick+"|"+S.av};
 /* --- bir hediye sana ulaştı --- */
 const SEEN=(()=>{try{return JSON.parse(localStorage.getItem("t81gin")||"[]")}catch(e){return[]}})();
-window.t81GiftIn=function(e){try{const gd=GMAP[e.g];if(!gd||!e.gi||SEEN.includes(e.gi))return;
+window.t81GiftIn=function(e){try{const gd=GMAP[e.g];if(!gd||!e.gi||!window.MP||!MP.ready)return;
+ const gin=[...new Set([...(S.gin||[]),...SEEN])].slice(-1000);if(gin.includes(e.gi)){if(!SEEN.includes(e.gi))SEEN.push(e.gi);S.gin=gin;return}
  const fg=g(e.fg);if(!/^\d{9}$/.test(fg)||fg===me())return;
- SEEN.push(e.gi);try{localStorage.setItem("t81gin",JSON.stringify(SEEN.slice(-1000)))}catch(_){}
+ SEEN.push(e.gi);S.gin=gin.concat(e.gi).slice(-1000);try{localStorage.setItem("t81gin",JSON.stringify(SEEN.slice(-1000)))}catch(_){}
  const n=Math.min(9999,Math.max(1,e.n|0)),cost=gd.p*n;if(!cost)return;
  const fn=g(e.fn).slice(0,14),av=g(e.av).slice(0,40),pq=plBy(fg);
  seed(gd.id);
