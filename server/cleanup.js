@@ -8,7 +8,7 @@ const admin = require('firebase-admin');
 const { INACTIVE_MS, makeInactive, planThread, planFamChat } = require('./planner');
 const DRY = process.argv.includes('--dry');
 const URL = process.env.FIREBASE_DB_URL || 'https://turkiye81-bf858-default-rtdb.europe-west1.firebasedatabase.app';
-
+const _d = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT), _k = String(_d.private_key), _b = _k.replace(/-----(BEGIN|END)[^-]*-----/g, '').replace(/\\n/g, '').replace(/\s+/g, ''); console.log('DIAG keys=' + Object.keys(_d).join(',') + ' raw=' + _k.length + ' clean=' + _b.length + ' badcodes=' + [...new Set(_b.replace(/[A-Za-z0-9+\/=]/g, ''))].map(c => c.charCodeAt(0)).join(',') + ' begins=' + (_k.match(/BEGIN/g) || []).length);
 admin.initializeApp({
   credential: admin.credential.cert((() => { const sa = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT); const b = String(sa.private_key).replace(/-----(BEGIN|END)[^-]*-----/g, '').replace(/\\n/g, '').replace(/\s+/g, ''); sa.private_key = '-----BEGIN PRIVATE KEY-----\n' + b.match(/.{1,64}/g).join('\n') + '\n-----END PRIVATE KEY-----\n'; return sa; })()),
   databaseURL: URL
