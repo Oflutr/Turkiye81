@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="tr"><head>
-<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'"><meta charset="utf-8"><meta name="t81-build" content="2026-12-19-b"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>TR oyun</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#f4f1ff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#15131f" media="(prefers-color-scheme: dark)"><meta name="mobile-web-app-capable" content="yes">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'"><meta charset="utf-8"><meta name="t81-build" content="2026-12-21-b"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>TR oyun</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#f4f1ff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#15131f" media="(prefers-color-scheme: dark)"><meta name="mobile-web-app-capable" content="yes">
 <script>/* Kurucu her şeyi sıfırladıysa bu cihazdaki eski veriyi de temizle (oyun okumadan önce) */
 try{var rt=localStorage.getItem("t81reset");if(rt){Object.keys(localStorage).forEach(function(k){if(/^(ptr|t81)/.test(k))localStorage.removeItem(k)});localStorage.setItem("t81epoch",rt);sessionStorage.clear()}}catch(e){}
 </script>
@@ -2940,8 +2940,19 @@ function rebuild(quiet){const by={};FM.forEach(f=>by[f.id]={id:f.id,name:f.name|
  const want=S.fam?S.fam.id:"";if(want!==chFid&&DBX){chFid=want;if(chU){chU();chU=null}CH=[];if(want)chU=DBX.collection("fams/"+want+"/chat").orderBy("at","desc").limit(500).onSnapshot(s=>{CH=s.docs.map(d=>Object.assign({_id:d.id},d.data())).sort((a,b)=>a.at-b.at);rebuild()},()=>{})}
  if(!quiet)ui()}
 function ui(){try{window.kpgRefresh&&kpgRefresh();if(scr==="fl")flRender();else if(scr==="ff"&&ft!==4)ffRender();else if(scr==="ff")fillReqs();else if(scr==="fm")fmRender();else if(scr==="main"&&cur==="msg")msg();else if(scr==="pf")pfLive()}catch(e){}}
-const pset=(u,d)=>Promise.resolve().then(()=>DBX.doc("players/"+u).set(d)).catch(e=>{if(!d.prk)throw e;const c=Object.assign({},d);delete c.prk;return DBX.doc("players/"+u).set(c)});
-function pdoc(m,fid){const mine=PL.find(q=>q.uid===U())||{};return{...(S.prk?{prk:JSON.stringify({k:S.prk.k,v:S.prk.v,rn:String((S.room&&S.room.name)||"").slice(0,20),sp:String(popBig(S.room&&S.room.sp)),f:String(S.prk.f||"")})}:{}),fd:fndOn()?1:0,gid:String(S.id),n:S.nick||"",av:S.av||"",pic:S.pic||"",g:S.g||"",lv:lvInfo().l,pop:String(popBig(S.pop)),bio:bioBad(S.bio)?"":(S.bio||""),fid:fid||"",
+const pset=(u,d)=>Promise.resolve().then(()=>DBX.doc("players/"+u).set(d)).catch(e=>{if(!d.prk&&!(d.old&&d.old.length))throw e;const c=Object.assign({},d);delete c.prk;delete c.old;return DBX.doc("players/"+u).set(c)});
+/* ID değişimi: yeni kayıt eski ID'leri taşır, herkesin cihazı kendi kayıtlarını kendiliğinden günceller */
+function oldList(mine){let a=[];try{a=JSON.parse(localStorage.getItem("t81old:"+(S.acc||""))||"[]")}catch(e){}
+ return[...new Set((Array.isArray(mine.old)?mine.old:[]).concat(a).map(String))].filter(x=>/^\d{9}$/.test(x)&&x!==String(S.id)).slice(-20)}
+function idFix(){try{const live=new Set(PLR.map(q=>String(q.gid))),M={};
+ PLR.forEach(q=>{if(q&&Array.isArray(q.old))q.old.forEach(o=>{o=String(o);if(/^\d{9}$/.test(o)&&!live.has(o))M[o]=String(q.gid)})});
+ window.t81IdMap=M;let ch=false;const sw=x=>{const n=M[String(x)];if(n){ch=true;return n}return x};
+ ["friends","fdel","friendsOld"].forEach(k=>{if(Array.isArray(S[k]))S[k]=[...new Set(S[k].map(sw))]});
+ ((S.room&&S.room.admins)||[]).forEach(a=>{if(a&&a.id)a.id=sw(a.id)});
+ [S.rk,S.rw,S.rt].forEach(m=>Object.values(m||{}).forEach(o=>{if(!o||!Array.isArray(o.u)||!o.u.some(u=>M[u.i]))return;
+  const by=new Map();o.u.forEach(u=>{const i=sw(u.i),k=i||u,p=by.get(k);by.set(k,p?Object.assign(p,{s:(+p.s||0)+(+u.s||0)}):Object.assign({},u,{i}))});o.u=[...by.values()]}));
+ if(ch)save()}catch(e){console.warn("ID güncelleme",e)}}
+function pdoc(m,fid){const mine=PL.find(q=>q.uid===U())||{};return{old:oldList(mine),...(S.prk?{prk:JSON.stringify({k:S.prk.k,v:S.prk.v,rn:String((S.room&&S.room.name)||"").slice(0,20),sp:String(popBig(S.room&&S.room.sp)),f:String(S.prk.f||"")})}:{}),fd:fndOn()?1:0,gid:String(S.id),n:S.nick||"",av:S.av||"",pic:S.pic||"",g:S.g||"",lv:lvInfo().l,pop:String(popBig(S.pop)),bio:bioBad(S.bio)?"":(S.bio||""),fid:fid||"",
  don:m?Math.max(m.tot||0,mine.fid===fid?mine.don||0:0):0,gp:m?Math.max(m.gp||0,mine.fid===fid?mine.gp||0:0):0,wk:m?m.wk||0:0,wkk:m?m.wkk||"":"",at:m?m.at||Date.now():0,role:(m&&mine.fid===fid&&(mine.role==="yardimci"||mine.role==="admin"))?mine.role:"",la:Date.now(),hgd:(window.t81Hgd?window.t81Hgd():[]),ex:Math.floor(S.exp||0),gf:giftsPub(),gl:glogPub(),gt:(window.t81GtPub?window.t81GtPub():{}),rid:S.prem?myRid():"",jr:(S.joined&&S.joined.length?S.joined.slice(0,8):["-"]),fr:(S.follow||[]).slice(0,8)}}
 async function push(){if(!DBX||!ready||!S.nick)return;const f=S.fam,u=U();pending++;try{
  if(f){const m=me();if(m&&m.role==="lider")await DBX.doc("fams/"+f.id).set({id:f.id,name:f.name,intro:f.intro||"",ann:f.ann||"",logo:f.logo||"",at:f.at||0,leader:u});
@@ -2974,7 +2985,7 @@ async function initMP(){if(mpOn)return;await window.t81Fresh;if(mpOn)return;try{
  if(!DBX&&window.fbMP&&!(window.firebase&&firebase.auth)){try{DBX=window.fbMP()}catch(e){DBX=null}}
  if(!DBX){DBX=shim();window.addEventListener("storage",e=>{if(e.key==="ptrDB"&&DBX._f)DBX._f()})}
  mpOn=true;
- DBX.collection("players").onSnapshot(s=>{PLR=s.docs.map(d=>Object.assign({uid:d.id},d.data()));PL=window.t81Ov?t81Ov(PLR):PLR;try{window.picSync&&picSync()}catch(e){}rebuild()},()=>{});
+ DBX.collection("players").onSnapshot(s=>{PLR=s.docs.map(d=>Object.assign({uid:d.id},d.data()));idFix();PL=window.t81Ov?t81Ov(PLR):PLR;try{window.picSync&&picSync()}catch(e){}rebuild()},()=>{});
  DBX.collection("fams").onSnapshot(s=>{FM=s.docs.map(d=>d.data());rebuild()},()=>{});
  DBX.collection("joinreqs").onSnapshot(s=>{JR=s.docs.map(d=>Object.assign({uid:d.id},d.data()));ui()},()=>{});
  DBX.collection("prot").onSnapshot(s=>{window.__t81PrErr=0;PR=s.docs.map(d=>d.data());ui()},()=>{window.__t81PrErr=1;ui()});ready=true;push();try{visInit()}catch(e){}}
@@ -4681,7 +4692,7 @@ let RK={},ref=null,rid="",lastPub="",warned=0;
 const today=()=>localToday();
 function upd(){try{if(!IN||!RM)return;drawTop();if(!document.getElementById("msheet").hidden)drawMem()}catch(e){}}
 function remote(k){const me=g(S.id),L=[];
- Object.keys(RK).forEach(id=>{if(id===me||oldIds().includes(id))return;const e=RK[id];if(!e)return;
+ Object.keys(RK).forEach(id=>{if(id===me||oldIds().includes(id)||(window.t81IdMap||{})[id])return;const e=RK[id];if(!e)return;
   const v=k===0?(e.d===today()?+e.s:0):k===1?(e.w===weekKey()?+e.ws:0):+e.ts;
   if(!(v>0))return;L.push({i:id,n:g(e.n||"?").slice(0,20),av:g(e.av||"👤").slice(0,12),s:v})});return L}
 const _l=rkList,_o2=rkOf;
@@ -5239,9 +5250,11 @@ window.t81Ov=list=>list.map(q=>{const w=HG[g(q.gid)];if(!w||g(q.gid)===me())retu
  Object.keys(w).forEach(gi=>{const e=w[gi],gd=e&&GMAP[e.g];if(!gd||done.has(gi))return;const n=Math.min(9999,Math.max(1,e.n|0));
   add_+=Math.floor(gd.p*n/5);gf[e.g]=add(+gf[e.g]||0,n);const t=gt[e.g],c=(t&&t.i===e.f?t.c|0:0)+n;if(!t||t.i===e.f||c>(t.c|0))gt[e.g]={i:e.f,n:g(e.fn),av:g(e.av),c};gl.push([e.g,n,g(e.fn)])});
  if(!add_)return q;const c=Object.assign({},q,{pop:String(popBig(popAdd(q.pop||"0",add_))),gf,gt,gl:gl.slice(-12)});Object.defineProperty(c,"_raw",{value:q});return c});
-function hgTake(){const w=HG[me()];if(!w||!window.MP||!MP.ready||Date.now()-t0<10000)return;
+function hgTake(){let old=[];try{old=JSON.parse(localStorage.getItem("t81old:"+(S.acc||""))||"[]")}catch(e){}
+ const M=window.t81IdMap||{};new Set([me(),...old.map(String),...Object.keys(M).filter(o=>M[o]===me())]).forEach(hgFrom)}
+function hgFrom(id){const w=HG[id];if(!w||!window.MP||!MP.ready||Date.now()-t0<10000)return;
  Object.keys(w).forEach(gi=>{const e=w[gi];if(!e)return;window.t81GiftIn({gi,g:e.g,n:e.n,r:e.r,fn:e.fn,av:e.av,fg:e.f,src:e.s});
-  if(SEEN.includes(gi)&&!e._d){e._d=1;setTimeout(async()=>{try{await MP.push();await firebase.database().ref("hg/"+me()+"/"+gi).remove()}catch(_){e._d=0}},4000)}})}
+  if(SEEN.includes(gi)&&!e._d){e._d=1;setTimeout(async()=>{try{await MP.push();await firebase.database().ref("hg/"+id+"/"+gi).remove()}catch(_){e._d=0}},4000)}})}
 function hgScan(){try{if(hgOn||!window.firebase||!firebase.auth||!firebase.auth().currentUser||!S.id)return;hgOn=1;
  firebase.database().ref("hg").on("value",s=>{HG=s.val()||{};try{window.t81Reov&&t81Reov()}catch(e){}hgTake()},()=>{hgOn=0;HG={}})}catch(e){hgOn=0}}
 setInterval(()=>{hgScan();hgTake()},3000);
