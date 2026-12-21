@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="tr"><head>
-<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'"><meta charset="utf-8"><meta name="t81-build" content="2026-12-21-f"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>TR oyun</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#f4f1ff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#15131f" media="(prefers-color-scheme: dark)"><meta name="mobile-web-app-capable" content="yes">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com; form-action 'self'"><meta charset="utf-8"><meta name="referrer" content="strict-origin-when-cross-origin"><script>/* oyun başka bir sitenin içinde açılamaz */if(window.top!==window.self){document.documentElement.style.display="none";try{window.top.location.href=window.location.href}catch(e){}}</script><meta name="t81-build" content="2026-12-21-i"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>TR oyun</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#f4f1ff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#15131f" media="(prefers-color-scheme: dark)"><meta name="mobile-web-app-capable" content="yes">
 <script>/* Kurucu her şeyi sıfırladıysa bu cihazdaki eski veriyi de temizle (oyun okumadan önce) */
 try{var rt=localStorage.getItem("t81reset");if(rt){Object.keys(localStorage).forEach(function(k){if(/^(ptr|t81)/.test(k))localStorage.removeItem(k)});localStorage.setItem("t81epoch",rt);sessionStorage.clear()}}catch(e){}
 </script>
@@ -5205,7 +5205,7 @@ async function wipe(r){
  const add=p=>paths.add(p);
  add("players/"+gid);add("pres/"+gid);add("gid2uid/"+gid);if(au){add("data_users_"+au+"/profile");add("uid2gid/"+au)}
  add("joinreqs/"+gid);add("visits_"+gid+"_in");add("dmi/"+gid);add("cark/u/"+gid);add("cark/sira/g/"+gid);add("cark/sira/h/"+weekKey()+"/"+gid);
- rids.forEach(x=>{add("rooms/"+x);add("roomsecret/"+x);add("roomaccess/"+x);add("rv/"+x)});
+ rids.forEach(x=>{add("rooms/"+x);add("roomown/"+x);add("roomsecret/"+x);add("roomaccess/"+x);add("rv/"+x)});
  const dmi=(await val("dmi/"+gid))||{};
  Object.keys(dmi).forEach(p=>{add("dmi/"+p+"/"+gid);add("dms/"+pair(gid,p))});
  const fr=(await val("friendreqs"))||{};
@@ -6459,4 +6459,13 @@ function ciz(){if(!D)return;
  bul(/ziyaret/i).forEach(e=>nokta(e,z,1));bul(/Hediye Duvarı/).forEach(e=>nokta(e,h,1))}
 setInterval(()=>{try{if(!window.S||!S.id){if(typeof S==="undefined"||!S.id)return}if(!D)load();if(!on&&window.firebase&&firebase.auth().currentUser){on=1;dinle()}
  const tot=(S.vis&&S.vis.tot)||0;if(D.v==null)D.v=tot;else if(tot>D.v){D.v=tot;D.vy=1}ciz()}catch(e){}},2000)})();</script>
+<script>
+/* oda ID sahipliği: her oyuncu kendi oda ID'sini hesabına bir kez kaydeder, kapalı odanın ID'sini başkası kullanamaz */
+(function(){let son="",mesgul=0;setInterval(()=>{try{
+ if(mesgul||!window.firebase||!firebase.auth||typeof S==="undefined"||!S||!/^Q\d{6}$/.test(String(S.rid||"")))return;
+ const u=firebase.auth().currentUser;if(!u)return;const rid=String(S.rid),k=u.uid+"/"+rid;if(k===son)return;
+ mesgul=1;const r=firebase.database().ref("roomown/"+rid);
+ r.get().then(x=>x.exists()?null:r.set(u.uid)).then(()=>{son=k}).catch(()=>{}).then(()=>{mesgul=0})
+}catch(e){mesgul=0}},10000)})();
+</script>
 </body></html>
