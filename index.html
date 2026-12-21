@@ -885,8 +885,8 @@ window.fbMP=function(){
     await pwProof(_ph);
     db.goOffline();off=true;await new Promise(r=>setTimeout(r,1500));
     const body={kurucu_sifre:{s:pub.s,i:pub.i,h:_ph,t:Date.now()},kurucu_sifre_pub:{s:pub.s,i:pub.i},sifirlama:{t:{".sv":"timestamp"}}};
-    const r=await tmo(fetch(firebase.app().options.databaseURL+"/.json?auth="+encodeURIComponent(tok),{method:"PUT",body:JSON.stringify(body)}),30000);
-    if(!r.ok){db.goOnline();return r.status===401||r.status===403?"Sunucu izin vermedi: yeni kuralları Firebase'de yayınla":"Silinemedi, tekrar dene"}
+    const r=await tmo(fetch(firebase.app().options.databaseURL+"/.json?writeSizeLimit=unlimited&auth="+encodeURIComponent(tok),{method:"PUT",body:JSON.stringify(body)}),120000);
+    if(!r.ok){db.goOnline();return r.status===401||r.status===403?"Sunucu izin vermedi: yeni kuralları Firebase'de yayınla":"Silinemedi ("+r.status+"): "+String(await r.text().catch(()=>"")).slice(0,160)}
     const j=await r.json();
     localStorage.setItem("t81reset",String((j&&j.sifirlama&&j.sifirlama.t)||Date.now()));
     await firebase.auth().signOut().catch(()=>{});
@@ -5436,16 +5436,35 @@ vCard=function(u){_vc.apply(this,arguments);
   var e=l[l.length-1],b=backBtn(e);
   if(b)b.click();else e.remove();
   return true}
+ function z(e){var m=0;for(;e&&e!==document.body;e=e.parentElement){var v=parseInt(getComputedStyle(e).zIndex,10);if(v>m)m=v}return m}
+ function topLayer(){
+  var cs=null;try{cs=scr}catch(e){}
+  var cur=cs&&$(cs),best=null,bz=-1,all=document.body.querySelectorAll('*');
+  for(var i=0;i<all.length;i++){var e=all[i];
+   if(e.hidden||e.id==='apov'||e.classList.contains('s')||e.classList.contains('toast'))continue;
+   if(cur&&(e===cur||e.contains(cur)))continue;
+   var known=e.matches('.t81o,.v4m,.t81f,.v4c,.famv,.sheet,.topsheet'),st=getComputedStyle(e);
+   if(!known&&st.position!=='fixed')continue;
+   if(st.display==='none'||st.visibility==='hidden'||st.pointerEvents==='none'||+st.opacity===0)continue;
+   if(st.zIndex==='99990'&&!e.id)continue; /* yükleme perdesi */
+   var r=e.getBoundingClientRect();
+   if(!r.width||!r.height||r.right<=0||r.left>=innerWidth||r.bottom<=0||r.top>=innerHeight)continue;
+   if(!known&&(r.width<innerWidth*.6||r.height<innerHeight*.5))continue;
+   var v=z(e);if(v>=bz){bz=v;best=e}}
+  return best}
+ function closeBtn(e){
+  var b=e.querySelector('button[id$="back"],button.bk,.fv-bk,button[aria-label="Geri"],button[aria-label="Kapat"],#iok,#ecan');
+  if(b&&vis(b))return b;
+  var l=e.querySelectorAll('button');
+  for(var i=0;i<l.length;i++){var t=(l[i].textContent||"").trim();if(vis(l[i])&&/^(Vazgeç|İptal|Kapat|Tamam|Hayır|‹|←|×|✕|✖)$/.test(t))return l[i]}
+  return null}
+ function closeLayer(e){
+  var b=closeBtn(e);
+  if(b){b.click();if(!e.isConnected||!vis(e))return}
+  else{e.click();if(!e.isConnected||!vis(e))return}
+  if(e.id&&!e.matches('#vpf,#kpg,#t81inv,#carkov,#rank,#t81grant,#appnl'))e.hidden=true;else e.remove()}
  function handleBack(){
-  var o=document.querySelectorAll('.t81o');if(o.length){o[o.length-1].remove();return true}
-  o=document.querySelectorAll('.v4m');if(o.length){o[o.length-1].remove();return true}
-  if(closeFull('.t81f'))return true;
-  if(closeFull('.v4c'))return true;
-  if(closeFull('.famv'))return true;
-  var sh=document.querySelectorAll('.sheet');
-  for(var i=sh.length-1;i>=0;i--){if(!sh[i].hidden){sh[i].hidden=true;return true}}
-  o=document.querySelectorAll('.topsheet');
-  for(var j=o.length-1;j>=0;j--){if(vis(o[j])){o[j].remove();return true}}
+  var top=topLayer();if(top){closeLayer(top);return true}
   var cs=null;try{cs=scr}catch(e){}
   if(cs&&cs!=="main"&&cs!=="login"&&cs!=="add"){
    var sc=$(cs),b=sc&&backBtn(sc);
