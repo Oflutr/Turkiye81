@@ -6508,4 +6508,13 @@ const r=await fetch("https://oyun-dogrulama.halilibrahim00611.workers.dev",{meth
 if(r.ok)son=c}catch(e){}mesgul=false}
 setTimeout(yolla,15000);setInterval(yolla,300000)})();
 </script>
+<script id="hediyekopya">
+/* deneme: her hediyeyi sunucuya da bildirir; oyunu değiştirmez, hata olursa sessiz geçer */
+(function(){const eski=giveGift;
+giveGift=function(g,n){let aile=false;try{aile=!!(GTO&&GTO.fam)}catch(e){}
+const ok=eski.apply(this,arguments);
+try{const u=firebase.auth().currentUser;if(ok&&u&&g){const govde=JSON.stringify({hediye:{g:g.id,n:n,aile:aile}});
+u.getIdToken().then(t=>fetch("https://oyun-dogrulama.halilibrahim00611.workers.dev",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},body:govde})).catch(()=>{})}}catch(e){}
+return ok}})();
+</script>
 </body></html>
