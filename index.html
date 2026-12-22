@@ -6459,9 +6459,9 @@ function ciz(){if(!D)return;
  const fq=window.t81Frq?t81Frq():[],yf=fq.filter(r=>!(D.fq||[]).includes(r.from+"_"+r.at));
   if(yf.length){D.fq=(D.fq||[]).concat(yf.map(r=>r.from+"_"+r.at)).slice(-100);save_();haber("Yeni arkadaşlık isteği 👥",0)}
   nokta(document.querySelector('nav [data-t="msg"]'),D.m>D.ms||fq.length>0);nokta(document.querySelector(".fric"),fq.length>0);
- nokta(document.querySelector('nav [data-t="prof"]'),z||h||c);
- nokta(document.getElementById("mgo"),z||h,1);
- bul(/ziyaret/i).forEach(e=>nokta(e,z,1));bul(/Hediye Duvarı/).forEach(e=>nokta(e,h,1))}
+ nokta(document.querySelector('nav [data-t="prof"]'),z||c);
+ [...document.querySelectorAll("#mlist b")].filter(b=>b.textContent==="Beni kim ziyaret etti").forEach(b=>nokta(b.parentElement,z));
+ bul(/Hediye Duvarı/).forEach(e=>nokta(e,h,1))}
 setInterval(()=>{try{if(!window.S||!S.id){if(typeof S==="undefined"||!S.id)return}if(!D)load();if(!on&&window.firebase&&firebase.auth().currentUser){on=1;dinle()}
  const tot=(S.vis&&S.vis.tot)||0;if(D.v==null)D.v=tot;else if(tot>D.v){D.v=tot;D.vy=1}ciz()}catch(e){}},2000)})();</script>
 <script>
@@ -6543,5 +6543,25 @@ toast("İade +"+fmt(iade)+" altın")}}catch(e){}
 mesgul=false}
 window.t81Iade=(id,g,n)=>{window.t81SonIade=n+"|"+g;yaz(oku().concat({id,g,n,sid:String(S.id)}));sor()};
 setInterval(sor,10000)})();
+</script>
+<style>#mlist .t81nd{top:calc(50% - 5px);right:24px}#t81ay{position:fixed;inset:0;z-index:100000;background:#fff;color:#1d1b2e;overflow:auto;padding-top:env(safe-area-inset-top,0px)}#t81ay div{display:flex;justify-content:space-between;padding:18px 16px;border-bottom:8px solid #f3f3f5;font-size:16px}</style>
+<script id="arkadasayar">
+/* başkasının profilinde sağ üstte ☰ -> Arkadaş Ayarları */
+(function(){let vu=null;
+const _v=vProfile;vProfile=function(u){vu=u;return _v.apply(this,arguments)};
+function ac(k){const o=document.createElement("section");o.id="t81ay";
+const satir=(t,f,sag)=>{const d=document.createElement("div"),a=document.createElement("span"),b=document.createElement("span");a.textContent=t;b.textContent=sag||"›";d.append(a,b);if(f)d.onclick=f;else d.style.color="#999";o.appendChild(d);return d};
+satir("← Arkadaş Ayarları",()=>o.remove()," ").style.fontWeight="800";
+satir("Onu bir arkadaşına tavsiye et",()=>{const m=(k.n||"Oyuncu")+" · ID: "+k.id;navigator.clipboard&&navigator.clipboard.writeText(m).then(()=>toast("Kopyalandı, arkadaşına gönderebilirsin"),()=>toast(m))});
+["Takma adını değiştir","O’nun Keşfet sayfasını gösterme","Anonim ziyaret","Engellenenler listesine ekle","Koruma değerinin silinmesini talep et","Bu kullanıcıyı rapor et"].forEach(t=>satir(t,null,"Yakında"));
+if(window.isFriend&&isFriend(k.id)){const d=satir("Arkadaşı sil",()=>toggleFriend({id:k.id,n:k.n},()=>o.remove())," ");d.style.color="#e5283d";d.style.justifyContent="center"}
+document.body.appendChild(o)}
+function dugme(kutu,kim){if(!kutu)return;let b=kutu.querySelector(".t81uc");const k=kim();
+if(!k||!/^\d{9}$/.test(k.id)||k.id===String(S.id)){b&&b.remove();return}
+if(!b){b=document.createElement("button");b.className="cb t81uc";b.textContent="☰";b.setAttribute("aria-label","Arkadaş ayarları");b.style.marginLeft="auto";kutu.appendChild(b)}
+b.onclick=()=>ac(k)}
+setInterval(()=>{try{
+dugme(document.querySelector("#vpf .htop"),()=>vu&&{id:String(vu.i),n:vu.n});
+dugme(document.querySelector("#pf .htop"),()=>{const m=window.MP&&MP.PFV;return m&&{id:String(m.id),n:m.n}})}catch(e){}},400)})();
 </script>
 </body></html>
